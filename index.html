@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>구미은혜로교회 홈페이지</title>
-<meta name="description" content="대한예수교 장로회 합동 구미은혜로교회 홈페이지 입니다 교회주보와 예배 영상을 볼수 있고 교회의 소식을 볼수 있습니다">
+<meta name="description" content="구미은혜로교회 홈페이지 입니다 교회주보와 예배 영상을 볼수 있고 교회의 소식을 볼수 있습니다">
 <meta property="og:type" content="website">
 <meta property="og:title" content="구미은혜로교회 홈페이지">
 <meta property="og:description" content="구미은혜로교회 홈페이지 입니다 교회주보와 예배 영상을 볼수 있고 교회의 소식을 볼수 있습니다">
@@ -316,6 +316,29 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 @media(max-width:640px){#guide-box.big{padding:18px 16px 22px}#guide-box.big .guide-tools{gap:6px}#guide-box.big .guide-big{font-size:1.05rem;padding:10px 12px}}
 #guide-box .guide-foot{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem;text-align:center}
 @media(max-width:640px){#guide-box{padding:16px 16px 18px}#guide-box td:first-child{white-space:normal}}
+/* 선교소식: 왼쪽 글 목록 · 오른쪽 글 내용 (휴대폰에서는 위아래로 나열) */
+.news-split{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:18px;align-items:start}
+.news-left{min-width:0;position:sticky;top:100px}
+.news-new{margin-bottom:12px;width:100%;justify-content:center}
+.news-list{max-height:65vh;overflow:auto;padding-right:4px}
+.news-item{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;min-width:0}
+.news-item:hover{border-color:var(--accent)}
+.news-item.on{border-color:var(--accent);background:#fff8e1}
+.news-item .nt{font-weight:700;overflow-wrap:anywhere}
+.news-item .nm{font-size:.8rem;color:var(--muted);margin-top:2px}
+.news-right{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;min-height:300px}
+.news-hint{padding:60px 0;text-align:center}
+.news-acts{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+.news-title{margin:0 0 6px;font-size:1.4rem;overflow-wrap:anywhere}
+.news-meta{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+.news-desc{white-space:pre-wrap;line-height:1.8;margin-bottom:14px;overflow-wrap:anywhere}
+.news-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:14px}
+.news-imgs img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+.news-files{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;overflow-wrap:anywhere}
+.news-loc{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.news-loc iframe{width:100%;height:320px;border:0;border-radius:10px;margin:8px 0;display:block}
+.news-del{margin-top:14px}
+@media (max-width:760px){.news-split{grid-template-columns:1fr}.news-left{position:static}.news-list{max-height:none}.news-right{padding:16px}}
 .board-top{display:flex;justify-content:flex-end;margin-bottom:14px}
 .write-box{margin-bottom:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 22px rgba(60,40,10,.06)}
 .write-box.closed{display:none}
@@ -603,7 +626,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn nav-big" id="praise-nav" href="#music" style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span>찬양<span class="nav-tip"><b>찬양</b>찬양 버튼을 누르면 찬양 게시판의 곡들이 가운데 창에서 차례대로 이어서 들립니다.</span></a></li>
         <li><a class="nav-btn nav-big" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 각장 통독표로 읽은 장을 확인합니다.</span></a></li>
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글들을 모았습니다.</span></a></li>
-        <li><a class="nav-btn" href="#shops" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🏪</span>좋은가게 소개<span class="nav-tip"><b>좋은가게 소개</b>성도님들의 가게와 좋은 가게를 소개합니다.</span></a></li>
+        <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식과 사진, 자료, 위치를 함께 나눕니다.</span></a></li>
         <li><a class="nav-btn" href="#visit" style="--c1:#8c4a3a;--c2:#b87262"><span class="ic">📍</span>오시는 길<span class="nav-tip"><b>오시는 길</b>교회 찾아오시는 길을 안내합니다.</span></a></li>
       </ul>
       <div class="login-box" id="login-box"></div>
@@ -641,7 +664,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <a class="tile" href="#music"    style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span><h3>찬양</h3><p>찬양 영상을 차례대로 들을 수 있습니다.</p></a>
         <a class="tile" href="#bible"    style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span><h3>성경읽기</h3><p>성경을 읽고 통독표로 진도를 확인합니다.</p></a>
         <a class="tile" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span><h3>좋은 글</h3><p>마음에 남는 글과 묵상을 나눕니다.</p></a>
-        <a class="tile" href="#shops" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🏪</span><h3>좋은 가게 소개</h3><p>성도님들의 가게와 좋은 가게를 소개합니다.</p></a>
+        <a class="tile" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span><h3>선교소식</h3><p>선교지 소식을 함께 나눕니다.</p></a>
         <a class="tile" href="#visit"    style="--c1:#8c4a3a;--c2:#b87262"><span class="ic">📍</span><h3>오시는 길</h3><p>주소와 연락처를 안내합니다.</p></a>
       </div>
     </div>
@@ -808,13 +831,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   </div>
 </section>
 
-<section class="view page" data-view="shops">
+<section class="view page" data-view="news">
   <div class="wrap">
     <div class="page-head">
-      <h2>좋은 가게 소개</h2>
-      <p class="lead">가게 이름, 업종, 전화번호와 사진(최대 3장), 지도를 올릴 수 있습니다. 우리 교회 성도가 운영하는 가게는 성도 이름을 함께 적어 주세요.</p>
+      <h2>선교소식</h2>
+      <p class="lead">선교지에서 전해 오는 소식을 제목별로 모았습니다. 왼쪽에서 제목을 고르면 오른쪽에 내용과 사진, 자료, 위치가 보입니다.</p>
     </div>
-    <div class="board" data-board="shops"></div>
+    <div class="board" data-board="news"></div>
   </div>
 </section>
 
@@ -895,7 +918,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <li>비밀번호를 넣고 <b>로그인</b>을 누르세요. 처음 쓰는 비밀번호라면 <b>이름</b>을 한 번 넣으면 됩니다.</li>
       <li>자주 쓰는 기기라면 <b>이 기기에서 자동 로그인</b>에 체크하세요.</li>
     </ol>
-    <p><b>이유</b> : 글 쓰기와 수정, 좋은가게 등록, 성경 읽기 기록 저장에 필요합니다.</p>
+    <p><b>이유</b> : 글 쓰기와 수정, 선교소식 올리기, 성경 읽기 기록 저장에 필요합니다.</p>
   </div>
 
   <div class="guide-sec"><h4>2. 게시판 사용법</h4>
@@ -908,7 +931,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <tr><td>🎵 찬양</td><td>곡을 고르거나 찬양 버튼을 누르면 곡들이 차례대로 이어서 들립니다.</td></tr>
       <tr><td>📜 성경읽기</td><td>본문을 읽고 소리로 들을 수 있습니다. 장을 다 읽으면 <b>다음</b> 버튼이 깜박이고, 마이크를 켜 두고 "다음"이라고 말하면 다음 장으로 넘어갑니다. <b>각장 통독표</b>에서 읽은 장을 확인하고, <b>성경 이어읽기</b>로 마지막 자리에서 다시 시작합니다.</td></tr>
       <tr><td>📖 좋은 글</td><td>남기고 싶은 글과 이미지 글을 올리고 읽습니다.</td></tr>
-      <tr><td>🏪 좋은가게 소개</td><td>성도님들의 가게를 카드로 보고, 누르면 사진과 위치를 자세히 볼 수 있습니다.</td></tr>
+      <tr><td>🌏 선교소식</td><td>선교지 소식을 제목별로 모아 봅니다. 왼쪽 목록에서 제목을 고르면 오른쪽에 내용, 사진, 자료, 위치가 나옵니다.</td></tr>
       <tr><td>📅 목회달력</td><td>상단 <b>목회달력</b>에서 교회 일정을 확인합니다.</td></tr>
       <tr><td>📍 오시는 길</td><td>교회 찾아오시는 길을 안내합니다.</td></tr>
     </table>
@@ -920,7 +943,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <li><b>실시간 예배 연결</b> : 상단 유튜브 링크로 실시간 예배와 지난 영상을 바로 볼 수 있습니다.</li>
       <li><b>소리로 듣는 성경</b> : 성경을 소리로 들으며 읽을 수 있습니다. (음성 기능은 기기와 브라우저에 따라 다를 수 있습니다.)</li>
       <li><b>기기 간 기록 동기화</b> : 로그인하면 성경 읽기 기록이 다른 기기에서도 이어집니다.</li>
-      <li><b>성도 가게 소개</b> : 성도님들의 가게를 한곳에서 알리고 찾을 수 있습니다.</li>
+      <li><b>선교소식</b> : 선교지 소식을 사진과 자료, 위치와 함께 한곳에서 볼 수 있습니다.</li>
     </ul>
   </div>
 
@@ -935,7 +958,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const configured = !!API_URL && !API_URL.startsWith('PASTE_');
 
   /* ---------- 페이지 전환 (#about, #worship 등) ---------- */
-  const VIEWS = ['home','about','worship','service','bulletin','photo','music','bible','articles','shops','calendar','visit'];
+  const VIEWS = ['home','about','worship','service','bulletin','photo','music','bible','articles','news','calendar','visit'];
   function route(){
     let name = (location.hash || '').slice(1);
     if(!VIEWS.includes(name)) name = 'home';
@@ -1443,6 +1466,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   async function loadBoard(el){
     if(el.dataset.board === 'shops') return loadShops(el);
+    if(el.dataset.board === 'news') return loadNews(el);
     const items = el.querySelector('[data-role="items"]');
     if(!items) return;
     if(!configured){ items.innerHTML = '<div class="empty">표시할 글이 없습니다.</div>'; return; }
@@ -1779,6 +1803,201 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!out.ok) throw new Error(out.error || 'failed');
       el._sel = null; el._mode = 'list';
       await loadShops(el);
+    }catch(e){ err.textContent = errText(e.message); }
+  }
+
+  /* ---------- 선교소식: 왼쪽 글 목록 · 오른쪽 글 내용 / 쓰기 / 고치기 ---------- */
+  const NEWS_MAX_IMG = 10, NEWS_MAX_FILE = 5, NEWS_MAX_MB = 10;
+  function parseNews(r){
+    const d = parseShop(r.body);
+    return {
+      id: r.id, title: String(r.title || ''), author: String(r.author || ''), createdAt: r.createdAt,
+      desc: String(d.desc || ''),
+      images: Array.isArray(d.images) ? d.images.filter(Boolean) : [],
+      files: Array.isArray(d.files) ? d.files.filter(f => f && f.url) : [],
+      address: String(d.address || ''), lat: d.lat ?? '', lng: d.lng ?? ''
+    };
+  }
+  function mountNews(el){
+    el.classList.add('board-wrap', 'news-wrap');
+    el._news = []; el._sel = null; el._editing = null; el._mode = 'view';
+    el.innerHTML = `<div class="news-split">
+        <div class="news-left">
+          <button class="btn news-new" type="button" data-news="new">✏️ 새 글 쓰기</button>
+          <div class="split-title">올라온 선교소식</div>
+          <div class="news-list" data-role="list"><div class="empty">불러오는 중…</div></div>
+        </div>
+        <div class="news-right" data-role="body"></div>
+      </div>`;
+    el.addEventListener('click', e => newsClick(el, e));
+    el.addEventListener('submit', e => {
+      if(e.target.matches('[data-role="nform"]')){ e.preventDefault(); saveNews(el, e.target); }
+    });
+    el.addEventListener('change', e => {
+      if(e.target.matches('[name="docs"]')){
+        const note = el.querySelector('[data-role="pick-note"]');
+        const n = e.target.files ? e.target.files.length : 0;
+        if(note) note.textContent = n ? `선택한 자료 ${n}개 — 각각 따로 올라갑니다.` : '';
+      }
+    });
+    renderNews(el);
+  }
+  function renderNews(el){
+    const list = el.querySelector('[data-role="list"]');
+    const body = el.querySelector('[data-role="body"]');
+    const items = el._news || [];
+    if(list){
+      list.innerHTML = items.length
+        ? items.map(n => `<button type="button" class="news-item${n.id === el._sel && el._mode === 'view' ? ' on' : ''}" data-news-open="${esc(n.id)}"><span class="nt">${esc(n.title)}</span><span class="nm">${n.author ? esc(n.author) + ' · ' : ''}${fmt(n.createdAt)}</span></button>`).join('')
+        : '<div class="empty">아직 올라온 글이 없습니다. 위의 "새 글 쓰기"로 첫 글을 올려 보세요.</div>';
+    }
+    if(!body) return;
+    if(el._mode === 'form') return renderNewsForm(el, body);
+    const n = items.find(x => x.id === el._sel);
+    if(!n){ body.innerHTML = '<div class="empty news-hint">왼쪽에서 글 제목을 누르면 여기에 내용이 보입니다.</div>'; return; }
+    renderNewsDetail(body, n);
+  }
+  function renderNewsDetail(body, n){
+    const src = locSrc(n);
+    body.innerHTML = `
+      <article class="news-detail">
+        <div class="news-acts"><button class="mini" type="button" data-news="edit">✏️ 수정</button><button class="mini danger" type="button" data-news="del">삭제</button></div>
+        <h3 class="news-title">${esc(n.title)}</h3>
+        <div class="news-meta">${n.author ? esc(n.author) + ' · ' : ''}${fmt(n.createdAt)}</div>
+        ${n.desc ? `<div class="news-desc">${esc(n.desc)}</div>` : ''}
+        ${n.images.length ? `<div class="news-imgs">${n.images.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(n.title)} 사진 ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>` : ''}
+        ${n.files.length ? `<div class="news-files"><b>첨부 자료</b>${n.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name || '첨부 파일')}</a>`).join('')}</div>` : ''}
+        ${src ? `<div class="news-loc"><b>📍 위치</b><iframe src="${esc(src)}" title="${esc(n.title)} 위치" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><a href="${esc(locLink(n))}" target="_blank" rel="noopener">구글 지도에서 크게 보기 ↗</a></div>` : ''}
+        <div class="shop-del news-del" data-role="del" hidden>
+          <input type="password" data-role="delpw" placeholder="비밀번호 (4자 이상)">
+          <button class="mini danger" type="button" data-news="delok">삭제 확인</button>
+          <span class="perr" data-role="delerr"></span>
+        </div>
+      </article>`;
+  }
+  function renderNewsForm(el, body){
+    const e = el._editing;
+    const s = e || { title:'', author:'', desc:'', address:'', lat:'', lng:'', images:[], files:[] };
+    body.innerHTML = `
+      <div class="news-form">
+        <div class="split-title">${e ? '선교소식 고치기' : '선교소식 쓰기'}</div>
+        <div class="status" data-role="fstatus"></div>
+        <form class="post" data-role="nform">
+          <div class="full"><label>제목</label><input name="title" required maxlength="120" value="${esc(s.title)}"></div>
+          <div class="full"><label>작성자 이름 (선택)</label><input name="author" maxlength="40" value="${esc(s.author)}"></div>
+          <div class="full"><label>내용</label><textarea name="desc" maxlength="2000">${esc(s.desc)}</textarea></div>
+          <div class="full"><label>사진 (최대 ${NEWS_MAX_IMG}장, 각 10MB 이하)${e && e.images.length ? ` · 현재 ${e.images.length}장 (새로 고르면 바뀝니다)` : ''}</label><input name="photos" type="file" accept="image/*" multiple></div>
+          <div class="full"><label>첨부 자료 (최대 ${NEWS_MAX_FILE}개, 각 10MB 이하, 파일 종류 제한 없음)${e && e.files.length ? ` · 현재 ${e.files.length}개 (새로 고르면 바뀝니다)` : ''}</label><input name="docs" type="file" multiple><div class="pick-note" data-role="pick-note"></div></div>
+          ${locFormHTML(s)}
+          <div class="full pw-row"><label>비밀번호 (나중에 수정·삭제할 때 필요, 4자 이상, 로그인하면 생략)</label><input name="pw" type="password" minlength="4" maxlength="30"></div>
+          <div class="full"><button class="btn" type="submit">${e ? '저장하기' : '등록하기'}</button> <button class="mini" type="button" data-news="cancel">취소</button></div>
+          <div class="full note">광고·음란·이단·타종교·폭력·비방 성격의 내용은 등록되지 않습니다.</div>
+        </form>
+      </div>`;
+  }
+  function newsClick(el, e){
+    const t = e.target;
+    let x;
+    if(t.closest('[data-news="new"]')){ el._mode = 'form'; el._editing = null; el._sel = null; renderNews(el); return; }
+    if(t.closest('[data-news="cancel"]')){ el._mode = 'view'; el._editing = null; renderNews(el); return; }
+    if((x = t.closest('[data-news-open]'))){ el._sel = x.dataset.newsOpen; el._mode = 'view'; el._editing = null; renderNews(el); return; }
+    if(t.closest('[data-news="edit"]')){ el._editing = (el._news || []).find(n => n.id === el._sel) || null; el._mode = 'form'; renderNews(el); return; }
+    if(t.closest('[data-news="del"]')){ const d = el.querySelector('[data-role="del"]'); if(d) d.hidden = !d.hidden; return; }
+    if(t.closest('[data-news="delok"]')){ deleteNews(el); }
+  }
+  async function loadNews(el){
+    if(el._mode === 'form') return;   // 쓰는 중인 글은 그대로 둡니다
+    const list = el.querySelector('[data-role="list"]');
+    if(!list) return;
+    if(!configured){ list.innerHTML = '<div class="empty">표시할 글이 없습니다.</div>'; return; }
+    try{
+      const res = await fetch(`${API_URL}?board=news`);
+      const all = await res.json();
+      if(all.error) throw new Error(all.error);
+      el._news = all.filter(r => !r.parentId).map(parseNews);
+      if(el._sel && !el._news.some(n => n.id === el._sel)) el._sel = null;
+      renderNews(el);
+    }catch(err){
+      console.error(err);
+      list.innerHTML = '<div class="empty">글을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>';
+    }
+  }
+  async function uploadNewsFile(file, pw){
+    if(file.size > NEWS_MAX_MB * 1024 * 1024) throw new Error('file too large');
+    const fileData = await readFileBase64(file);
+    const out = await postJSON({ action:'upload', board:'news', password: pw, fileName: file.name, fileType: file.type || 'application/octet-stream', fileData });
+    if(!out.ok) throw new Error(out.error || 'failed');
+    return out.url;
+  }
+  async function saveNews(el, form){
+    const st = el.querySelector('[data-role="fstatus"]');
+    const editing = el._editing || null;
+    const fd = new FormData(form);
+    const txt = k => (fd.get(k) || '').toString().trim();
+    const l = loginGet();
+    const adminPassword = editing && l && l.kind === 'adm' ? l.pw : '';
+    const pw = txt('pw') || loginPw();
+    if(!adminPassword && pw.length < 4){ st.textContent = '비밀번호를 입력하거나 로그인해 주세요 (4자 이상).'; return; }
+    const title = txt('title');
+    if(!title){ st.textContent = '제목을 입력해 주세요.'; return; }
+    const photos = fd.getAll('photos').filter(f => f && f.size);
+    const docs = fd.getAll('docs').filter(f => f && f.size);
+    if(photos.length > NEWS_MAX_IMG){ st.textContent = `사진은 ${NEWS_MAX_IMG}장까지 올릴 수 있습니다.`; return; }
+    if(docs.length > NEWS_MAX_FILE){ st.textContent = `첨부 자료는 ${NEWS_MAX_FILE}개까지 올릴 수 있습니다.`; return; }
+    const desc = txt('desc'), author = txt('author');
+    const bad = censorCheck([title, author, desc, ...photos.map(f => f.name), ...docs.map(f => f.name)]);
+    if(bad){ st.textContent = censorMsg(bad); return; }
+    const loc = locData(txt('address'), txt('rough'), editing);
+    if(loc === 'bad'){ st.textContent = '대략의 위치는 위도, 경도 또는 구글지도 링크로 입력해 주세요.'; return; }
+    if(!configured){ st.textContent = '게시판 연결 설정이 필요합니다.'; return; }
+    try{
+      let images = editing ? editing.images : [];
+      if(photos.length){
+        images = [];
+        for(let i = 0; i < photos.length; i++){
+          st.textContent = `사진 올리는 중… (${i + 1}/${photos.length})`;
+          images.push(await uploadNewsFile(photos[i], pw));
+        }
+      }
+      let files = editing ? editing.files : [];
+      if(docs.length){
+        files = [];
+        for(let i = 0; i < docs.length; i++){
+          st.textContent = `자료 올리는 중… (${i + 1}/${docs.length})`;
+          files.push({ name: docs[i].name, url: await uploadNewsFile(docs[i], pw) });
+        }
+      }
+      st.textContent = '저장 중…';
+      const body = JSON.stringify({ desc, images, files, ...loc });
+      let out;
+      if(editing){
+        out = await postJSON({ action:'update', board:'news', id: editing.id, title, link:'', body, password: pw, adminPassword });
+      }else{
+        out = await postJSON({ action:'create', board:'news', title, author: author || (l && l.name) || '', body, password: pw });
+      }
+      if(!out.ok) throw new Error(out.error || 'failed');
+      el._sel = editing ? editing.id : out.id;
+      el._editing = null; el._mode = 'view';
+      await loadNews(el);
+    }catch(err){
+      console.error(err);
+      st.textContent = errText(err.message);
+    }
+  }
+  async function deleteNews(el){
+    const box = el.querySelector('[data-role="del"]');
+    const err = el.querySelector('[data-role="delerr"]');
+    if(!box || !err) return;
+    const pw = box.querySelector('[data-role="delpw"]').value.trim();
+    const l = loginGet();
+    const adminPassword = l && l.kind === 'adm' ? l.pw : '';
+    if(!adminPassword && pw.length < 4){ err.textContent = '비밀번호를 입력해 주세요 (4자 이상).'; return; }
+    err.textContent = '삭제 중…';
+    try{
+      const out = await postJSON({ action:'delete', board:'news', id: el._sel, password: pw, adminPassword });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      el._sel = null; el._mode = 'view';
+      await loadNews(el);
     }catch(e){ err.textContent = errText(e.message); }
   }
 
@@ -2854,7 +3073,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     box.innerHTML = `<select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="비밀번호" maxlength="30" aria-label="비밀번호"><label class="login-remember" data-role="remember-wrap"><input type="checkbox" data-role="login-remember"${readLS(localStorage, REMEMBER_KEY) ? ' checked' : ''}> 이 기기에서 자동 로그인</label><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
   }
   /* ----- 관리자 정보보기: 회원 수, 게시판별 글 수, 성경통독 현황 ----- */
-  const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
+  const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', news:'선교소식', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
   const infoOverlay = document.getElementById('info-overlay');
   function infoClose(){
     infoOverlay.classList.remove('show');
@@ -3443,7 +3662,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   /* ---------- 새글 표시: 메뉴 버튼에 이 기기에서 아직 안 본 새 글 수를 보여 줍니다 ---------- */
-  const BADGE_BOARDS = ['service','bulletin','photo','music','articles','shops'];
+  const BADGE_BOARDS = ['service','bulletin','photo','music','articles','news'];
   const SEEN_KEY = 'chSeen';
   const seenGet = () => { try{ return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); }catch(e){ return {}; } };
   function seenSave(o){ try{ localStorage.setItem(SEEN_KEY, JSON.stringify(o)); }catch(e){} }
@@ -3497,7 +3716,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   wireHero();
   loadHero();
   heroStart();
-  boardEls.forEach(el => { if(el.dataset.board === 'shops'){ mountShops(el); } else { mountBoard(el); wireForm(el); } });
+  boardEls.forEach(el => { if(el.dataset.board === 'shops'){ mountShops(el); } else if(el.dataset.board === 'news'){ mountNews(el); } else { mountBoard(el); wireForm(el); } });
   route();
   renderCalendar();
   renderWorshipSchedule();
