@@ -2989,10 +2989,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))[0];
     if(!row){
       heroShow('last', '<div class="hero-last-empty">아직 등록된 예배 영상이 없습니다.</div>', true);
+      keepViewerInView();
       return;
     }
     lastRowCache = row;
     heroShow('last', lastMenuHTML(row), true);
+    keepViewerInView();
   }
   // 최근예배영상: 고르는 메뉴와, 고른 위치에서 재생하는 화면
   let lastRowCache = null;
@@ -3087,11 +3089,19 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     // 다른 게시판에 있으면 홈화면으로 이동한 뒤 보여 줍니다.
     const homeOn = !!document.querySelector('[data-view="home"].active');
     if(!homeOn){ pickingHome = true; location.hash = '#home'; }
+    scrollViewerNext = true;   // 메뉴가 그려진 뒤, 뷰어가 화면 밖이면 화면 가운데로 옮깁니다
     heroLastOn();
-    if(!homeOn){
-      const hero = document.querySelector('.hero');
-      if(hero) setTimeout(() => hero.scrollIntoView({behavior:'smooth', block:'start'}), 50);
-    }
+  }
+  let scrollViewerNext = false;
+  function keepViewerInView(){
+    if(!scrollViewerNext) return;
+    scrollViewerNext = false;
+    const w = document.getElementById('hero-window');
+    if(!w) return;
+    setTimeout(() => {
+      const r = w.getBoundingClientRect();
+      if(r.top < 0 || r.bottom > innerHeight) w.scrollIntoView({behavior:'smooth', block:'center'});
+    }, 60);
   }
 
   function heroStart(){
