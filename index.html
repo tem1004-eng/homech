@@ -574,6 +574,8 @@ table.times th{background:var(--accent-soft);font-weight:600}
 
 /* 게시판: 왼쪽 목록 + 오른쪽 새 글 쓰기 */
 .board{margin-bottom:8px}
+.board[hidden]{display:none}
+.bul-tabs{justify-content:center}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:24px;align-items:start}
 .split-title{font-weight:700;font-size:1.05rem;color:var(--accent);margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--accent-soft)}
 .split-left{min-width:0}
@@ -757,7 +759,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn" href="#about" style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span>교회소개<span class="nav-tip"><b>교회소개</b>구미은혜로교회의 비전, 섬기는 분들, 섬기는 사역을 소개합니다.</span></a></li>
         <li><a class="nav-btn" href="#worship" style="--c1:#3d6b8c;--c2:#5f93b8"><span class="ic">🕊</span>예배안내<span class="nav-tip"><b>예배안내</b>예배 시간과 분기별 교회 일정을 안내합니다.</span></a></li>
         <li><a class="nav-btn" href="#service" style="--c1:#9a4f5e;--c2:#c06f7d"><span class="ic">▶</span>오늘의 예배<span class="nav-tip"><b>오늘의 예배</b>최근 예배의 유튜브 영상을 다시 볼 수 있습니다.</span></a></li>
-        <li><a class="nav-btn" href="#bulletin" style="--c1:#4f7a5a;--c2:#7fa887"><span class="ic">📰</span>주보<span class="nav-tip"><b>주보</b>이번 주 주보와 이전 주보를 볼 수 있습니다.</span></a></li>
+        <li><a class="nav-btn" href="#bulletin" style="--c1:#4f7a5a;--c2:#7fa887"><span class="ic">📰</span>주보와 말씀카드<span class="nav-tip"><b>주보와 말씀카드</b>이번 주 주보와 말씀카드를 볼 수 있습니다.</span></a></li>
         <li><a class="nav-btn" href="#photo" style="--c1:#6a4f8c;--c2:#9177b8"><span class="ic">📷</span>사진<span class="nav-tip"><b>사진</b>교회 행사 사진과 말씀 이미지를 모아 봅니다.</span></a></li>
         <li><a class="nav-btn nav-big" id="praise-nav" href="#music" style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span>찬양<span class="nav-tip"><b>찬양</b>찬양 버튼을 누르면 찬양 게시판의 곡들이 가운데 창에서 차례대로 이어서 들립니다.</span></a></li>
         <li><a class="nav-btn nav-big" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 각장 통독표로 읽은 장을 확인합니다.</span></a></li>
@@ -795,7 +797,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <a class="tile" href="#about"    style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span><h3>교회 소개</h3><p>비전과 섬기는 사역을 소개합니다.</p></a>
         <a class="tile" href="#worship"  style="--c1:#3d6b8c;--c2:#5f93b8"><span class="ic">🕊</span><h3>예배 안내</h3><p>주일과 기도회 시간을 확인하세요.</p></a>
         <a class="tile" href="#service"  style="--c1:#9a4f5e;--c2:#c06f7d"><span class="ic">▶</span><h3>오늘의 예배</h3><p>예배 영상을 다시 볼 수 있습니다.</p></a>
-        <a class="tile" href="#bulletin" style="--c1:#4f7a5a;--c2:#7fa887"><span class="ic">📰</span><h3>주보</h3><p>매주 주보를 내려받을 수 있습니다.</p></a>
+        <a class="tile" href="#bulletin" style="--c1:#4f7a5a;--c2:#7fa887"><span class="ic">📰</span><h3>주보와 말씀카드</h3><p>매주 주보와 말씀카드를 볼 수 있습니다.</p></a>
         <a class="tile" href="#photo"    style="--c1:#6a4f8c;--c2:#9177b8"><span class="ic">📷</span><h3>사진</h3><p>교회의 소중한 순간을 함께 봅니다.</p></a>
         <a class="tile" href="#music"    style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span><h3>찬양</h3><p>찬양 영상을 차례대로 들을 수 있습니다.</p></a>
         <a class="tile" href="#bible"    style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span><h3>성경읽기</h3><p>성경을 읽고 통독표로 진도를 확인합니다.</p></a>
@@ -904,10 +906,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <section class="view page" data-view="bulletin">
   <div class="wrap">
     <div class="page-head">
-      <h2>주보</h2>
-      <p class="lead">왼쪽에서 주보를 바로 볼 수 있고, 오른쪽에서 주보 이미지(여러 장 가능) 또는 PDF를 올릴 수 있습니다.</p>
+      <h2>주보와 말씀카드</h2>
+      <p class="lead">왼쪽에서 바로 볼 수 있고, 오른쪽에서 이미지(여러 장 가능) 또는 PDF를 올릴 수 있습니다.</p>
+    </div>
+    <div class="bible-tabs bul-tabs">
+      <button type="button" class="btn on" data-bul="bulletin">📰 주보보기</button>
+      <button type="button" class="btn" data-bul="wordcard">🖼 말씀카드</button>
     </div>
     <div class="board" data-board="bulletin"></div>
+    <div class="board" data-board="wordcard" hidden></div>
   </div>
 </section>
 
@@ -1065,7 +1072,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <tr><th>메뉴</th><th>이렇게 쓰세요</th></tr>
       <tr><td>🕊 예배안내</td><td>예배 시간과 분기별 교회 일정을 봅니다.</td></tr>
       <tr><td>▶ 오늘의 예배</td><td>최근 예배 영상을 골라 다시 볼 수 있습니다.</td></tr>
-      <tr><td>📰 주보</td><td>이번 주 주보와 지난 주보를 봅니다.</td></tr>
+      <tr><td>📰 주보와 말씀카드</td><td>이번 주 주보와 지난 주보, 말씀카드를 봅니다.</td></tr>
       <tr><td>📷 사진</td><td>행사 사진과 말씀 이미지를 모아 봅니다.</td></tr>
       <tr><td>🎵 찬양</td><td>곡을 고르거나 찬양 버튼을 누르면 곡들이 차례대로 이어서 들립니다.</td></tr>
       <tr><td>📜 성경읽기</td><td>본문을 읽고 소리로 들을 수 있습니다. 장을 다 읽으면 <b>다음</b> 버튼이 깜박이고, 마이크를 켜 두고 "다음"이라고 말하면 다음 장으로 넘어갑니다. <b>각장 통독표</b>에서 읽은 장을 확인하고, <b>성경 이어읽기</b>로 마지막 자리에서 다시 시작합니다.</td></tr>
@@ -1097,6 +1104,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const configured = !!API_URL && !API_URL.startsWith('PASTE_');
 
   /* ---------- 페이지 전환 (#about, #worship 등) ---------- */
+  // 주보와 말씀카드: 위의 두 버튼으로 게시판을 바꿉니다 (기본은 주보)
+  function showBul(k){
+    document.querySelectorAll('[data-bul]').forEach(b => b.classList.toggle('on', b.dataset.bul === k));
+    document.querySelectorAll('.board[data-board="bulletin"], .board[data-board="wordcard"]').forEach(el => { el.hidden = el.dataset.board !== k; });
+    const el = document.querySelector(`.board[data-board="${k}"]`);
+    if(el) loadBoard(el);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-bul]');
+    if(b) showBul(b.dataset.bul);
+  });
   const VIEWS = ['home','about','worship','service','bulletin','photo','music','bible','articles','news','calendar','visit'];
   function route(){
     let name = (location.hash || '').slice(1);
@@ -1118,8 +1136,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
     document.querySelectorAll('nav a').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
     document.querySelectorAll('.cal-top').forEach(a => a.classList.toggle('current', name === 'calendar'));
-    const bEl = document.querySelector(`.board[data-board="${name}"]`);
-    if(bEl) loadBoard(bEl);
+    if(name === 'bulletin') showBul('bulletin');
+    else {
+      const bEl = document.querySelector(`.board[data-board="${name}"]`);
+      if(bEl) loadBoard(bEl);
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -1164,6 +1185,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const BOARDS = {
     service:{fields:['title','link','body'], titleLabel:'예배 제목 (예: 2026.11.15 주일 오전예배)'},
     bulletin:{fields:['title','file'], accept:'image/*,application/pdf', multiple:true, titleLabel:'주보 제목 (예: 2026년 11월 15일 주보)'},
+    wordcard:{fields:['title','file'], accept:'image/*,application/pdf', multiple:true, titleLabel:'말씀카드 제목 (예: 2026년 11월 15일 말씀카드)'},
     photo:{fields:['title','file'], accept:'image/*', multiple:true, titleLabel:'사진 제목'},
     music:{fields:['title','link','body'], titleLabel:'곡명'},
     articles:{fields:['title','body','file'], accept:'image/*', titleLabel:'글 제목 (비워두면 내용 첫 줄이 제목이 됩니다)'},
@@ -1274,12 +1296,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const censorMsg = cat => `등록할 수 없는 내용이 포함되어 있습니다 (${cat}). 내용을 고쳐 주세요.`;
 
   /* 게시판 화면: 왼쪽 = 올라온 글, 오른쪽 = 새로 올리기 */
-  const LIST_CLASS = {bulletin:'grid-4', photo:'grid-photo', music:'grid-music', articles:'grid-2', files:'grid-2'};
+  const LIST_CLASS = {bulletin:'grid-4', wordcard:'grid-4', photo:'grid-photo', music:'grid-music', articles:'grid-2', files:'grid-2'};
   function mountBoard(el){
     const id = el.dataset.board, cfg = BOARDS[id];
     const bodyLabel = id === 'articles' ? '내용 (첫 줄이 제목으로 쓰입니다)' : LABELS.body;
-    const listTitle = {service:'올라온 예배 영상', bulletin:'올라온 주보', photo:'올라온 사진', music:'올라온 찬양', articles:'올라온 좋은 글', files:'올라온 파일'}[id] || '올라온 글';
-    const writeTitle = {service:'예배 영상 올리기', bulletin:'주보 올리기', photo:'사진 올리기', music:'찬양 올리기', articles:'좋은 글 쓰기', files:'파일 올리기'}[id] || '새 글 쓰기';
+    const listTitle = {service:'올라온 예배 영상', bulletin:'올라온 주보', wordcard:'올라온 말씀카드', photo:'올라온 사진', music:'올라온 찬양', articles:'올라온 좋은 글', files:'올라온 파일'}[id] || '올라온 글';
+    const writeTitle = {service:'예배 영상 올리기', bulletin:'주보 올리기', wordcard:'말씀카드 올리기', photo:'사진 올리기', music:'찬양 올리기', articles:'좋은 글 쓰기', files:'파일 올리기'}[id] || '새 글 쓰기';
     el.classList.add('board-wrap');
     el.innerHTML = `
       <div class="login-need">✋ 글을 쓰려면 위 로그인 칸에서 비밀번호로 로그인해 주세요. 글 보기는 누구나 할 수 있습니다.</div>
@@ -1432,7 +1454,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       }).join('');
       return;
     }
-    if(id === 'bulletin'){
+    if(id === 'bulletin' || id === 'wordcard'){
       items.innerHTML = rows.map(r => {
         let view = '';
         if(r.fileUrl && isImage(r.fileType)){
@@ -3602,7 +3624,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     box.innerHTML = `<select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="비밀번호" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
   }
   /* ----- 관리자 정보보기: 회원 수, 게시판별 글 수, 성경통독 현황 ----- */
-  const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', news:'선교소식', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
+  const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', wordcard:'말씀카드', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', news:'선교소식', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
   const infoOverlay = document.getElementById('info-overlay');
   function infoClose(){
     infoOverlay.classList.remove('show');
