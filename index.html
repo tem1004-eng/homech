@@ -261,6 +261,7 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-notice{position:absolute;right:0;top:calc(100% + 8px);width:min(320px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 8px 22px rgba(40,30,10,.16);font-size:.85rem;font-weight:400;line-height:1.6;white-space:normal;text-align:left;color:#222;z-index:60}
 .login-notice .notice-list{display:block;list-style:disc;margin:6px 0 0;padding-left:18px}
 .login-notice .notice-list li{display:list-item;list-style:disc;margin:2px 0;white-space:normal}
+.notice-sub{margin-top:4px;color:#666;font-size:.8rem}
 .notice-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:1.1rem;line-height:1;cursor:pointer;color:#666}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
@@ -3197,25 +3198,28 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   let noticeSeq = 0;
   async function loadMyNotice(box){
     const seq = ++noticeSeq;
+    const l = loginGet();
     const me = loginName();
-    if(!me || !configured) return;
-    const lists = await Promise.all(NOTICE_BOARDS.map(b =>
-      fetch(`${API_URL}?board=${b}`).then(r => r.json()).then(j => Array.isArray(j) ? j.map(r => ({ ...r, _b: b })) : []).catch(() => [])));
-    if(seq !== noticeSeq) return;
-    const all = lists.flat();
-    const mine = all.filter(r => !r.parentId && r.author === me);
-    const byId = {};
-    mine.forEach(r => { byId[String(r.id)] = r; });
-    const replies = all.filter(r => r.parentId && byId[String(r.parentId)] && r.author !== me);
-    const postsBy = {}, repBy = {};
-    mine.forEach(r => { postsBy[r._b] = (postsBy[r._b] || 0) + 1; });
-    replies.forEach(r => { const b = byId[String(r.parentId)]._b; repBy[b] = (repBy[b] || 0) + 1; });
-    const lines = NOTICE_BOARDS.filter(b => postsBy[b] || repBy[b]).map(b =>
-      `<li>${esc(BOARD_NAMES[b] || b)}: 내가 쓴 글 ${postsBy[b] || 0}개 · 답글 ${repBy[b] || 0}개</li>`).join('');
-    const totalReplies = replies.length;
-    const text = mine.length
-      ? `📝 내가 쓴 글 ${mine.length}개 · 💬 내 글에 달린 답글 ${totalReplies}개<ul class="notice-list">${lines}</ul>`
-      : '아직 남기신 글이 없습니다.';
+    if(!l || !me || !configured) return;
+    let out;
+    try{
+      out = await postJSON({ action:'notice', name: me, password: l.pw, adminPassword: l.kind === 'adm' ? l.pw : '' });
+    }catch(e){ return; }
+    if(seq !== noticeSeq || !out || !out.ok) return;
+    let text;
+    if(!out.totalPosts){
+      text = '아직 남기신 글이 없습니다.';
+    } else if(out.first){
+      const lines = NOTICE_BOARDS.filter(k => out.boards[k]).map(k =>
+        `<li>${esc(BOARD_NAMES[k] || k)}: 내가 쓴 글 ${out.boards[k].posts}개 · 답글 ${out.boards[k].replies}개</li>`).join('');
+      text = `📝 내가 쓴 글 ${out.totalPosts}개 · 💬 내 글에 달린 답글 ${out.totalReplies}개<ul class="notice-list">${lines}</ul>`;
+    } else if(!out.newReplies){
+      text = `🔔 마지막 확인 이후 새로 달린 답글이 없습니다.<div class="notice-sub">전체: 글 ${out.totalPosts}개 · 답글 ${out.totalReplies}개</div>`;
+    } else {
+      const lines = NOTICE_BOARDS.filter(k => out.boards[k] && out.boards[k].newReplies).map(k =>
+        `<li>${esc(BOARD_NAMES[k] || k)}: 새 답글 ${out.boards[k].newReplies}개</li>`).join('');
+      text = `🔔 마지막 확인 이후 새 답글 ${out.newReplies}개<ul class="notice-list">${lines}</ul><div class="notice-sub">전체: 글 ${out.totalPosts}개 · 답글 ${out.totalReplies}개</div>`;
+    }
     let note = box.querySelector('.login-notice');
     if(!note){ note = document.createElement('div'); note.className = 'login-notice'; box.appendChild(note); }
     note.innerHTML = `<button type="button" class="notice-x" aria-label="닫기" onclick="this.parentNode.remove()">×</button>` + text;
