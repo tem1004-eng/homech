@@ -343,6 +343,18 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .news-pdf iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:10px;display:block}
 @media (max-width:760px){.news-pdf iframe{height:420px}}
 @media (max-width:760px){.news-split{grid-template-columns:1fr}.news-left{position:static}.news-list{max-height:none}.news-right{padding:16px}}
+/* 로그인하지 않은 사람: 글 보기만 되고 글쓰기·답글은 숨깁니다 */
+.login-need{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #ecd9ad;color:#6b5320;font-size:.9rem}
+body:not(.logged-in) .login-need{display:block}
+body.logged-in .author-row{display:none}
+body:not(.logged-in) .write-open,
+body:not(.logged-in) .write-box,
+body:not(.logged-in) .news-new,
+body:not(.logged-in) [data-shop-new],
+body:not(.logged-in) .cal-write form,
+body:not(.logged-in) [data-act="reply"]{display:none !important}
+.photo-first[hidden],.photo-all[hidden]{display:none !important}
+.photo-toggle{margin-top:8px}
 .board-top{display:flex;justify-content:flex-end;margin-bottom:14px}
 .write-box{margin-bottom:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 22px rgba(60,40,10,.06)}
 .write-box.closed{display:none}
@@ -865,14 +877,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <div class="split-title" id="cal-daytitle"></div>
           <div class="items" id="cal-dayitems"></div>
         </div>
-        <div class="split-right">
+        <div class="split-right cal-write">
+          <div class="login-need">✋ 일정을 올리려면 위 로그인 칸에서 비밀번호로 로그인해 주세요.</div>
           <div class="split-title">일정 올리기</div>
           <div class="status" data-role="status"></div>
           <form class="post" data-role="form">
             <div class="full"><label>날짜</label><input name="date" type="date" required></div>
             <div class="full"><label>시간 (선택)</label><input name="time" type="time"></div>
             <div class="full"><label>행사 이름</label><input name="title" maxlength="120" required></div>
-            <div class="full"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
+            <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
             <div class="full"><label>메모 (장소 등)</label><textarea name="memo" maxlength="2000"></textarea></div>
             <div class="full"><label>사진 (선택, 1장)</label><input name="file" type="file" accept="image/*"></div>
             <div class="full"><label>비밀번호 (수정·삭제할 때 필요, 4자 이상)</label><input name="pw" type="password" required minlength="4" maxlength="30"></div>
@@ -1105,13 +1118,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const writeTitle = {service:'예배 영상 올리기', bulletin:'주보 올리기', photo:'사진 올리기', music:'찬양 올리기', articles:'좋은 글 쓰기', files:'파일 올리기'}[id] || '새 글 쓰기';
     el.classList.add('board-wrap');
     el.innerHTML = `
+      <div class="login-need">✋ 글을 쓰려면 위 로그인 칸에서 비밀번호로 로그인해 주세요. 글 보기는 누구나 할 수 있습니다.</div>
       <div class="board-top"><button class="btn write-open" type="button" data-role="write-open" data-label="${id === 'photo' ? '📷 사진 여러 장 올리기' : '✏️ 글쓰기'}">${id === 'photo' ? '📷 사진 여러 장 올리기' : '✏️ 글쓰기'}</button></div>
       <div class="write-box closed" data-role="write-box">
         <div class="split-title">${writeTitle}</div>
         <div class="status" data-role="status"></div>
         <form class="post" data-role="form">
           <div class="full"><label>${cfg.titleLabel}</label><input name="title" ${id === 'articles' ? '' : 'required'} maxlength="120"></div>
-          <div class="full"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
+          <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
           ${cfg.fields.includes('link') ? `<div class="full"><label>${LABELS.link}</label><input name="link" type="url" placeholder="https://..."></div>` : ''}
           ${cfg.fields.includes('body') ? `<div class="full"><label>${bodyLabel}</label><textarea name="body" maxlength="5000"></textarea></div>` : ''}
           ${id === 'photo' ? `<div class="full pick-help">📂 폴더에서 사진을 한꺼번에 고르려면, 파일 창에서 <b>Ctrl</b>(맥은 <b>⌘</b>)을 누른 채 여러 장을 클릭하거나, <b>Shift</b>로 처음과 끝 사진을 눌러 고르세요. 휴대폰은 사진 앱에서 여러 장을 체크하면 됩니다.</div>` : ''}
@@ -1229,8 +1243,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(id === 'photo'){
       items.innerHTML = rows.map(r => {
         const pd = photoData(r);
-        const gal = pd.images.length
-          ? `<div class="news-imgs">${pd.images.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="shot" src="${esc(shotUrl(u))}" alt="${esc(r.title)} ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>`
+        const imgTag = (u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="shot" src="${esc(shotUrl(u))}" alt="${esc(r.title)} ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`;
+        const n = pd.images.length;
+        const gal = n
+          ? `<div class="news-imgs photo-first">${imgTag(pd.images[0], 0)}</div>` +
+            (n > 1 ? `<button class="mini photo-toggle" type="button" data-photo-toggle data-count="${n}">📷 사진 ${n}장 모두 보기 ▾</button><div class="news-imgs photo-all" hidden>${pd.images.map(imgTag).join('')}</div>` : '')
           : (r.fileUrl ? `<div class="b">📎 <a href="${esc(r.fileUrl)}" target="_blank" rel="noopener">${esc(r.fileName || '첨부 파일 내려받기')}</a></div>` : '');
         return `<div class="item"><div class="t">${esc(r.title)}</div><div class="m">${esc(r.author)} · ${fmt(r.createdAt)}</div>${gal}${pd.desc ? `<div class="b">${esc(pd.desc)}</div>` : ''}</div>`;
       }).join('');
@@ -1259,6 +1276,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }).join('');
   }
 
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-photo-toggle]'); if(!b) return;
+    const item = b.closest('.item'); if(!item) return;
+    const all = item.querySelector('.photo-all'), first = item.querySelector('.photo-first');
+    if(!all || !first) return;
+    const open = all.hidden;
+    all.hidden = !open; first.hidden = open;
+    b.textContent = open ? '📷 접기 ▴' : `📷 사진 ${b.dataset.count}장 모두 보기 ▾`;
+  });
   function wireMusicList(el){
     el.addEventListener('click', e => {
       const sel = e.target.closest('[data-mu-sel]');
@@ -1541,7 +1567,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const base = { action:'create', board: id, password: ((fd.get('pw') || '').toString().trim() || loginPw()) };
       if(base.password.length < 4){ status.textContent = '비밀번호를 입력하거나 로그인해 주세요 (4자 이상).'; return; }
       ['title','author','link','body'].forEach(k => { const v = (fd.get(k) || '').toString().trim(); if(v) base[k] = v; });
-      if(!base.author && loginGet() && loginGet().name) base.author = loginGet().name;
+      if(!base.author) base.author = loginName();
       // 좋은 글: 제목을 비우면 내용 첫 줄(없으면 첨부 파일 이름)을 제목으로 씁니다.
       if(id === 'articles' && !base.title){
         const firstFile = fd.getAll('file').find(f => f && f.size);
@@ -1882,6 +1908,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     el._news = []; el._sel = null; el._editing = null; el._mode = 'view';
     el.innerHTML = `<div class="news-split">
         <div class="news-left">
+          <div class="login-need">✋ 글을 쓰려면 위 로그인 칸에서 비밀번호로 로그인해 주세요.</div>
           <button class="btn news-new" type="button" data-news="new">✏️ 새 글 쓰기</button>
           <div class="split-title">올라온 선교소식</div>
           <div class="news-list" data-role="list"><div class="empty">불러오는 중…</div></div>
@@ -1946,7 +1973,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <div class="status" data-role="fstatus"></div>
         <form class="post" data-role="nform">
           <div class="full"><label>제목</label><input name="title" required maxlength="120" value="${esc(s.title)}"></div>
-          <div class="full"><label>작성자 이름 (선택)</label><input name="author" maxlength="40" value="${esc(s.author)}"></div>
+          <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40" value="${esc(s.author)}"></div>
           <div class="full"><label>내용</label><textarea name="desc" maxlength="2000">${esc(s.desc)}</textarea></div>
           <div class="full"><label>사진 (최대 ${NEWS_MAX_IMG}장, 각 10MB 이하)${e && e.images.length ? ` · 현재 ${e.images.length}장 (새로 고르면 바뀝니다)` : ''}</label><input name="photos" type="file" accept="image/*" multiple></div>
           <div class="full"><label>첨부 자료 (최대 ${NEWS_MAX_FILE}개, 각 10MB 이하, 파일 종류 제한 없음)${e && e.files.length ? ` · 현재 ${e.files.length}개 (새로 고르면 바뀝니다)` : ''}</label><input name="docs" type="file" multiple><div class="pick-note" data-role="pick-note"></div></div>
@@ -2040,7 +2067,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(editing){
         out = await postJSON({ action:'update', board:'news', id: editing.id, title, link:'', body, password: pw, adminPassword });
       }else{
-        out = await postJSON({ action:'create', board:'news', title, author: author || (l && l.name) || '', body, password: pw });
+        out = await postJSON({ action:'create', board:'news', title, author: author || loginName(), body, password: pw });
       }
       if(!out.ok) throw new Error(out.error || 'failed');
       el._sel = editing ? editing.id : out.id;
@@ -2280,7 +2307,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const time = (fd.get('time') || '').toString();
       const title = (fd.get('title') || '').toString().trim();
       const memo = (fd.get('memo') || '').toString().trim();
-      const author = (fd.get('author') || '').toString().trim();
+      const author = (fd.get('author') || '').toString().trim() || loginName();
       const file = fd.get('file');
       if(!DATE_RE.test(date)){ status.textContent = '날짜를 선택해 주세요.'; return; }
       if(!title){ status.textContent = '행사 이름을 입력해 주세요.'; return; }
@@ -3121,6 +3148,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }catch(e){}
   };
   const loginPw = () => (loginGet() || {}).pw || '';
+  const loginName = () => { const l = loginGet(); return l ? (l.kind === 'adm' ? '관리자' : (l.name || '')) : ''; };
   let loginPending = null;   // 비밀번호 확인 후 이름을 기다리는 중: {pw, status, remember}
   function renderLogin(){
     const box = document.getElementById('login-box');
