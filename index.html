@@ -257,6 +257,11 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-remember[hidden]{display:none}
 .login-btn{font:inherit;font-size:.8rem;font-weight:700;padding:4px 10px;border:0;border-radius:999px;background:var(--accent);color:#fff;cursor:pointer}
 .login-state{font-weight:700;color:var(--accent)}
+.login-box{position:relative}
+.login-notice{position:absolute;right:0;top:calc(100% + 8px);width:min(320px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 8px 22px rgba(40,30,10,.16);font-size:.85rem;font-weight:400;line-height:1.6;white-space:normal;text-align:left;color:#222;z-index:60}
+.login-notice .notice-list{display:block;list-style:disc;margin:6px 0 0;padding-left:18px}
+.login-notice .notice-list li{display:list-item;list-style:disc;margin:2px 0;white-space:normal}
+.notice-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:1.1rem;line-height:1;cursor:pointer;color:#666}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
 #info-box{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#fff;border-radius:16px;border-top:6px solid var(--accent);padding:20px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.6}
@@ -352,7 +357,11 @@ body:not(.logged-in) .write-box,
 body:not(.logged-in) .news-new,
 body:not(.logged-in) [data-shop-new],
 body:not(.logged-in) .cal-write form,
-body:not(.logged-in) [data-act="reply"]{display:none !important}
+body:not(.logged-in) [data-act="reply"],
+body:not(.logged-in) [data-act="rreply"],
+body:not(.logged-in) [data-act="emo"]{display:none !important}
+.emo-bar{display:inline-flex;gap:3px;margin-left:4px;flex-wrap:wrap}
+.mini.emo{padding:2px 6px;font-size:.95rem;line-height:1.4}
 .photo-first[hidden],.photo-all[hidden]{display:none !important}
 .photo-toggle{margin-top:8px}
 .board-top{display:flex;justify-content:flex-end;margin-bottom:14px}
@@ -1167,7 +1176,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   const REPLY_BOARDS = ['photo','music','articles'];
-  const replyHTML = r => `<div class="reply" data-rid="${esc(r.id)}"><div class="rm">↳ ${esc(r.author || '익명')} · ${fmt(r.createdAt)}</div><div class="rb">${esc(r.body || r.title)}</div><div class="rbar"><button class="mini" type="button" data-act="rdel">삭제</button></div><div class="rpanel"></div></div>`;
+  function emoBar(){
+    return `<span class="emo-bar">${EMO_LIST.map(x => `<button class="mini emo" type="button" data-act="emo" data-emo="${x}">${x}</button>`).join('')}</span>`;
+  }
+  const EMO_LIST = ['👍','🙏','❤️','😊','👏'];
+  // 답글과 그 아래 답글(답글의 답글)을 차례로 그립니다
+  function replyHTML(el, r){
+    const kids = (el._replies || {})[r.id] || [];
+    const kidsHTML = kids.map(k => replyHTML(el, k)).join('');
+    return `<div class="reply" data-rid="${esc(r.id)}"><div class="rm">↳ ${esc(r.author || '익명')} · ${fmt(r.createdAt)}</div><div class="rb">${esc(r.body || r.title)}</div><div class="rbar"><button class="mini" type="button" data-act="rreply">💬 답글</button><button class="mini" type="button" data-act="rdel">삭제</button>${emoBar()}</div><div class="rpanel"></div>${kidsHTML ? `<div class="replies">${kidsHTML}</div>` : ''}</div>`;
+  }
 
   function decorate(el, rows){
     const items = el.querySelector('[data-role="items"]');
@@ -1178,9 +1196,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       it.dataset.id = r.id;
       const reps = canReply ? ((el._replies || {})[r.id] || []) : [];
       const replyBtn = canReply ? `<button class="mini" type="button" data-act="reply">💬 답글${reps.length ? ' (' + reps.length + ')' : ''}</button>` : '';
-      const repsHTML = canReply ? `<div class="replies">${reps.map(replyHTML).join('')}</div>` : '';
+      const repsHTML = canReply ? `<div class="replies">${reps.map(k => replyHTML(el, k)).join('')}</div>` : '';
       it.insertAdjacentHTML('beforeend', socialHTML(r) +
-        '<div class="mbar">' + replyBtn + '<button class="mini" type="button" data-act="edit">수정</button><button class="mini" type="button" data-act="delete">삭제</button></div>' + repsHTML + '<div class="panel" data-role="panel"></div>');
+        '<div class="mbar">' + replyBtn + (canReply ? emoBar() : '') + '<button class="mini" type="button" data-act="edit">수정</button><button class="mini" type="button" data-act="delete">삭제</button></div>' + repsHTML + '<div class="panel" data-role="panel"></div>');
     });
   }
 
@@ -1317,7 +1335,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   /* ---------- 답글 (사진·음악·좋은 글) ---------- */
-  function openReply(item, panel){
+  function openReply(panel, nested){
     const l = loginGet();
     const who = l ? `<div class="admin-hint">${esc(l.kind === 'adm' ? '관리자' : (l.name || '일반'))} 이름으로 답글이 달립니다.</div>` : '';
     const extra = l ? '' : '<label>작성자 이름 (선택)</label><input name="rauthor" maxlength="40"><label>비밀번호 (나중에 삭제할 때 필요, 4자 이상)</label><input name="rpw" type="password" maxlength="30">';
@@ -1325,12 +1343,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="pbox">
         <label>답글 내용</label><textarea name="rbody" maxlength="1000"></textarea>
         ${who}${extra}
-        <div class="row"><button class="mini primary" type="button" data-act="rsend">답글 등록</button><button class="mini" type="button" data-act="cancel">취소</button></div>
+        <div class="row"><button class="mini primary" type="button" data-act="rsend">답글 등록</button><button class="mini" type="button" data-act="${nested ? 'rcancel' : 'cancel'}">취소</button></div>
         <div class="perr" data-role="err"></div>
       </div>`;
   }
 
-  async function sendReply(el, item, panel){
+  async function sendReply(el, pid, panel){
     const err = panel.querySelector('[data-role="err"]');
     const g = n => { const x = panel.querySelector(`[name="${n}"]`); return x ? x.value.trim() : ''; };
     const l = loginGet();
@@ -1345,11 +1363,27 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!configured){ err.textContent = '게시판 연결 설정이 필요합니다.'; return; }
     err.textContent = '등록 중…';
     try{
-      const out = await postJSON({ action:'create', board: el.dataset.board, parentId: item.dataset.id, title: body.slice(0, 30), author, body, password: pw });
+      const out = await postJSON({ action:'create', board: el.dataset.board, parentId: pid, title: body.slice(0, 30), author, body, password: pw });
       if(!out.ok) throw new Error(out.error || 'failed');
       reload(el);
     }catch(e){
       err.textContent = errText(e.message);
+    }
+  }
+
+  // 이모티콘 한 번 누르면 그 이모티콘이 답글로 달립니다
+  async function sendEmoji(el, pid, emo, btn){
+    const l = loginGet();
+    if(!l || !configured) return;
+    const author = l.kind === 'adm' ? '관리자' : (l.name || '');
+    btn.disabled = true;
+    try{
+      const out = await postJSON({ action:'create', board: el.dataset.board, parentId: pid, title: emo, author, body: emo, password: l.pw });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      reload(el);
+    }catch(e){
+      btn.title = errText(e.message);
+      btn.disabled = false;
     }
   }
 
@@ -1386,8 +1420,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const act = btn.dataset.act;
       const item = btn.closest('.item');
       const rnode = btn.closest('.reply');
-      if(act === 'reply' && item) openReply(item, item.querySelector('[data-role="panel"]'));
-      else if(act === 'rsend' && item) sendReply(el, item, item.querySelector('[data-role="panel"]'));
+      const rp = btn.closest('.rpanel');
+      // 답글 밑의 답글이면 그 답글 번호, 글에 바로 다는 답글이면 글 번호
+      const pid = rnode ? rnode.dataset.rid : (item ? item.dataset.id : '');
+      if(act === 'reply' && item) openReply(item.querySelector('[data-role="panel"]'), false);
+      else if(act === 'rreply' && rnode) openReply(rnode.querySelector('.rpanel'), true);
+      else if(act === 'rsend'){
+        const panel = rp || (item && item.querySelector('[data-role="panel"]'));
+        if(panel) sendReply(el, pid, panel);
+      }
+      else if(act === 'emo' && btn.dataset.emo) sendEmoji(el, pid, btn.dataset.emo, btn);
       else if(act === 'rdel' && rnode) openReplyDelete(rnode);
       else if(act === 'rcancel' && rnode) rnode.querySelector('.rpanel').innerHTML = '';
       else if(act === 'rdo' && rnode) removeReply(el, rnode);
@@ -3150,6 +3192,34 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const loginPw = () => (loginGet() || {}).pw || '';
   const loginName = () => { const l = loginGet(); return l ? (l.kind === 'adm' ? '관리자' : (l.name || '')) : ''; };
   let loginPending = null;   // 비밀번호 확인 후 이름을 기다리는 중: {pw, status, remember}
+  /* 로그인하면 내가 쓴 글과, 거기에 달린 답글 수를 알려 줍니다 */
+  const NOTICE_BOARDS = ['service','bulletin','photo','music','articles','news'];
+  let noticeSeq = 0;
+  async function loadMyNotice(box){
+    const seq = ++noticeSeq;
+    const me = loginName();
+    if(!me || !configured) return;
+    const lists = await Promise.all(NOTICE_BOARDS.map(b =>
+      fetch(`${API_URL}?board=${b}`).then(r => r.json()).then(j => Array.isArray(j) ? j.map(r => ({ ...r, _b: b })) : []).catch(() => [])));
+    if(seq !== noticeSeq) return;
+    const all = lists.flat();
+    const mine = all.filter(r => !r.parentId && r.author === me);
+    const byId = {};
+    mine.forEach(r => { byId[String(r.id)] = r; });
+    const replies = all.filter(r => r.parentId && byId[String(r.parentId)] && r.author !== me);
+    const postsBy = {}, repBy = {};
+    mine.forEach(r => { postsBy[r._b] = (postsBy[r._b] || 0) + 1; });
+    replies.forEach(r => { const b = byId[String(r.parentId)]._b; repBy[b] = (repBy[b] || 0) + 1; });
+    const lines = NOTICE_BOARDS.filter(b => postsBy[b] || repBy[b]).map(b =>
+      `<li>${esc(BOARD_NAMES[b] || b)}: 내가 쓴 글 ${postsBy[b] || 0}개 · 답글 ${repBy[b] || 0}개</li>`).join('');
+    const totalReplies = replies.length;
+    const text = mine.length
+      ? `📝 내가 쓴 글 ${mine.length}개 · 💬 내 글에 달린 답글 ${totalReplies}개<ul class="notice-list">${lines}</ul>`
+      : '아직 남기신 글이 없습니다.';
+    let note = box.querySelector('.login-notice');
+    if(!note){ note = document.createElement('div'); note.className = 'login-notice'; box.appendChild(note); }
+    note.innerHTML = `<button type="button" class="notice-x" aria-label="닫기" onclick="this.parentNode.remove()">×</button>` + text;
+  }
   function renderLogin(){
     const box = document.getElementById('login-box');
     if(!box) return;
@@ -3158,8 +3228,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
       box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button>' : ''}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      loadMyNotice(box);
       return;
     }
+    noticeSeq++;
     if(loginPending){
       box.innerHTML = `<span class="login-state">${loginPending.status === 'new' ? '처음 쓰시는 비밀번호입니다. 이름을 넣어 주세요' : '이름을 넣어 주세요 (처음 등록한 이름)'}</span><input data-role="login-name" placeholder="이름" maxlength="40" aria-label="이름"><button type="button" class="login-btn" data-login="name">확인</button><button type="button" class="mini" data-login="cancel">취소</button><span class="login-err" data-role="login-err"></span>`;
       const inp = box.querySelector('[data-role="login-name"]'); if(inp) inp.focus();
