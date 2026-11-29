@@ -258,10 +258,11 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-btn{font:inherit;font-size:.8rem;font-weight:700;padding:4px 10px;border:0;border-radius:999px;background:var(--accent);color:#fff;cursor:pointer}
 .login-state{font-weight:700;color:var(--accent)}
 .login-box{position:relative}
-.login-notice{position:absolute;right:0;top:calc(100% + 8px);width:min(320px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 8px 22px rgba(40,30,10,.16);font-size:.85rem;font-weight:400;line-height:1.6;white-space:normal;text-align:left;color:#222;z-index:60}
+.login-notice{display:none;position:absolute;right:0;top:calc(100% + 8px);width:min(320px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 8px 22px rgba(40,30,10,.16);font-size:.85rem;font-weight:400;line-height:1.6;white-space:normal;text-align:left;color:#222;z-index:60}
 .login-notice .notice-list{display:block;list-style:disc;margin:6px 0 0;padding-left:18px}
 .login-notice .notice-list li{display:list-item;list-style:disc;margin:2px 0;white-space:normal}
 .notice-sub{margin-top:4px;color:#666;font-size:.8rem}
+.login-notice.show-once,.login-box:hover .login-notice{display:block}
 .notice-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:1.1rem;line-height:1;cursor:pointer;color:#666}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
@@ -1360,6 +1361,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     lbRender();
   }
   document.addEventListener('click', e => {
+    const ls = e.target.closest('.login-state');
+    if(ls){
+      const n = ls.closest('.login-box') && ls.closest('.login-box').querySelector('.login-notice');
+      if(n){ n.classList.toggle('show-once'); clearTimeout(n._t); }
+      return;
+    }
     const a = e.target.closest('a[data-lb]');
     if(a){
       e.preventDefault();
@@ -3354,7 +3361,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     let note = box.querySelector('.login-notice');
     if(!note){ note = document.createElement('div'); note.className = 'login-notice'; box.appendChild(note); }
-    note.innerHTML = `<button type="button" class="notice-x" aria-label="닫기" onclick="this.parentNode.remove()">×</button>` + text;
+    note.innerHTML = `<button type="button" class="notice-x" aria-label="닫기" onclick="this.parentNode.classList.remove('show-once')">×</button>` + text;
+    // 로그인 직후 4.5초 동안만 보여 주고, 이후에는 로그인 박스에 마우스를 올리면 다시 보입니다
+    note.classList.add('show-once');
+    clearTimeout(note._t);
+    note._t = setTimeout(() => note.classList.remove('show-once'), 4500);
   }
   function renderLogin(){
     const box = document.getElementById('login-box');
