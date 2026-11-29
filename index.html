@@ -408,6 +408,12 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .bs-table th,.bs-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
 .bs-table th:first-child,.bs-table td:first-child{text-align:left}
 .bs-note{font-size:.8rem;color:#777;margin-top:8px}
+.time-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hero-last-menu{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;min-height:200px;padding:16px}
+.hlm-title{font-weight:700;text-align:center;margin-bottom:4px}
+.hlm-btn{font:inherit;font-size:1rem;padding:10px 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-width:220px}
+.hlm-btn small{opacity:.85}
+.hlm-back{position:relative;z-index:20;margin-top:8px;font:inherit;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
 #bstat-box .guide-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #bstat-box .guide-x{border:0;background:#f4efe4;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;color:#444;flex:0 0 auto}
 .lb-img{touch-action:manipulation;cursor:zoom-in}
@@ -1154,6 +1160,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^⏰\s*(\d{2}:\d{2})\n?/;   // 목회달력 메모 맨 앞줄에 저장되는 시간
 
+  /* '3:20' 또는 '200' → 초. 비어 있거나 틀리면 null */
+  const parseMmss = v => {
+    const t = String(v || '').trim();
+    if(!t) return null;
+    let m = t.match(/^(\d{1,2}):([0-5]\d)$/);
+    if(m) return Number(m[1]) * 60 + Number(m[2]);
+    m = t.match(/^\d{1,5}$/);
+    return m ? Number(t) : null;
+  };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = ts => ts ? new Date(Number(ts)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
   const isImage = t => (t||'').startsWith('image/');
@@ -1229,6 +1244,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <div class="full"><label>${cfg.titleLabel}</label><input name="title" ${id === 'articles' ? '' : 'required'} maxlength="120"></div>
           <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
           ${cfg.fields.includes('link') ? `<div class="full"><label>${LABELS.link}</label><input name="link" type="url" placeholder="https://..."></div>` : ''}
+          ${id === 'service' ? `<div class="full time-row"><div><label>찬양 시작 (분:초, 예: 3:20)</label><input name="praise" placeholder="3:20" maxlength="8"></div><div><label>성경봉독 시작 (분:초, 예: 7:10)</label><input name="read" placeholder="7:10" maxlength="8"></div></div>` : ''}
           ${cfg.fields.includes('body') ? `<div class="full"><label>${bodyLabel}</label><textarea name="body" maxlength="5000"></textarea></div>` : ''}
           ${id === 'photo' ? `<div class="full pick-help">📂 폴더에서 사진을 한꺼번에 고르려면, 파일 창에서 <b>Ctrl</b>(맥은 <b>⌘</b>)을 누른 채 여러 장을 클릭하거나, <b>Shift</b>로 처음과 끝 사진을 눌러 고르세요. 휴대폰은 사진 앱에서 여러 장을 체크하면 됩니다.</div>` : ''}
           ${cfg.fields.includes('file') ? `<div class="full"><label>${id === 'files' ? '첨부 파일 (최대 50MB)' : (cfg.multiple ? LABELS.fileMulti : LABELS.file)}</label><input name="file" type="file" ${cfg.multiple ? 'multiple' : ''} ${cfg.accept ? `accept="${cfg.accept}"` : ''}><div class="pick-note" data-role="pick-note"></div></div>` : ''}
@@ -1854,6 +1870,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(base.password.length < 4){ status.textContent = '비밀번호를 입력하거나 로그인해 주세요 (4자 이상).'; return; }
       ['title','author','link','body'].forEach(k => { const v = (fd.get(k) || '').toString().trim(); if(v) base[k] = v; });
       if(!base.author) base.author = loginName();
+      // 예배 영상: 찬양·성경봉독 시작 시각을 영상 주소 끝에 붙입니다 (…&praise=200&read=430)
+      if(id === 'service' && base.link){
+        const extra = [];
+        const ps = parseMmss(fd.get('praise')), rs = parseMmss(fd.get('read'));
+        if(ps !== null) extra.push('praise=' + ps);
+        if(rs !== null) extra.push('read=' + rs);
+        if(extra.length) base.link += (base.link.includes('?') ? '&' : '?') + extra.join('&');
+      }
       // 좋은 글: 제목을 비우면 내용 첫 줄(없으면 첨부 파일 이름)을 제목으로 씁니다.
       if(id === 'articles' && !base.title){
         const firstFile = fd.getAll('file').find(f => f && f.size);
@@ -2922,11 +2946,39 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       heroShow('last', '<div class="hero-last-empty">아직 등록된 예배 영상이 없습니다.</div>');
       return;
     }
-    const yid = youtubeId(row.link);
-    heroShow('last', `
-        <iframe src="https://www.youtube.com/embed/${yid}?rel=0&autoplay=1" title="${esc(row.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-        <a class="live-hover" href="https://www.youtube.com/watch?v=${yid}" target="_blank" rel="noopener">최근예배영상.유투브에서 보기 ↗</a>`);
+    lastRowCache = row;
+    heroShow('last', lastMenuHTML(row));
   }
+  // 최근예배영상: 고르는 메뉴와, 고른 위치에서 재생하는 화면
+  let lastRowCache = null;
+  function linkParam(url, name){
+    const m = String(url || '').match(new RegExp('[?&]' + name + '=(\\d+)'));
+    return m ? Number(m[1]) : null;
+  }
+  function lastMenuHTML(row){
+    const hasP = linkParam(row.link, 'praise') !== null, hasR = linkParam(row.link, 'read') !== null;
+    return `<div class="hero-last-menu">
+        <div class="hlm-title">${esc(row.title)}</div>
+        <button type="button" class="hlm-btn" data-last-play="0">▶ 전체영상 보기</button>
+        <button type="button" class="hlm-btn" data-last-play="praise">🎵 찬양부터 보기${hasP ? '' : ' <small>(시각 미입력)</small>'}</button>
+        <button type="button" class="hlm-btn" data-last-play="read">📖 설교영상 보기${hasR ? '' : ' <small>(시각 미입력)</small>'}</button>
+      </div>`;
+  }
+  function lastPlayHTML(row, mode){
+    const yid = youtubeId(row.link);
+    const start = mode === 'praise' ? linkParam(row.link, 'praise') : mode === 'read' ? linkParam(row.link, 'read') : null;
+    const q = 'rel=0&autoplay=1' + (start ? '&start=' + start : '');
+    return `
+        <button type="button" class="hlm-back" data-last-play="menu">◀ 다른 보기 고르기</button>
+        <iframe src="https://www.youtube.com/embed/${yid}?${q}" title="${esc(row.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <a class="live-hover" href="https://www.youtube.com/watch?v=${yid}${start ? '&t=' + start : ''}" target="_blank" rel="noopener">최근예배영상.유투브에서 보기 ↗</a>`;
+  }
+  document.addEventListener('click', e => {
+    const pk = e.target.closest('[data-last-play]');
+    if(!pk || !lastRowCache) return;
+    const mode = pk.dataset.lastPlay;
+    heroShow('last', mode === 'menu' ? lastMenuHTML(lastRowCache) : lastPlayHTML(lastRowCache, mode));
+  });
 
   // 찬양: 찬양 게시판의 곡들을 가운데 뷰어에서 차례대로 이어서 들려 줍니다.
   let praiseToken = 0;
