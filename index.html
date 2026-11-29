@@ -109,7 +109,9 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 .hero-side{position:relative;min-width:0}
 .hero-side .vbox{left:0;right:0}
 .hero-live-center{position:relative;border-radius:18px;overflow:hidden;background:#000;border:4px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(135deg,#9a1f1f,#cc3b3b) border-box;box-shadow:0 18px 40px rgba(0,0,0,.35)}
-.hero-live-center iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* 휴대폰에서 둥근 모서리 안의 영상이 검게 바뀌는 것을 막기 위해 영상을 별도 화면 층에 올립니다 */
+.hero-live-center{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
+.hero-live-center iframe{position:absolute;inset:0;width:100%;height:100%;border:0;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .live-badge{position:absolute;top:10px;left:10px;z-index:2;padding:6px 12px;border-radius:999px;background:#cc3b3b;color:#fff;text-decoration:none;font-size:.82rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .live-badge:hover{color:#fff;background:#b02e2e}
 .live-hover{position:absolute;top:10px;left:10px;z-index:2;padding:10px 18px;border-radius:999px;background:rgba(154,31,31,.92);color:#fff;text-decoration:none;font-size:.95rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s ease}
@@ -413,6 +415,13 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .hms input{width:0;flex:1 1 0;min-width:0;padding:6px 4px;text-align:center}
 .hms span{font-size:.85rem;color:var(--muted)}
 .hero-last-menu{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;min-height:200px;padding:16px}
+/* 메뉴(고르기) 화면: 버튼이 잘리지 않도록 뷰어 높이를 내용에 맞춥니다 */
+.hero-window.menu-mode .hero-live{position:relative;inset:auto;padding:12px 10px}
+.hero-window.menu-mode .hero-side{aspect-ratio:16/9}
+.hero-window.menu-mode .hero-live-center{height:auto;min-height:0}
+.hero-window.menu-mode .hero-last-menu{min-height:0;padding:18px 12px}
+.hero-window.menu-mode .hlm-btn{min-width:0;width:100%;max-width:320px;white-space:normal;padding:12px 16px}
+@media (max-width:640px){.hero-window.menu-mode .hero-live{grid-template-columns:1fr}.hero-window.menu-mode .hero-side{display:none}}
 .hlm-title{font-weight:700;text-align:center;margin-bottom:4px}
 .hlm-btn{font:inherit;font-size:1rem;padding:10px 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-width:220px}
 .hlm-btn small{opacity:.85}
@@ -2938,12 +2947,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     document.querySelectorAll('[data-go="music"]').forEach(b => { b.textContent = last ? '📋 오늘의 예배 목록' : '📋 목록보기'; });
     document.querySelectorAll('[data-go="music-write"]').forEach(b => { b.textContent = last ? '✏️ 오늘의 예배 올리기' : '✏️ 글쓰기'; });
   }
-  function heroShow(mode, centerHTML){
+  function heroShow(mode, centerHTML, menu){
     const win = document.getElementById('hero-window'), box = document.getElementById('hero-live');
     if(!win || !box) return;
     clearInterval(heroLiveTimer); heroLiveTimer = null;
     heroStop();
     heroMode = mode;
+    win.classList.toggle('menu-mode', !!menu);
     heroSyncActions();
     box.innerHTML = `
       <div class="hero-side"><div class="vbox" data-slot="left"></div></div>
@@ -2978,11 +2988,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const row = rows.filter(r => !r.parentId && youtubeId(r.link))
       .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))[0];
     if(!row){
-      heroShow('last', '<div class="hero-last-empty">아직 등록된 예배 영상이 없습니다.</div>');
+      heroShow('last', '<div class="hero-last-empty">아직 등록된 예배 영상이 없습니다.</div>', true);
       return;
     }
     lastRowCache = row;
-    heroShow('last', lastMenuHTML(row));
+    heroShow('last', lastMenuHTML(row), true);
   }
   // 최근예배영상: 고르는 메뉴와, 고른 위치에서 재생하는 화면
   let lastRowCache = null;
@@ -3012,7 +3022,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const pk = e.target.closest('[data-last-play]');
     if(!pk || !lastRowCache) return;
     const mode = pk.dataset.lastPlay;
-    heroShow('last', mode === 'menu' ? lastMenuHTML(lastRowCache) : lastPlayHTML(lastRowCache, mode));
+    heroShow('last', mode === 'menu' ? lastMenuHTML(lastRowCache) : lastPlayHTML(lastRowCache, mode), mode === 'menu');
   });
 
   // 찬양: 찬양 게시판의 곡들을 가운데 뷰어에서 차례대로 이어서 들려 줍니다.
