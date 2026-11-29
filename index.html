@@ -393,6 +393,23 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .lb-thumb{width:64px;height:64px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#f4efe4;cursor:pointer}
 .lb-thumb:hover{border-color:var(--accent)}
 .lb-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#bstat-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:225;padding:16px}
+#bstat-overlay.show{display:flex}
+#bstat-box{background:#fff;border-radius:14px;width:min(780px,96vw);max-height:90vh;overflow:auto;padding:16px 18px;box-sizing:border-box}
+.bs-tabs{display:flex;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
+.bs-tabs button{font:inherit;font-size:.9rem;padding:6px 14px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;color:#444}
+.bs-tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bs-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;font-size:.9rem}
+.bs-sum span{display:block;color:#777;font-size:.8rem}
+.bs-sum strong{font-size:1.15rem}
+.bs-chart{width:100%;height:auto;display:block;background:#fcfbf8;border:1px solid var(--line);border-radius:10px}
+.up{color:#c0392b;font-weight:700}.down{color:#2563eb;font-weight:700}.flat{color:#666}
+.bs-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
+.bs-table th,.bs-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+.bs-table th:first-child,.bs-table td:first-child{text-align:left}
+.bs-note{font-size:.8rem;color:#777;margin-top:8px}
+#bstat-box .guide-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#bstat-box .guide-x{border:0;background:#f4efe4;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;color:#444;flex:0 0 auto}
 .lb-img{touch-action:manipulation;cursor:zoom-in}
 /* 전체 화면 보기 (더블클릭): 검은 바탕에 사진을 화면에 꽉 차게, 양쪽 화살표 */
 .lb-overlay.full{background:#000;padding:0;touch-action:none;overscroll-behavior:none}
@@ -999,6 +1016,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
+<div id="bstat-overlay" aria-hidden="true"><div id="bstat-box" role="dialog" aria-modal="true" aria-labelledby="bstat-title"><div class="guide-head"><h3 id="bstat-title">📖 성경통독 상황보기 (관리자)</h3><button type="button" class="guide-x" data-bstat="close" aria-label="닫기">✕</button></div><div class="bs-tabs"><button type="button" data-bs="day">일간</button><button type="button" data-bs="week">주간</button><button type="button" data-bs="month">월간</button><button type="button" data-bs="year">년간</button></div><div id="bstat-body"></div></div></div>
 <div id="info-overlay" aria-hidden="true"><div id="info-box" role="dialog" aria-modal="true" aria-labelledby="info-title"><div class="guide-head"><h3 id="info-title">📊 정보보기 (관리자)</h3><button type="button" class="guide-x" id="info-close" data-info="close" aria-label="닫기">✕</button></div><div id="info-body"></div></div></div>
 <div id="guide-overlay" aria-hidden="true"><div id="guide-box" role="dialog" aria-modal="true" aria-labelledby="guide-title">
   <div class="guide-head"><h3 id="guide-title">📘 홈페이지 사용안내</h3><div class="guide-tools"><button type="button" class="guide-big" id="guide-big" aria-pressed="false">🔍 큰글자로 보기</button><button type="button" class="guide-x" id="guide-close" data-guide="close" aria-label="닫기">✕</button></div></div>
@@ -3476,8 +3494,89 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       </div>
       <h4>게시판별 현황 <small>(글 ${total}개)</small></h4>
       <table><tr><th>게시판</th><th>글</th><th>답글</th></tr>${rows}</table>
+      <p class="info-foot"><button type="button" class="mini primary" data-bstat="open">📖 성경통독 상황보기</button></p>
       <p class="info-foot">확인 시각: ${esc(kst)} (한국 시간)</p>`;
   }
+  /* ----- 성경통독 상황보기 (관리자): 이름별 진도와 일간·주간·월간·년간 독서량 ----- */
+  let bstatData = null, bstatPeriod = 'week';
+  const bstatEl = () => document.getElementById('bstat-overlay');
+  function bsLabel(k){
+    if(bstatPeriod === 'day' || bstatPeriod === 'week') return k.slice(5).replace('-', '/');
+    if(bstatPeriod === 'month') return k.slice(5) + '월';
+    return k + '년';
+  }
+  function bsClose(){
+    const o = bstatEl(); if(!o) return;
+    o.classList.remove('show'); o.setAttribute('aria-hidden', 'true');
+  }
+  async function openBibleStats(){
+    const cur = loginGet();
+    if(!cur || cur.kind !== 'adm') return;
+    const o = bstatEl(), body = document.getElementById('bstat-body');
+    o.classList.add('show'); o.setAttribute('aria-hidden', 'false');
+    body.innerHTML = '<p class="info-foot">불러오는 중…</p>';
+    try{
+      const out = await postJSON({ action:'bibleStats', adminPassword: cur.pw });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      bstatData = out;
+      renderBstat();
+    }catch(e){
+      body.innerHTML = `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
+    }
+  }
+  function renderBstat(){
+    const body = document.getElementById('bstat-body');
+    if(!bstatData || !body) return;
+    document.querySelectorAll('[data-bs]').forEach(b => b.classList.toggle('on', b.dataset.bs === bstatPeriod));
+    const per = { day:'일', week:'주', month:'월', year:'년' }[bstatPeriod];
+    const nowName = { day:'오늘', week:'이번 주', month:'이번 달', year:'올해' }[bstatPeriod];
+    const prevName = { day:'어제', week:'지난 주', month:'지난 달', year:'작년' }[bstatPeriod];
+    const sumName = { day:'기간 합계', week:'기간 합계', month:'기간 합계', year:'기간 합계' }[bstatPeriod];
+    const S = bstatData.series[bstatPeriod];
+    const n = S.length, last = S[n - 1].n, prev = n > 1 ? S[n - 2].n : 0;
+    const diff = last - prev;
+    const pct = prev ? Math.round(diff / prev * 100) : null;
+    const change = diff > 0 ? `<b class="up">▲ ${diff}장</b>` : diff < 0 ? `<b class="down">▼ ${-diff}장</b>` : '<b class="flat">보합</b>';
+    const total = S.reduce((a, x) => a + x.n, 0);
+    const sum = `<div class="bs-sum"><div><span>${nowName}</span><strong>${last}장</strong></div><div><span>${prevName} 대비</span>${change}${pct !== null ? ` <small>(${pct > 0 ? '+' : ''}${pct}%)</small>` : ''}</div><div><span>기간 합계</span><strong>${total}장</strong></div></div>`;
+    // 막대 차트: 전 기간보다 늘면 빨강, 줄면 파랑 (주식 색)
+    const W = 720, H = 230, pad = 30, max = Math.max(1, ...S.map(x => x.n));
+    const bw = (W - pad * 2) / n, step = Math.max(1, Math.ceil(n / 8));
+    let svg = `<line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="#ddd"/><text x="4" y="${pad + 4}" font-size="11" fill="#999">${max}</text><text x="4" y="${H - pad}" font-size="11" fill="#999">0</text>`;
+    S.forEach((x, i) => {
+      const h = Math.round((H - pad * 2) * x.n / max), p = i > 0 ? S[i - 1].n : x.n;
+      const col = x.n > p ? '#c0392b' : x.n < p ? '#2563eb' : '#8a8a8a';
+      const bx = pad + i * bw + bw * 0.15, bwid = bw * 0.7, by = H - pad - h;
+      svg += `<rect x="${bx.toFixed(1)}" y="${by}" width="${bwid.toFixed(1)}" height="${Math.max(h, 1)}" fill="${col}" rx="2"><title>${esc(bsLabel(x.k))}: ${x.n}장</title></rect>`;
+      if(i % step === 0 || i === n - 1) svg += `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#666">${esc(bsLabel(x.k))}</text>`;
+    });
+    const chart = `<svg class="bs-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${per}별 독서량">${svg}</svg>`;
+    const chapters = BIBLE_CHAPTERS ? BIBLE_CHAPTERS.length : 1189;
+    const isNow = { day: 'day', week: 'week', month: 'month', year: 'year' }[bstatPeriod];
+    const rows = bstatData.people.map(p => {
+      const pct = (p.total / chapters * 100).toFixed(1);
+      const lastTxt = p.last ? new Date(p.last).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }) : '-';
+      return `<tr><td>${esc(p.name)}</td><td>${p.total}장</td><td>${pct}%</td><td>${p[isNow]}장</td><td>${esc(lastTxt)}</td></tr>`;
+    }).join('');
+    const table = bstatData.people.length
+      ? `<table class="bs-table"><tr><th>이름</th><th>누적</th><th>진도</th><th>${nowName}</th><th>마지막 독서</th></tr>${rows}</table>`
+      : '<p class="info-foot">아직 성경통독 기록이 없습니다.</p>';
+    const note = bstatData.undated ? `<p class="bs-note">※ 날짜 기록이 없는 ${bstatData.undated}장은 누적에만 들어가고 기간 그래프에는 들어가지 않습니다.</p>` : '';
+    body.innerHTML = sum + chart + table + note;
+  }
+  document.addEventListener('click', e => {
+    const bs = e.target.closest('[data-bs]');
+    if(bs){ bstatPeriod = bs.dataset.bs; renderBstat(); return; }
+    const op = e.target.closest('[data-bstat]');
+    if(op){
+      if(op.dataset.bstat === 'open') openBibleStats();
+      else bsClose();
+      return;
+    }
+    if(e.target.id === 'bstat-overlay') bsClose();
+  });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && bstatEl() && bstatEl().classList.contains('show')) bsClose(); });
+
   function openAdminInfo(){
     const cur = loginGet();
     if(!cur || cur.kind !== 'adm') return;
@@ -3601,6 +3700,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }catch(e){ clearTimeout(pushTimer); pushTimer = setTimeout(pushRec, 30000); }
   }
   const pickResume = (a, b) => { if(!a) return b || null; if(!b) return a; return (Number(b.t) || 0) > (Number(a.t) || 0) ? b : a; };
+  // 두 기록을 합칩니다. 날짜가 있으면 먼저 읽은 날을 남깁니다.
+  function mergeRead(a, b){
+    const out = Object.assign({}, a || {});
+    Object.keys(b || {}).forEach(k => {
+      const x = Number(out[k]) || 0, y = Number(b[k]) || 0;
+      if(!x) out[k] = b[k];
+      else if(!y) out[k] = out[k];
+      else out[k] = (x > 1e11 && y > 1e11) ? Math.min(x, y) : Math.max(x, y);
+    });
+    return out;
+  }
   async function syncRec(){
     const l = loginGet();
     if(!configured || !l || l.kind !== 'gen' || !REC_KEY()) return;
@@ -3609,7 +3719,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!out || !out.ok) return;
       const srv = (out.data && out.data.read) ? out.data : { read:{}, resume:null };
       const local = recGet() || { read:{}, resume:null };
-      const merged = { read: Object.assign({}, srv.read, local.read), resume: pickResume(local.resume, srv.resume) };
+      const merged = { read: mergeRead(srv.read, local.read), resume: pickResume(local.resume, srv.resume) };
       if(merged.resume && merged.read[merged.resume.bi + '-' + merged.resume.c]) merged.resume = null;
       lsSet(REC_KEY(), JSON.stringify(merged));
       if(JSON.stringify(merged) !== JSON.stringify({ read: srv.read, resume: srv.resume })) scheduleRecPush();
@@ -3815,7 +3925,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function markChapterRead(bi, c){
     const rec = recGet(); if(!rec) return false;
-    rec.read[bi + '-' + c] = 1;
+    if(!rec.read[bi + '-' + c]) rec.read[bi + '-' + c] = Date.now();
     if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
     recSet(rec);
     bbRefresh();
