@@ -2292,6 +2292,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(all.error) throw new Error(all.error);
       el._news = all.filter(r => !r.parentId).map(parseNews);
       if(el._sel && !el._news.some(n => n.id === el._sel)) el._sel = null;
+      // 처음 들어오면 목록의 맨 위 소식을 오른쪽에 바로 보여 줍니다
+      if(!el._sel && el._mode === 'view' && el._news.length) el._sel = el._news[0].id;
       renderNews(el);
     }catch(err){
       console.error(err);
