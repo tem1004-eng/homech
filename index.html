@@ -338,6 +338,10 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .news-loc{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
 .news-loc iframe{width:100%;height:320px;border:0;border-radius:10px;margin:8px 0;display:block}
 .news-del{margin-top:14px}
+.news-pdf{margin-bottom:14px}
+.news-pdf-t{display:block;font-weight:700;margin-bottom:6px;overflow-wrap:anywhere}
+.news-pdf iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:10px;display:block}
+@media (max-width:760px){.news-pdf iframe{height:420px}}
 @media (max-width:760px){.news-split{grid-template-columns:1fr}.news-left{position:static}.news-list{max-height:none}.news-right{padding:16px}}
 .board-top{display:flex;justify-content:flex-end;margin-bottom:14px}
 .write-box{margin-bottom:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 22px rgba(60,40,10,.06)}
@@ -1860,6 +1864,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function renderNewsDetail(body, n){
     const src = locSrc(n);
     const link = n.mapLink || locLink(n);
+    const pdfs = n.files.filter(f => /\.pdf$/i.test(String(f.name || '')) && driveId(f.url));
     body.innerHTML = `
       <article class="news-detail">
         <div class="news-acts"><button class="mini" type="button" data-news="edit">✏️ 수정</button><button class="mini danger" type="button" data-news="del">삭제</button></div>
@@ -1868,6 +1873,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         ${n.desc ? `<div class="news-desc">${esc(n.desc)}</div>` : ''}
         ${n.images.length ? `<div class="news-imgs">${n.images.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(n.title)} 사진 ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>` : ''}
         ${n.files.length ? `<div class="news-files"><b>첨부 자료</b>${n.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name || '첨부 파일')}</a>`).join('')}</div>` : ''}
+        ${pdfs.map(f => `<div class="news-pdf"><a class="news-pdf-t" href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)} · 새 창에서 열기 ↗</a><iframe src="https://drive.google.com/file/d/${esc(driveId(f.url))}/preview" title="${esc(f.name)} 미리보기" loading="lazy"></iframe></div>`).join('')}
         ${(src || link) ? `<div class="news-loc"><b>📍 위치</b>${src ? `<iframe src="${esc(src)}" title="${esc(n.title)} 위치" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">구글 지도에서 크게 보기 ↗</a></div>` : ''}
         <div class="shop-del news-del" data-role="del" hidden>
           <input type="password" data-role="delpw" placeholder="비밀번호 (4자 이상)">
