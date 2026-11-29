@@ -1125,6 +1125,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="items ${LIST_CLASS[id] || ''}" data-role="items"><div class="empty">불러오는 중…</div></div>`;
   }
 
+  // 사진 게시판 글: 여러 장은 body 의 images 목록에 있고, 없으면 옛날 글의 첨부 한 장을 씁니다.
+  function photoData(r){
+    try{
+      const d = JSON.parse(String(r.body || ''));
+      if(d && Array.isArray(d.images)) return { images: d.images.filter(Boolean), desc: String(d.desc || '') };
+    }catch(e){}
+    return { images: (r.fileUrl && isImage(r.fileType)) ? [r.fileUrl] : [], desc: String(r.body || '') };
+  }
   function youtubeId(url){
     const m = String(url||'').match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : '';
@@ -1218,7 +1226,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       }).join('');
       return;
     }
-    if(id === 'bulletin' || id === 'photo'){
+    if(id === 'photo'){
+      items.innerHTML = rows.map(r => {
+        const pd = photoData(r);
+        const gal = pd.images.length
+          ? `<div class="news-imgs">${pd.images.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="shot" src="${esc(shotUrl(u))}" alt="${esc(r.title)} ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>`
+          : (r.fileUrl ? `<div class="b">📎 <a href="${esc(r.fileUrl)}" target="_blank" rel="noopener">${esc(r.fileName || '첨부 파일 내려받기')}</a></div>` : '');
+        return `<div class="item"><div class="t">${esc(r.title)}</div><div class="m">${esc(r.author)} · ${fmt(r.createdAt)}</div>${gal}${pd.desc ? `<div class="b">${esc(pd.desc)}</div>` : ''}</div>`;
+      }).join('');
+      return;
+    }
+    if(id === 'bulletin'){
       items.innerHTML = rows.map(r => {
         let view = '';
         if(r.fileUrl && isImage(r.fileType)){
@@ -1274,11 +1292,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   /* ---------- 답글 (사진·음악·좋은 글) ---------- */
   function openReply(item, panel){
+    const l = loginGet();
+    const who = l ? `<div class="admin-hint">${esc(l.kind === 'adm' ? '관리자' : (l.name || '일반'))} 이름으로 답글이 달립니다.</div>` : '';
+    const extra = l ? '' : '<label>작성자 이름 (선택)</label><input name="rauthor" maxlength="40"><label>비밀번호 (나중에 삭제할 때 필요, 4자 이상)</label><input name="rpw" type="password" maxlength="30">';
     panel.innerHTML = `
       <div class="pbox">
         <label>답글 내용</label><textarea name="rbody" maxlength="1000"></textarea>
-        <label>작성자 이름 (선택)</label><input name="rauthor" maxlength="40">
-        <label>비밀번호 (나중에 삭제할 때 필요, 4자 이상)</label><input name="rpw" type="password" maxlength="30">
+        ${who}${extra}
         <div class="row"><button class="mini primary" type="button" data-act="rsend">답글 등록</button><button class="mini" type="button" data-act="cancel">취소</button></div>
         <div class="perr" data-role="err"></div>
       </div>`;
@@ -1287,7 +1307,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   async function sendReply(el, item, panel){
     const err = panel.querySelector('[data-role="err"]');
     const g = n => { const x = panel.querySelector(`[name="${n}"]`); return x ? x.value.trim() : ''; };
-    const body = g('rbody'), author = g('rauthor'), pw = g('rpw');
+    const l = loginGet();
+    const body = g('rbody');
+    // 로그인해 있으면 로그인한 이름과 비밀번호를 그대로 씁니다.
+    const author = l ? (l.kind === 'adm' ? '관리자' : (l.name || '')) : g('rauthor');
+    const pw = l ? l.pw : g('rpw');
     if(!body){ err.textContent = '답글 내용을 입력해 주세요.'; return; }
     if(pw.length < 4){ err.textContent = '비밀번호는 4자 이상 입력해 주세요.'; return; }
     const bad = censorCheck([body, author]);
@@ -1490,6 +1514,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
   }
 
+  async function uploadBoardFile(board, file, pw){
+    if(file.size > 10 * 1024 * 1024) throw new Error('file too large');
+    const fileData = await readFileBase64(file);
+    const out = await postJSON({ action:'upload', board, password: pw, fileName: file.name, fileType: file.type || 'image/jpeg', fileData });
+    if(!out.ok) throw new Error(out.error || 'failed');
+    return out.url;
+  }
   function wireForm(el){
     const id = el.dataset.board, form = el.querySelector('[data-role="form"]'), status = el.querySelector('[data-role="status"]');
     if(!configured){
@@ -1501,7 +1532,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(pickInput && pickNote){
       pickInput.addEventListener('change', () => {
         const n = pickInput.files ? pickInput.files.length : 0;
-        pickNote.textContent = n ? `선택한 파일 ${n}개 — 각각 한 장씩 올라갑니다.` : '';
+        pickNote.textContent = n ? (id === 'photo' ? `선택한 사진 ${n}장 — 한 글로 함께 올라갑니다.` : `선택한 파일 ${n}개 — 각각 한 장씩 올라갑니다.`) : '';
       });
     }
     form.addEventListener('submit', async e => {
@@ -1521,6 +1552,30 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       // 마지막 확인: 금지된 내용이 있으면 서버로 보내지 않습니다.
       const bad = censorCheck([base.title, base.author, base.link, base.body, ...files.map(f => f.name)]);
       if(bad){ status.textContent = censorMsg(bad); return; }
+      if(id === 'photo'){
+        // 사진 게시판: 고른 사진을 한 글로 묶어서 올립니다.
+        if(!files.length){ status.textContent = '사진을 골라 주세요.'; return; }
+        if(files.length > 10){ status.textContent = '사진은 한 번에 10장까지 올릴 수 있습니다.'; return; }
+        try{
+          const images = [];
+          for(let i = 0; i < files.length; i++){
+            status.textContent = `사진 올리는 중… (${i + 1}/${files.length})`;
+            images.push(await uploadBoardFile('photo', files[i], base.password));
+          }
+          status.textContent = '저장 중…';
+          const out = await postJSON({ ...base, images });
+          if(!out.ok) throw new Error(out.error || 'failed');
+          form.reset();
+          status.textContent = images.length > 1 ? `사진 ${images.length}장을 한 글로 등록했습니다.` : '등록되었습니다.';
+          loadBoard(el);
+          loadHero();
+        }catch(err){
+          console.error(err);
+          status.textContent = errText(err.message);
+          loadBoard(el);
+        }
+        return;
+      }
       const jobs = files.length ? files : [null];
       try{
         for(let i = 0; i < jobs.length; i++){
