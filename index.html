@@ -660,9 +660,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   .cal-cell{min-height:52px}.lab{font-size:.6rem}
   .vtitle{font-size:1rem}
 }
+/* 첫 화면 인트로: 가운데서 무지개 회오리가 밖으로 펼쳐진 뒤 홈페이지가 나타납니다 (약 1초) */
+#intro{position:fixed;inset:0;z-index:600;background:#f7f2e8;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .35s ease}
+#intro.done{opacity:0;pointer-events:none}
+.intro-swirl{width:40px;height:40px;border-radius:50%;background:conic-gradient(from 0deg,#ff5f6d,#ffc371,#fef08a,#7ee787,#6ec6ff,#a78bfa,#ff5f6d);animation:introSwirl .85s cubic-bezier(.5,0,.25,1) forwards;will-change:transform}
+@keyframes introSwirl{0%{transform:scale(.1) rotate(0deg)}100%{transform:scale(70) rotate(300deg)}}
+@media (prefers-reduced-motion: reduce){#intro{display:none}}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="intro-swirl"></div></div>
+<script>
+  setTimeout(function(){ var i = document.getElementById('intro'); if(i) i.classList.add('done'); }, 850);
+  setTimeout(function(){ var i = document.getElementById('intro'); if(i) i.remove(); }, 1250);
+</script>
 
 <header class="site">
   <div class="wrap brand">
