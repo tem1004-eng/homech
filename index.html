@@ -367,6 +367,7 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .emo-group:hover .emo-rest,.emo-group:focus-within .emo-rest,.emo-group.open .emo-rest{display:flex}
 .emo-rest .mini.emo{background:#f4efe4}
 .items.grid-photo{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){.items.grid-photo{grid-template-columns:minmax(0,1fr)}}
 .items.grid-photo>.item{min-width:0}
 .items.grid-photo .news-imgs{grid-template-columns:minmax(0,1fr)}
 .items.grid-photo .news-imgs.photo-all{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
