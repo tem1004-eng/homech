@@ -3407,6 +3407,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   /* ---------- 로그인: 비밀번호를 이 방문(탭) 동안 기억해 글쓰기에 자동으로 씁니다 ---------- */
   const LOGIN_KEY = 'chLogin', REMEMBER_KEY = 'chLoginRemember', DEVICE_KEY = 'chDevice';
+  // 자동 로그인은 기본으로 켜져 있고, 사용자가 끈 경우에만 '0'으로 기억합니다
+  const rememberOn = () => { try{ return localStorage.getItem(REMEMBER_KEY) !== '0'; }catch(e){ return true; } };
   const readLS = (st, k) => { try{ return JSON.parse(st.getItem(k) || 'null'); }catch(e){ return null; } };
   const loginGet = () => readLS(sessionStorage, LOGIN_KEY) || readLS(localStorage, LOGIN_KEY);
   // remember=true 이면 이 기기에 계속 저장(자동 로그인), 아니면 이 탭 동안만 저장
@@ -3471,7 +3473,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const inp = box.querySelector('[data-role="login-name"]'); if(inp) inp.focus();
       return;
     }
-    box.innerHTML = `<select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="비밀번호" maxlength="30" aria-label="비밀번호"><label class="login-remember" data-role="remember-wrap"><input type="checkbox" data-role="login-remember"${readLS(localStorage, REMEMBER_KEY) ? ' checked' : ''}> 이 기기에서 자동 로그인</label><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
+    box.innerHTML = `<select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="비밀번호" maxlength="30" aria-label="비밀번호"><label class="login-remember" data-role="remember-wrap"><input type="checkbox" data-role="login-remember"${rememberOn() ? ' checked' : ''}> 이 기기에서 자동 로그인</label><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
   }
   /* ----- 관리자 정보보기: 회원 수, 게시판별 글 수, 성경통독 현황 ----- */
   const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', news:'선교소식', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
@@ -3618,7 +3620,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const dev = readLS(localStorage, DEVICE_KEY);
       if(out.status === 'exists' && dev && dev.k === hashStr(pw) && dev.name){
         loginSet({ kind:'gen', pw, name: dev.name }, remember);
-        try{ localStorage.setItem(REMEMBER_KEY, remember ? '1' : ''); if(!remember) localStorage.removeItem(REMEMBER_KEY); }catch(e){}
+        try{ localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0'); }catch(e){}
         renderLogin(); bbRefresh();
         return;
       }
@@ -3636,7 +3638,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const out = await postJSON({ action:'login', password: loginPending.pw, name });
       if(!out.ok){ err.textContent = out.error || '확인하지 못했습니다. 잠시 후 다시 시도해 주세요.'; return; }
       loginSet({ kind:'gen', pw: loginPending.pw, name: out.name || name }, loginPending.remember);
-      try{ localStorage.setItem(REMEMBER_KEY, loginPending.remember ? '1' : ''); if(!loginPending.remember) localStorage.removeItem(REMEMBER_KEY); }catch(e){}
+      try{ localStorage.setItem(REMEMBER_KEY, loginPending.remember ? '1' : '0'); }catch(e){}
       try{ localStorage.setItem(DEVICE_KEY, JSON.stringify({ k: hashStr(loginPending.pw), name: out.name || name })); }catch(e){}
       loginPending = null;
       renderLogin(); bbRefresh();
