@@ -409,6 +409,9 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .bs-table th:first-child,.bs-table td:first-child{text-align:left}
 .bs-note{font-size:.8rem;color:#777;margin-top:8px}
 .time-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hms{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.hms input{width:0;flex:1 1 0;min-width:0;padding:6px 4px;text-align:center}
+.hms span{font-size:.85rem;color:var(--muted)}
 .hero-last-menu{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;min-height:200px;padding:16px}
 .hlm-title{font-weight:700;text-align:center;margin-bottom:4px}
 .hlm-btn{font:inherit;font-size:1rem;padding:10px 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-width:220px}
@@ -1171,6 +1174,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     m = t.match(/^\d{1,6}$/);
     return m ? Number(t) : null;
   };
+  /* 시·분·초를 따로 적는 입력 칸 (이름은 prefix+H / prefix+M / prefix+S) */
+  const hmsInputs = (prefix, sec) => {
+    const has = sec !== null && sec !== undefined;
+    const h = has ? Math.floor(sec / 3600) : '', m = has ? Math.floor(sec % 3600 / 60) : '', x = has ? sec % 60 : '';
+    const box = (nm, v, max, ph) => `<input name="${prefix}${nm}" type="number" inputmode="numeric" min="0" max="${max}" value="${v}" placeholder="${ph}">`;
+    return `<div class="hms">${box('H', h, 23, '0')}<span>시</span>${box('M', m, 59, '0')}<span>분</span>${box('S', x, 59, '0')}<span>초</span></div>`;
+  };
+  /* 시·분·초 칸을 읽어 초로 바꿉니다. 셋 다 비면 null */
+  const readHms = (get, prefix) => {
+    const v = n => String(get(prefix + n) ?? '').trim();
+    if(!v('H') && !v('M') && !v('S')) return null;
+    const h = Number(v('H') || 0), m = Number(v('M') || 0), x = Number(v('S') || 0);
+    if(![h, m, x].every(Number.isFinite) || m > 59 || x > 59 || h < 0 || m < 0 || x < 0) return null;
+    return h * 3600 + m * 60 + x;
+  };
   /* 초 → '1:15:20' 또는 '3:20' (입력 칸에 보여 줄 때) */
   const fmtHms = sec => {
     if(sec === null || sec === undefined) return '';
@@ -1262,7 +1280,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <div class="full"><label>${cfg.titleLabel}</label><input name="title" ${id === 'articles' ? '' : 'required'} maxlength="120"></div>
           <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
           ${cfg.fields.includes('link') ? `<div class="full"><label>${LABELS.link}</label><input name="link" type="url" placeholder="https://..."></div>` : ''}
-          ${id === 'service' ? `<div class="full time-row"><div><label>찬양 시작 (분:초, 예: 3:20)</label><input name="praise" placeholder="3:20" maxlength="8"></div><div><label>성경봉독 시작 (분:초, 예: 7:10)</label><input name="read" placeholder="7:10" maxlength="8"></div></div>` : ''}
+          ${id === 'service' ? `<div class="full time-row"><div><label>찬양 시작 (시·분·초)</label>${hmsInputs('praise', null)}</div><div><label>성경봉독 시작 (시·분·초)</label>${hmsInputs('read', null)}</div></div>` : ''}
           ${cfg.fields.includes('body') ? `<div class="full"><label>${bodyLabel}</label><textarea name="body" maxlength="5000"></textarea></div>` : ''}
           ${id === 'photo' ? `<div class="full pick-help">📂 폴더에서 사진을 한꺼번에 고르려면, 파일 창에서 <b>Ctrl</b>(맥은 <b>⌘</b>)을 누른 채 여러 장을 클릭하거나, <b>Shift</b>로 처음과 끝 사진을 눌러 고르세요. 휴대폰은 사진 앱에서 여러 장을 체크하면 됩니다.</div>` : ''}
           ${cfg.fields.includes('file') ? `<div class="full"><label>${id === 'files' ? '첨부 파일 (최대 50MB)' : (cfg.multiple ? LABELS.fileMulti : LABELS.file)}</label><input name="file" type="file" ${cfg.multiple ? 'multiple' : ''} ${cfg.accept ? `accept="${cfg.accept}"` : ''}><div class="pick-note" data-role="pick-note"></div></div>` : ''}
@@ -1710,7 +1728,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="pbox">
         <label>제목</label><input name="title" maxlength="120" value="${esc(row.title)}">
         ${cfg.fields.includes('link') ? `<label>링크</label><input name="link" type="url" value="${esc(row.link)}">` : ''}
-        ${el.dataset.board === 'service' ? `<div class="time-row"><div><label>찬양 시작 (예: 3:20)</label><input name="praise" value="${esc(fmtHms(linkParam(row.link, 'praise')))}" maxlength="10"></div><div><label>성경봉독 시작 (예: 7:10)</label><input name="read" value="${esc(fmtHms(linkParam(row.link, 'read')))}" maxlength="10"></div></div>` : ''}
+        ${el.dataset.board === 'service' ? `<div class="time-row"><div><label>찬양 시작 (시·분·초)</label>${hmsInputs('praise', linkParam(row.link, 'praise'))}</div><div><label>성경봉독 시작 (시·분·초)</label>${hmsInputs('read', linkParam(row.link, 'read'))}</div></div>` : ''}
         ${cfg.fields.includes('body') ? `<label>내용</label><textarea name="body" maxlength="5000">${esc(row.body)}</textarea>` : ''}
         ${pwField()}
         <div class="row"><button class="mini primary" type="button" data-act="save">저장</button><button class="mini" type="button" data-act="cancel">취소</button></div>
@@ -1801,7 +1819,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(bad){ err.textContent = censorMsg(bad); return; }
     err.textContent = '저장 중…';
     let link = g('link');
-    if(el.dataset.board === 'service' && link) link = withTimes(link, parseMmss(g('praise')), parseMmss(g('read')));
+    if(el.dataset.board === 'service' && link) link = withTimes(link, readHms(g, 'praise'), readHms(g, 'read'));
     try{
       const out = await postJSON({ action:'update', board: el.dataset.board, id: item.dataset.id, title, link, body: g('body'), password: g('pw') });
       if(!out.ok) throw new Error(out.error);
@@ -1893,7 +1911,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!base.author) base.author = loginName();
       // 예배 영상: 찬양·성경봉독 시작 시각을 영상 주소 끝에 붙입니다 (…&praise=200&read=430)
       if(id === 'service' && base.link){
-        base.link = withTimes(base.link, parseMmss(fd.get('praise')), parseMmss(fd.get('read')));
+        base.link = withTimes(base.link, readHms(n => fd.get(n), 'praise'), readHms(n => fd.get(n), 'read'));
       }
       // 좋은 글: 제목을 비우면 내용 첫 줄(없으면 첨부 파일 이름)을 제목으로 씁니다.
       if(id === 'articles' && !base.title){
