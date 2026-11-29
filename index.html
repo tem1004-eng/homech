@@ -1474,6 +1474,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   function openReplyDelete(rnode){
+    if(loginGet()){
+      rnode.querySelector('.rpanel').innerHTML = `
+      <div class="pbox">
+        <label>삭제할까요?</label>
+        <div class="row"><button class="mini danger" type="button" data-act="rdo">확인</button><button class="mini" type="button" data-act="rcancel">취소</button></div>
+        <div class="perr" data-role="err"></div>
+      </div>`;
+      return;
+    }
     rnode.querySelector('.rpanel').innerHTML = `
       <div class="pbox">
         <label>이 답글을 삭제할까요?</label>
@@ -1487,8 +1496,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   async function removeReply(el, rnode){
     const err = rnode.querySelector('[data-role="err"]');
-    const pw = rnode.querySelector('[name="rpw"]').value.trim();
-    const adm = rnode.querySelector('[name="radminpw"]').value.trim();
+    const pwIn = rnode.querySelector('[name="rpw"]');
+    const admIn = rnode.querySelector('[name="radminpw"]');
+    const l = loginGet();
+    const useLogin = !pwIn && !!l;
+    const pw = useLogin ? l.pw : pwIn.value.trim();
+    const adm = useLogin ? (l.kind === 'adm' ? l.pw : '') : admIn.value.trim();
     err.textContent = '삭제 중…';
     try{
       const out = await postJSON({ action:'delete', board: el.dataset.board, id: rnode.dataset.rid, password: pw, adminPassword: adm });
@@ -1602,6 +1615,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   /* 삭제 칸: 글 쓴 사람의 비밀번호 또는 관리자 비밀번호 중 하나로 삭제할 수 있습니다. */
   function openDelete(panel){
+    // 로그인한 상태면 비밀번호를 묻지 않고 바로 확인만 받습니다
+    if(loginGet()){
+      panel.innerHTML = `
+      <div class="pbox">
+        <label>삭제할까요?</label>
+        <div class="row"><button class="mini danger" type="button" data-act="remove">확인</button><button class="mini" type="button" data-act="cancel">취소</button></div>
+        <div class="perr" data-role="err"></div>
+      </div>`;
+      return;
+    }
     panel.innerHTML = `
       <div class="pbox">
         <label>이 글을 삭제할까요?</label>
@@ -1641,14 +1664,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const err = panel.querySelector('[data-role="err"]');
     const pw = panel.querySelector('[name="pw"]');
     const adm = panel.querySelector('[name="adminpw"]');
+    const l = loginGet();
+    // 로그인한 상태면 저장된 로그인 정보로 지웁니다 (관리자는 관리자 비밀번호로)
+    const useLogin = !pw && !!l;
     err.textContent = '삭제 중…';
     try{
       const out = await postJSON({
         action:'delete',
         board: el.dataset.board,
         id: item.dataset.id,
-        password: pw ? pw.value.trim() : '',
-        adminPassword: adm ? adm.value.trim() : ''
+        password: useLogin ? l.pw : (pw ? pw.value.trim() : ''),
+        adminPassword: useLogin ? (l.kind === 'adm' ? l.pw : '') : (adm ? adm.value.trim() : '')
       });
       if(!out.ok) throw new Error(out.error);
       reload(el);
