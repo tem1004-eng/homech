@@ -960,7 +960,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 </footer>
 
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
-<div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt=""><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
+<div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
 <div id="info-overlay" aria-hidden="true"><div id="info-box" role="dialog" aria-modal="true" aria-labelledby="info-title"><div class="guide-head"><h3 id="info-title">📊 정보보기 (관리자)</h3><button type="button" class="guide-x" id="info-close" data-info="close" aria-label="닫기">✕</button></div><div id="info-body"></div></div></div>
 <div id="guide-overlay" aria-hidden="true"><div id="guide-box" role="dialog" aria-modal="true" aria-labelledby="guide-title">
   <div class="guide-head"><h3 id="guide-title">📘 홈페이지 사용안내</h3><div class="guide-tools"><button type="button" class="guide-big" id="guide-big" aria-pressed="false">🔍 큰글자로 보기</button><button type="button" class="guide-x" id="guide-close" data-guide="close" aria-label="닫기">✕</button></div></div>
@@ -1332,7 +1332,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const lbEl = () => document.getElementById('photo-lb');
   function lbRender(){
     const o = lbEl(); if(!o || !lb.imgs.length) return;
-    o.querySelector('.lb-img').src = lb.imgs[lb.i];
+    // 큰 사진도 목록과 같은 주소(썸네일 주소)로 먼저 읽고, 안 되면 원래 주소로 다시 읽습니다
+    const im = o.querySelector('.lb-img');
+    im.dataset.orig = lb.imgs[lb.i];
+    im.src = shotUrl(lb.imgs[lb.i]);
     o.querySelector('.lb-count').textContent = `${lb.i + 1} / ${lb.imgs.length}`;
     const many = lb.imgs.length > 1;
     o.querySelector('.lb-prev').hidden = !many;
