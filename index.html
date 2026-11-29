@@ -1815,7 +1815,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       desc: String(d.desc || ''),
       images: Array.isArray(d.images) ? d.images.filter(Boolean) : [],
       files: Array.isArray(d.files) ? d.files.filter(f => f && f.url) : [],
-      address: String(d.address || ''), lat: d.lat ?? '', lng: d.lng ?? ''
+      address: String(d.address || ''), lat: d.lat ?? '', lng: d.lng ?? '', mapLink: String(d.mapLink || '')
     };
   }
   function mountNews(el){
@@ -1859,6 +1859,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function renderNewsDetail(body, n){
     const src = locSrc(n);
+    const link = n.mapLink || locLink(n);
     body.innerHTML = `
       <article class="news-detail">
         <div class="news-acts"><button class="mini" type="button" data-news="edit">✏️ 수정</button><button class="mini danger" type="button" data-news="del">삭제</button></div>
@@ -1867,7 +1868,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         ${n.desc ? `<div class="news-desc">${esc(n.desc)}</div>` : ''}
         ${n.images.length ? `<div class="news-imgs">${n.images.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(n.title)} 사진 ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>` : ''}
         ${n.files.length ? `<div class="news-files"><b>첨부 자료</b>${n.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name || '첨부 파일')}</a>`).join('')}</div>` : ''}
-        ${src ? `<div class="news-loc"><b>📍 위치</b><iframe src="${esc(src)}" title="${esc(n.title)} 위치" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><a href="${esc(locLink(n))}" target="_blank" rel="noopener">구글 지도에서 크게 보기 ↗</a></div>` : ''}
+        ${(src || link) ? `<div class="news-loc"><b>📍 위치</b>${src ? `<iframe src="${esc(src)}" title="${esc(n.title)} 위치" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">구글 지도에서 크게 보기 ↗</a></div>` : ''}
         <div class="shop-del news-del" data-role="del" hidden>
           <input type="password" data-role="delpw" placeholder="비밀번호 (4자 이상)">
           <button class="mini danger" type="button" data-news="delok">삭제 확인</button>
@@ -1888,6 +1889,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <div class="full"><label>내용</label><textarea name="desc" maxlength="2000">${esc(s.desc)}</textarea></div>
           <div class="full"><label>사진 (최대 ${NEWS_MAX_IMG}장, 각 10MB 이하)${e && e.images.length ? ` · 현재 ${e.images.length}장 (새로 고르면 바뀝니다)` : ''}</label><input name="photos" type="file" accept="image/*" multiple></div>
           <div class="full"><label>첨부 자료 (최대 ${NEWS_MAX_FILE}개, 각 10MB 이하, 파일 종류 제한 없음)${e && e.files.length ? ` · 현재 ${e.files.length}개 (새로 고르면 바뀝니다)` : ''}</label><input name="docs" type="file" multiple><div class="pick-note" data-role="pick-note"></div></div>
+          <div class="full"><label>구글지도 링크 (지도에서 위치를 찾고 공유 → 링크 복사 → 여기에 붙여넣기)</label><input name="maplink" maxlength="500" placeholder="https://maps.app.goo.gl/..." value="${esc(s.mapLink || '')}"></div>
           ${locFormHTML(s)}
           <div class="full pw-row"><label>비밀번호 (나중에 수정·삭제할 때 필요, 4자 이상, 로그인하면 생략)</label><input name="pw" type="password" minlength="4" maxlength="30"></div>
           <div class="full"><button class="btn" type="submit">${e ? '저장하기' : '등록하기'}</button> <button class="mini" type="button" data-news="cancel">취소</button></div>
@@ -1945,6 +1947,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(photos.length > NEWS_MAX_IMG){ st.textContent = `사진은 ${NEWS_MAX_IMG}장까지 올릴 수 있습니다.`; return; }
     if(docs.length > NEWS_MAX_FILE){ st.textContent = `첨부 자료는 ${NEWS_MAX_FILE}개까지 올릴 수 있습니다.`; return; }
     const desc = txt('desc'), author = txt('author');
+    const mapLinkIn = txt('maplink');
+    if(mapLinkIn && !/^https?:\/\//i.test(mapLinkIn)){ st.textContent = '구글지도 링크는 https:// 로 시작하는 주소를 붙여넣어 주세요.'; return; }
     const bad = censorCheck([title, author, desc, ...photos.map(f => f.name), ...docs.map(f => f.name)]);
     if(bad){ st.textContent = censorMsg(bad); return; }
     const loc = locData(txt('address'), txt('rough'), editing);
@@ -1968,7 +1972,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         }
       }
       st.textContent = '저장 중…';
-      const body = JSON.stringify({ desc, images, files, ...loc });
+      const fromLink = mapLinkIn ? parseRough(mapLinkIn) : null;
+      if(fromLink && fromLink !== 'bad' && !txt('rough')){ loc.lat = fromLink.lat; loc.lng = fromLink.lng; }
+      const body = JSON.stringify({ desc, images, files, ...loc, mapLink: mapLinkIn });
       let out;
       if(editing){
         out = await postJSON({ action:'update', board:'news', id: editing.id, title, link:'', body, password: pw, adminPassword });
