@@ -583,6 +583,16 @@ form.post label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:
 .art-title{font-size:1.15rem;margin-bottom:2px}
 .art-img-wrap{margin-top:12px}
 .art-img{display:block;width:100%;max-width:820px;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+/* 좋은 글: 세로 사진 비율의 고정 상자 (넘치는 내용은 가림) → 누르면 전체 보기 */
+.art-item .art-box{position:relative;aspect-ratio:3/4;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.art-item .art-box .art-img{max-height:44%;width:100%;max-width:none;object-fit:cover;flex:0 0 auto}
+.art-item .art-box .art-img-wrap{flex:0 0 auto;min-height:0}
+.art-item .art-box .art-body{overflow:hidden;flex:1 1 auto;min-height:0}
+.art-item .art-box::after{content:'';position:absolute;left:0;right:0;bottom:0;height:48px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
+.art-item.art-open .art-box{aspect-ratio:auto;overflow:visible;display:block}
+.art-item.art-open .art-box::after{display:none}
+.art-item.art-open .art-box .art-img{max-height:none;object-fit:contain}
+.art-item.art-open .art-box .art-body{overflow:visible}
 .art-body{font-size:1.02rem;line-height:1.85}
 .banner{padding:12px 16px;background:#fff7e6;border:1px solid #ecd9ad;border-radius:10px;color:#6b5320;font-size:.92rem;margin-bottom:16px}
 .empty{color:var(--muted);font-size:.95rem;padding:10px 0}
@@ -1341,7 +1351,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         } else if(r.fileUrl){
           img = `<div class="b">📎 <a href="${esc(r.fileUrl)}" target="_blank" rel="noopener">${esc(r.fileName || '첨부 파일 내려받기')}</a></div>`;
         }
-        return `<div class="item"><div class="t art-title">${esc(r.title)}</div><div class="m">${esc(r.author)} · ${fmt(r.createdAt)}</div>${img}${text.trim() ? `<div class="b art-body">${esc(text.trim())}</div>` : ''}</div>`;
+        // 글 상자는 세로 사진 비율(3:4)로 고정하고, 넘치는 내용은 가립니다. 누르면 전체가 보입니다.
+        return `<div class="item art-item"><div class="art-box" title="눌러서 전체 보기"><div class="t art-title">${esc(r.title)}</div><div class="m">${esc(r.author)} · ${fmt(r.createdAt)}</div>${img}${text.trim() ? `<div class="b art-body">${esc(text.trim())}</div>` : ''}</div></div>`;
       }).join('');
       return;
     }
@@ -1478,6 +1489,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     else if(e.key === 'ArrowRight') lbStep(1);
   });
   document.addEventListener('click', e => {
+    // 좋은 글 상자: 그림이나 글을 누르면 전체 내용이 보이고, 다시 누르면 줄어듭니다
+    const box = e.target.closest('.art-item .art-box');
+    if(box && !e.target.closest('button, input, textarea, select, label, form, iframe, .mbar, .panel, .replies')){
+      e.preventDefault();
+      box.closest('.art-item').classList.toggle('art-open');
+      return;
+    }
     const b = e.target.closest('[data-photo-toggle]'); if(!b) return;
     const item = b.closest('.item'); if(!item) return;
     const all = item.querySelector('.photo-all'), first = item.querySelector('.photo-first');
