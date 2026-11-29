@@ -1160,14 +1160,32 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^⏰\s*(\d{2}:\d{2})\n?/;   // 목회달력 메모 맨 앞줄에 저장되는 시간
 
-  /* '3:20' 또는 '200' → 초. 비어 있거나 틀리면 null */
+  /* '1:15:20', '3:20', '200' → 초. 비어 있거나 틀리면 null */
   const parseMmss = v => {
     const t = String(v || '').trim();
     if(!t) return null;
-    let m = t.match(/^(\d{1,2}):([0-5]\d)$/);
+    let m = t.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
+    if(m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    m = t.match(/^(\d{1,3}):([0-5]\d)$/);
     if(m) return Number(m[1]) * 60 + Number(m[2]);
-    m = t.match(/^\d{1,5}$/);
+    m = t.match(/^\d{1,6}$/);
     return m ? Number(t) : null;
+  };
+  /* 초 → '1:15:20' 또는 '3:20' (입력 칸에 보여 줄 때) */
+  const fmtHms = sec => {
+    if(sec === null || sec === undefined) return '';
+    const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+    return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`;
+  };
+  /* 영상 주소에 찬양·성경봉독 시각을 넣거나 바꿉니다 */
+  const withTimes = (link, ps, rs) => {
+    try{
+      const u = new URL(String(link || ''));
+      u.searchParams.delete('praise'); u.searchParams.delete('read');
+      if(ps !== null) u.searchParams.set('praise', ps);
+      if(rs !== null) u.searchParams.set('read', rs);
+      return u.toString();
+    }catch(e){ return String(link || ''); }
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = ts => ts ? new Date(Number(ts)).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
@@ -1692,6 +1710,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="pbox">
         <label>제목</label><input name="title" maxlength="120" value="${esc(row.title)}">
         ${cfg.fields.includes('link') ? `<label>링크</label><input name="link" type="url" value="${esc(row.link)}">` : ''}
+        ${el.dataset.board === 'service' ? `<div class="time-row"><div><label>찬양 시작 (예: 3:20)</label><input name="praise" value="${esc(fmtHms(linkParam(row.link, 'praise')))}" maxlength="10"></div><div><label>성경봉독 시작 (예: 7:10)</label><input name="read" value="${esc(fmtHms(linkParam(row.link, 'read')))}" maxlength="10"></div></div>` : ''}
         ${cfg.fields.includes('body') ? `<label>내용</label><textarea name="body" maxlength="5000">${esc(row.body)}</textarea>` : ''}
         ${pwField()}
         <div class="row"><button class="mini primary" type="button" data-act="save">저장</button><button class="mini" type="button" data-act="cancel">취소</button></div>
@@ -1781,8 +1800,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const bad = censorCheck([title, g('link'), g('body')]);
     if(bad){ err.textContent = censorMsg(bad); return; }
     err.textContent = '저장 중…';
+    let link = g('link');
+    if(el.dataset.board === 'service' && link) link = withTimes(link, parseMmss(g('praise')), parseMmss(g('read')));
     try{
-      const out = await postJSON({ action:'update', board: el.dataset.board, id: item.dataset.id, title, link: g('link'), body: g('body'), password: g('pw') });
+      const out = await postJSON({ action:'update', board: el.dataset.board, id: item.dataset.id, title, link, body: g('body'), password: g('pw') });
       if(!out.ok) throw new Error(out.error);
       reload(el);
     }catch(e){
@@ -1872,11 +1893,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!base.author) base.author = loginName();
       // 예배 영상: 찬양·성경봉독 시작 시각을 영상 주소 끝에 붙입니다 (…&praise=200&read=430)
       if(id === 'service' && base.link){
-        const extra = [];
-        const ps = parseMmss(fd.get('praise')), rs = parseMmss(fd.get('read'));
-        if(ps !== null) extra.push('praise=' + ps);
-        if(rs !== null) extra.push('read=' + rs);
-        if(extra.length) base.link += (base.link.includes('?') ? '&' : '?') + extra.join('&');
+        base.link = withTimes(base.link, parseMmss(fd.get('praise')), parseMmss(fd.get('read')));
       }
       // 좋은 글: 제목을 비우면 내용 첫 줄(없으면 첨부 파일 이름)을 제목으로 씁니다.
       if(id === 'articles' && !base.title){
