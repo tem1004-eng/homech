@@ -570,8 +570,18 @@ h3.sub{font-size:1.2rem;margin:36px 0 14px}
 .c-green{--c:#4f7a5a}
 .c-blue{--c:#3d6b8c}
 .c-rose{--c:#9a4f5e}
-.about-extra{margin-top:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.about-extra .about-panel{flex:1 1 300px;max-width:420px}
+.about-extra{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 200px;gap:20px;align-items:stretch}
+.about-extra .about-panel{max-width:none;min-width:0}
+/* 오시는 길 버튼: 환영합니다 칸과 높이가 같고, 오른쪽 끝이 섬기는 사역 칸과 맞는 긴 직사각형 */
+.visit-tall{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;border-radius:18px;cursor:pointer;font:inherit;font-size:1.35rem;font-weight:800;color:#fff;background:linear-gradient(160deg,#8c4a3a,#c07a67);box-shadow:0 10px 26px rgba(90,40,25,.3);padding:18px 12px;transition:transform .2s ease,box-shadow .2s ease;min-height:200px}
+.visit-tall:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(90,40,25,.38)}
+.visit-tall .vt-ic{font-size:2.4rem;line-height:1}
+.visit-tall small{font-size:.85rem;font-weight:500;opacity:.9;line-height:1.5;text-align:center}
+.visit-inline{grid-column:1 / -1;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 22px 10px;box-shadow:0 6px 18px rgba(60,40,10,.06)}
+.visit-inline[hidden]{display:none}
+.visit-inline .page-head{margin-bottom:12px}
+@media (max-width:900px){.about-extra{grid-template-columns:1fr 1fr}.visit-tall{grid-column:1 / -1;min-height:110px;flex-direction:row}}
+@media (max-width:560px){.about-extra{grid-template-columns:1fr}}
 .about-note{padding:16px 20px;font-size:.95rem;line-height:1.75;color:#3a3226}
 .about-note p{margin:0 0 10px}
 .about-note .sign{text-align:right;margin:0;font-weight:700;color:#6b4a1e}
@@ -783,7 +793,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn nav-big" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 각장 통독표로 읽은 장을 확인합니다.</span></a></li>
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글들을 모았습니다.</span></a></li>
         <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식과 사진, 자료, 위치를 함께 나눕니다.</span></a></li>
-        <li><a class="nav-btn" href="#visit" style="--c1:#8c4a3a;--c2:#b87262"><span class="ic">📍</span>오시는 길<span class="nav-tip"><b>오시는 길</b>교회 찾아오시는 길을 안내합니다.</span></a></li>
       </ul>
       <div class="login-box" id="login-box"></div>
     </nav>
@@ -821,7 +830,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <a class="tile" href="#bible"    style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span><h3>성경읽기</h3><p>성경을 읽고 통독표로 진도를 확인합니다.</p></a>
         <a class="tile" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span><h3>좋은 글</h3><p>마음에 남는 글과 묵상을 나눕니다.</p></a>
         <a class="tile" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span><h3>선교소식</h3><p>선교지 소식을 함께 나눕니다.</p></a>
-        <a class="tile" href="#visit"    style="--c1:#8c4a3a;--c2:#b87262"><span class="ic">📍</span><h3>오시는 길</h3><p>주소와 연락처를 안내합니다.</p></a>
       </div>
     </div>
   </div>
@@ -876,7 +884,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     </div>
 
     <div class="about-extra">
-      <div class="about-panel c-rose" style="max-width:420px">
+      <div class="about-panel c-rose">
         <div class="about-head"><span class="ico">💳</span>헌금 계좌</div>
         <ul>
           <li><span class="k">은행</span><span class="acct">농협 351-0985-0331-13 <button class="copy-btn" type="button" data-copy="351-0985-0331-13">복사</button></span></li>
@@ -884,12 +892,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         </ul>
         <div class="give-note">온라인 헌금 시 "이름+헌금 종류"(예: 홍길동감사)로 입금해 주세요. 기부금 영수증은 교회 사무실로 문의 바랍니다.</div>
       </div>
-      <div class="about-panel c-rose about-note" style="max-width:420px">
+      <div class="about-panel c-rose about-note">
         <div class="about-head"><span class="ico">✉️</span>환영합니다</div>
         <p>구미은혜로교회 홈페이지를 찾아 주셔서 감사합니다. 우리 교회는 크지 않지만 말씀 앞에 정직하고, 서로의 이름을 불러 주는 교회입니다.</p>
         <p>신앙이 처음이신 분도, 쉼이 필요한 분도 편안한 마음으로 오십시오. 주일에 뵙겠습니다.</p>
         <p class="sign">– 담임목사 백성현</p>
       </div>
+      <button type="button" class="visit-tall" data-visit-toggle aria-expanded="false" aria-controls="visit-inline">
+        <span class="vt-ic">📍</span>오시는 길
+        <small>눌러서 지도와<br>주차 안내 보기</small>
+      </button>
+      <div class="visit-inline" id="visit-inline" hidden></div>
     </div>
   </div>
 </section>
@@ -1142,6 +1155,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const el = document.querySelector(`.board[data-board="${k}"]`);
     if(el) loadBoard(el);
   }
+  // 교회 소개의 '오시는 길' 버튼: 메인 메뉴의 오시는 길 화면을 그대로 펼칩니다
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-visit-toggle]');
+    if(!t) return;
+    const box = document.getElementById('visit-inline');
+    if(!box) return;
+    if(!box.dataset.ready){
+      const src = document.querySelector('[data-view="visit"] .wrap');
+      if(src) box.innerHTML = src.innerHTML;
+      box.dataset.ready = '1';
+    }
+    box.hidden = !box.hidden;
+    t.setAttribute('aria-expanded', String(!box.hidden));
+    if(!box.hidden) box.scrollIntoView({behavior:'smooth', block:'start'});
+  });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-bul]');
     if(b) showBul(b.dataset.bul);
