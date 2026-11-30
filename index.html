@@ -120,6 +120,14 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 .new-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d9342b;color:#fff;font-size:.72rem;font-weight:800;line-height:20px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none;z-index:3}
 .new-badge[hidden]{display:none}
 a.nav-btn{position:relative}
+.dict-pop{position:fixed;z-index:200;max-width:300px;background:#fffdf7;border:1px solid #d9cba9;border-radius:14px;box-shadow:0 12px 30px rgba(40,30,10,.25);padding:12px 14px 10px;font-size:.95rem;line-height:1.6;color:#2b2418}
+.dict-pop[hidden]{display:none}
+.dict-pop .dp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.dict-pop .dp-word{font-weight:800;font-size:1.05rem;color:#6b4a1e}
+.dict-pop .dp-x{border:0;background:#f4efe4;width:28px;height:28px;border-radius:50%;cursor:pointer;color:#444;flex:0 0 auto}
+.dict-pop .dp-text{margin:0 0 6px}
+.dict-pop .dp-more{font-size:.85rem}
+.bb-under-cont{display:flex;justify-content:center;margin:18px 0 8px}
 .bible-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .bible-tabs .btn:not(.on){background:#8a8f7a}
 .bible-tabs .btn.on{background:var(--accent)}
@@ -562,7 +570,17 @@ h3.sub{font-size:1.2rem;margin:36px 0 14px}
 .c-green{--c:#4f7a5a}
 .c-blue{--c:#3d6b8c}
 .c-rose{--c:#9a4f5e}
-.about-extra{margin-top:20px}
+.about-extra{margin-top:20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.about-extra .about-panel{flex:1 1 300px;max-width:420px}
+.about-note{padding:16px 20px;font-size:.95rem;line-height:1.75;color:#3a3226}
+.about-note p{margin:0 0 10px}
+.about-note .sign{text-align:right;margin:0;font-weight:700;color:#6b4a1e}
+.give-note{padding:0 20px 16px;font-size:.9rem;line-height:1.7;color:#3a3226;border-top:1px dashed var(--line);margin-top:4px;padding-top:12px}
+.parking-split{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.parking-split a{display:block;text-align:center;padding:14px 12px;border-radius:12px;text-decoration:none;font-weight:700}
+.parking-split .nv{background:#03c75a;color:#fff}
+.parking-split .kk{background:#fee500;color:#3c1e1e}
+.parking-split a:hover{filter:brightness(.97)}
 .acct{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}
 .copy-btn{padding:4px 12px;border:1px solid var(--c);background:#fff;color:var(--c);border-radius:999px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .15s ease,color .15s ease}
 .copy-btn:hover{background:var(--c);color:#fff}
@@ -864,6 +882,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <li><span class="k">은행</span><span class="acct">농협 351-0985-0331-13 <button class="copy-btn" type="button" data-copy="351-0985-0331-13">복사</button></span></li>
           <li><span class="k">예금주</span><span>구미은혜로교회</span></li>
         </ul>
+        <div class="give-note">온라인 헌금 시 "이름+헌금 종류"(예: 홍길동감사)로 입금해 주세요. 기부금 영수증은 교회 사무실로 문의 바랍니다.</div>
+      </div>
+      <div class="about-panel c-rose about-note" style="max-width:420px">
+        <div class="about-head"><span class="ico">✉️</span>환영합니다</div>
+        <p>구미은혜로교회 홈페이지를 찾아 주셔서 감사합니다. 우리 교회는 크지 않지만 말씀 앞에 정직하고, 서로의 이름을 불러 주는 교회입니다.</p>
+        <p>신앙이 처음이신 분도, 쉼이 필요한 분도 편안한 마음으로 오십시오. 주일에 뵙겠습니다.</p>
+        <p class="sign">– 담임목사 백성현</p>
       </div>
     </div>
   </div>
@@ -883,7 +908,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <tr><td>주일 오후 예배</td><td>주일 오후 2시</td><td>2층본당</td></tr>
       <tr><td>수요 예배</td><td>수요일 저녁 7시 30분</td><td>2층본당</td></tr>
     </table>
-    <p class="note">* 예배 시간은 교회 간판과 주보를 기준으로 했으며, 장소는 확인이 필요합니다.</p>
+    <p class="note">모든 예배는 2층 본당에서 드립니다.<br>처음 오신 분은 1층 입구에서 안내받으실 수 있습니다.</p>
 
     <div class="sched-head">
       <h3 class="sub" id="sched-title"></h3>
@@ -955,6 +980,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="resume-box" id="bb-resume" hidden></div>
       <div class="bible-text" id="bb-text"><div class="empty">성경 본문을 불러오는 중…</div></div>
       <div class="bb-bar-slot" data-bb-bar="bottom"></div>
+      <div class="bb-under-cont"><button class="btn" type="button" data-cont>⏩ 성경 이어읽기</button></div>
     </div>
     <div class="bible-pane" data-pane="plan" hidden>
       <div class="plan-head"><span class="plan-count" id="plan-count"></span></div>
@@ -1034,7 +1060,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     <div class="grid3">
       <div class="card"><h3>주소</h3><p>39229 구미시 금오시장로8길 20</p></div>
       <div class="card"><h3>연락처</h3><p>070-7138-0691</p></div>
-      <div class="card"><h3>주차 안내</h3><p>[주차 안내를 입력하세요]</p></div>
+      <div class="card"><h3>주차 안내</h3><p>[주차 안내를 입력하세요]</p>
+        <div class="parking-split">
+          <a class="nv" href="https://map.naver.com/v5/search/%EA%B5%AC%EB%AF%B8%EC%8B%9C%20%EA%B8%88%EC%98%A4%EC%8B%9C%EC%9E%A5%EB%A1%9C8%EA%B8%B8%2020" target="_blank" rel="noopener">네이버 지도로 보기 ↗</a>
+          <a class="kk" href="https://map.kakao.com/link/search/%EA%B5%AC%EB%AF%B8%EC%8B%9C%20%EA%B8%88%EC%98%A4%EC%8B%9C%EC%9E%A5%EB%A1%9C8%EA%B8%B8%2020" target="_blank" rel="noopener">카카오지도로 보기 ↗</a>
+        </div>
+      </div>
     </div>
 
     <div class="map" style="margin-top:28px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff">
@@ -4235,7 +4266,132 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     clearNow();
     bbNote('정지했습니다.');
   }
+  /* 성경 사전: 본문의 낱말을 누르거나(손가락) 마우스를 올리면 뜻이 메모창으로 열립니다.
+     낱말을 더 넣으려면 아래 BIBLE_DICT 에 '낱말': '뜻' 형식으로 한 줄씩 추가하세요. */
+  const BIBLE_DICT = {
+    '은혜': '하나님이 자격 없는 사람에게 값없이 베푸시는 사랑과 호의입니다.',
+    '믿음': '하나님을 신뢰하고 그분의 약속을 붙드는 것입니다.',
+    '소망': '하나님의 약속이 반드시 이루어진다는 확신에서 오는 기대입니다.',
+    '사랑': '하나님이 먼저 우리를 사랑하셨고, 그 사랑에 응답하여 이웃을 사랑하는 것입니다.',
+    '구원': '죄와 죽음에서 건져내어 하나님과 바른 관계를 누리게 하시는 것입니다.',
+    '죄': '하나님의 뜻을 어기고 그분에게서 떨어져 나간 상태와 행위입니다.',
+    '회개': '죄에서 돌이켜 하나님께로 방향을 바꾸는 것입니다.',
+    '용서': '잘못을 덮지 않고 그 빚을 없는 것으로 여기시는 하나님의 은총입니다.',
+    '복음': '예수 그리스도를 통해 이루어진 구원의 기쁜 소식입니다.',
+    '율법': '하나님이 이스라엘에게 주신 가르침과 계명으로, 모세오경을 가리키기도 합니다.',
+    '언약': '하나님이 사람과 맺으신 약속이나 계약입니다.',
+    '성령': '삼위일체 하나님의 세 번째 위격으로, 믿는 이 안에 거하시며 인도하시는 분입니다.',
+    '그리스도': '‘기름 부음 받은 자’라는 뜻으로, 예수님을 가리키는 칭호입니다.',
+    '메시야': '‘기름 부음 받은 자’라는 뜻의 히브리어로, 그리스도와 같은 뜻입니다.',
+    '제사장': '백성을 대신하여 하나님께 제사를 드리고 중보하는 직분입니다.',
+    '장로': '교회나 공동체에서 어른으로서 지도하고 돌보는 직분입니다.',
+    '광야': '사람이 살기 힘든 넓고 메마른 들판으로, 이스라엘이 훈련받던 곳입니다.',
+    '만나': '광야에서 하나님이 이스라엘에게 날마다 내려 주신 양식입니다.',
+    '세례': '물로 씻음을 통해 그리스도와 연합하고 새 삶을 시작함을 나타내는 예식입니다.',
+    '할례': '이스라엘 남자의 몸에 행하던 언약의 표로, 하나님과의 관계를 나타냅니다.',
+    '선지자': '하나님의 말씀을 백성에게 전하는 사람입니다.',
+    '간구': '간절히 구하며 기도하는 것입니다.',
+    '찬송': '하나님을 높여 노래하는 것입니다.',
+    '의': '하나님의 뜻에 맞는 바른 상태 또는 바른 행실입니다.',
+    '평강': '하나님이 주시는 평안과 안정입니다.',
+    '영생': '하나님과 함께하는 끝없는 생명입니다.',
+    '십자가': '예수님이 우리의 죄를 대신하여 죽으신 형틀이자 구원의 상징입니다.',
+    '부활': '죽은 자들이 다시 살아나는 것으로, 예수님이 죽음을 이기고 다시 살아나신 일을 가리킵니다.',
+    '하나님': '천지를 지으시고 역사를 다스리시며 사람을 사랑하시는 참된 하나님, 곧 창조주이시며 구원자이십니다.',
+    '말씀': '하나님이 사람에게 주신 뜻과 계시로, 성경을 가리키기도 하고 예수 그리스도를 가리키기도 합니다.',
+    '창조': '하나님이 아무것도 없는 데서 세상과 만물을 지으신 일입니다.',
+    '빛': '하나님의 임재와 진리, 생명을 상징하는 말입니다.',
+    '영광': '하나님의 거룩하고 크신 아름다움과 위엄을 뜻합니다.',
+    '기도': '하나님께 말씀드리고 귀 기울이는 대화의 시간입니다.',
+    '천국': '하나님이 통치하시는 나라로, 믿는 이들이 영원히 함께하는 곳입니다.'
+  };
+  // 낱말 끝의 조사를 떼고 다시 찾아봅니다 (예: 은혜가 → 은혜)
+  const DICT_SUFFIX = ['으로','에서','에게','이라','이다','은','는','이','가','을','를','에','의','로','와','과','도','만'];
+  function dictLookup(w){
+    const tries = [w];
+    DICT_SUFFIX.forEach(suf => { if(w.length > suf.length + 1 && w.endsWith(suf)) tries.push(w.slice(0, -suf.length)); });
+    for(const t of tries){ if(Object.prototype.hasOwnProperty.call(BIBLE_DICT, t)) return t; }
+    return null;
+  }
+  // 누른 자리의 글자에서 낱말 범위를 찾습니다
+  function dictWordAt(x, y){
+    let node = null, off = 0;
+    if(document.caretPositionFromPoint){ const cp = document.caretPositionFromPoint(x, y); if(cp){ node = cp.offsetNode; off = cp.offset; } }
+    else if(document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); if(r){ node = r.startContainer; off = r.startOffset; } }
+    if(!node || node.nodeType !== 3) return null;
+    const t = node.textContent, isW = ch => /[가-힣A-Za-z]/.test(ch || '');
+    let s = off, e = off;
+    if(!isW(t[s]) && isW(t[s - 1])) s = off - 1, e = off;
+    if(!isW(t[s])) return null;
+    while(s > 0 && isW(t[s - 1])) s--;
+    while(e < t.length && isW(t[e])) e++;
+    const word = t.slice(s, e), key = dictLookup(word);
+    if(!key) return null;
+    return { node, s, e, key };
+  }
+  let dictPinned = false, dictHoverT = null, dictCurrent = null;
+  function dictBox(){
+    let b = document.getElementById('dict-pop');
+    if(!b){
+      b = document.createElement('div');
+      b.id = 'dict-pop'; b.className = 'dict-pop'; b.hidden = true;
+      document.body.appendChild(b);
+      b.addEventListener('click', ev => { if(ev.target.closest('[data-dp-x]')){ dictHide(); } });
+    }
+    return b;
+  }
+  function dictHide(){
+    const b = document.getElementById('dict-pop');
+    if(b) b.hidden = true;
+    dictPinned = false; dictCurrent = null;
+  }
+  function dictShow(hit){
+    const key = hit.key, b = dictBox();
+    if(dictCurrent && dictCurrent.key === key && dictCurrent.node === hit.node && dictCurrent.s === hit.s) return;
+    dictCurrent = hit;
+    const range = document.createRange();
+    range.setStart(hit.node, hit.s); range.setEnd(hit.node, hit.e);
+    const rect = range.getBoundingClientRect();
+    b.innerHTML = `<div class="dp-head"><span class="dp-word">${esc(key)}</span><button type="button" class="dp-x" data-dp-x aria-label="닫기">✕</button></div>
+      <p class="dp-text">${esc(BIBLE_DICT[key])}</p>
+      <div class="dp-more"><a href="https://search.naver.com/search.naver?query=${encodeURIComponent('성경 ' + key)}" target="_blank" rel="noopener">더 찾아보기 ↗</a></div>`;
+    b.hidden = false;
+    const w = b.offsetWidth || 260, h = b.offsetHeight || 120;
+    let left = rect.left + rect.width / 2 - w / 2, top = rect.bottom + 8;
+    if(top + h > innerHeight) top = Math.max(8, rect.top - h - 8);
+    left = Math.min(Math.max(8, left), innerWidth - w - 8);
+    b.style.left = left + 'px'; b.style.top = top + 'px';
+  }
+  // 본문 낱말 위에서 누르면 사전을 열고, 사전에 있는 낱말이 아니면 평소처럼 소리 듣기가 됩니다
+  function dictTap(e){
+    if(e.target.closest('#dict-pop')) return false;
+    const box = bbTextEl(); if(!box || !box.contains(e.target)) { if(!e.target.closest('#dict-pop')) dictHide(); return false; }
+    const hit = dictWordAt(e.clientX, e.clientY);
+    if(!hit){ dictHide(); return false; }
+    dictPinned = true; dictShow(hit);
+    return true;
+  }
+  document.addEventListener('mouseover', e => {
+    if(!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+    const box = bbTextEl(); if(!box || !box.contains(e.target)) return;
+    clearTimeout(dictHoverT);
+    dictHoverT = setTimeout(() => {
+      if(dictPinned) return;
+      const hit = dictWordAt(lastMouse.x, lastMouse.y);
+      if(hit) dictShow(hit);
+    }, 350);
+  });
+  const lastMouse = { x: 0, y: 0 };
+  document.addEventListener('mousemove', e => { lastMouse.x = e.clientX; lastMouse.y = e.clientY; });
+  document.addEventListener('mouseout', e => {
+    if(dictPinned || !dictCurrent) return;
+    const box = bbTextEl(); if(!box || !box.contains(e.target)) return;
+    clearTimeout(dictHoverT);
+    dictHoverT = setTimeout(() => { if(!dictPinned) dictHide(); }, 250);
+  });
+
   function bbClick(e){
+    if(dictTap(e)) return;
     const v = e.target.closest('#bb-text .vs');
     if(v){ if(String(window.getSelection && window.getSelection()).length) return; ttsPlayFrom(Number(v.dataset.v)); return; }
     const f = e.target.closest('[data-bb-fold]');
