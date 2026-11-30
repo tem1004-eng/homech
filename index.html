@@ -1935,8 +1935,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         pickNote.textContent = n ? (id === 'photo' ? `선택한 사진 ${n}장 — 한 글로 함께 올라갑니다.` : `선택한 파일 ${n}개 — 각각 한 장씩 올라갑니다.`) : '';
       });
     }
-    form.addEventListener('submit', async e => {
+    form.addEventListener('submit', e => {
       e.preventDefault();
+      // 등록 버튼을 연달아 눌러도 한 번만 보냅니다 (끝날 때까지 다시 보내지 않음)
+      if(form._busy) return;
+      form._busy = true;
+      const btn = form.querySelector('[type="submit"]');
+      if(btn) btn.disabled = true;
+      Promise.resolve(sendPost()).finally(() => { form._busy = false; if(btn) btn.disabled = false; });
+      async function sendPost(){
       const fd = new FormData(form);
       const base = { action:'create', board: id, password: ((fd.get('pw') || '').toString().trim() || loginPw()) };
       if(base.password.length < 4){ status.textContent = '비밀번호를 입력하거나 로그인해 주세요 (4자 이상).'; return; }
@@ -2004,6 +2011,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         console.error(err);
         status.textContent = errText(err.message);
         loadBoard(el);
+      }
       }
     });
   }
@@ -4115,15 +4123,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     rec = new SR();
     rec.lang = 'ko-KR';
     rec.continuous = true;
-    rec.interimResults = false;
+    // 말이 끝나기 전(중간 결과)에도 바로 알아듣고, 후보 말을 여러 개 받아 그중 하나라도 '다음'이면 넘깁니다
+    rec.interimResults = true;
+    rec.maxAlternatives = 5;
     rec.onresult = (e) => {
       for(let k = e.resultIndex; k < e.results.length; k++){
-        const said = e.results[k][0].transcript || '';
-        const nxt = bbFirst('next');
-        if(/다음/.test(said) && nxt && nxt.classList.contains('bb-ready')){
-          micStop();
-          bbMove(1);
-          return;
+        for(let a = 0; a < e.results[k].length; a++){
+          const said = String(e.results[k][a].transcript || '').replace(/\s+/g, '');
+          const nxt = bbFirst('next');
+          // '다음'을 여러 가지로 잘못 들은 말도 '다음'으로 봅니다 (다음장, 다음에, 다믐, 담음 …)
+          if(/다음|다믐|담음|다움|나음/.test(said) && nxt && nxt.classList.contains('bb-ready')){
+            micStop();
+            bbMove(1);
+            return;
+          }
         }
       }
     };
@@ -4133,7 +4146,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         bbNote('마이크 사용이 허용되지 않았습니다. 브라우저에서 마이크를 허락해 주세요.');
       }
     };
-    rec.onend = () => { if(micOn && rec){ try{ rec.start(); }catch(_){} } };
+    // 인식이 저절로 끝나면(말이 잠깐 없을 때 등) 바로 다시 듣습니다
+    rec.onend = () => { if(micOn && rec){ setTimeout(() => { if(micOn && rec){ try{ rec.start(); }catch(_){} } }, 150); } };
     micOn = true;
     try{ rec.start(); }catch(_){ micOn = false; rec = null; }
     micLabel();
