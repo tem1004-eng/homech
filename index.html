@@ -152,6 +152,9 @@ a.nav-btn{position:relative}
 .plan-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px}
 .plan-head label{display:inline-flex;gap:8px;align-items:center}
 .plan-count{font-weight:700;color:var(--accent)}
+.plan-check-btn[aria-pressed="true"]{background:var(--accent);color:#fff}
+.plan-help{font-size:.85rem;color:var(--muted);margin:6px 0 10px}
+.plan-table-check .ch-cell{cursor:copy;outline:2px dashed var(--accent);outline-offset:-2px}
 .plan-bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
 .plan-bar i{display:block;height:100%;background:var(--accent)}
 .plan-today-box{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
@@ -999,7 +1002,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="bb-under-cont"><button class="btn" type="button" data-cont>⏩ 성경 이어읽기</button></div>
     </div>
     <div class="bible-pane" data-pane="plan" hidden>
-      <div class="plan-head"><span class="plan-count" id="plan-count"></span></div>
+      <div class="plan-head"><span class="plan-count" id="plan-count"></span> <button type="button" class="btn ghost plan-check-btn" data-plan-check aria-pressed="false">✔ 체크 모드 켜기</button></div>
+      <p class="plan-help" id="plan-help">체크 모드를 켜면 장을 눌러 읽음 표시를 넣거나 뺄 수 있습니다. 끄면 장을 눌러 바로 읽습니다.</p>
       <div class="plan-bar"><i id="plan-fill" style="width:0%"></i></div>
       <div class="plan-table" id="plan-table"></div>
     </div>
@@ -3939,10 +3943,19 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!out || !out.ok) return;
       const srv = (out.data && out.data.read) ? out.data : { read:{}, resume:null };
       const local = recGet() || { read:{}, resume:null };
-      const merged = { read: mergeRead(srv.read, local.read), resume: pickResume(local.resume, srv.resume) };
+      const read = mergeRead(srv.read, local.read);
+      const off = Object.assign({}, srv.off || {});
+      Object.keys(local.off || {}).forEach(k => { off[k] = Math.max(Number(off[k]) || 0, Number(local.off[k]) || 0); });
+      // 안 읽음 표시와 읽음 표시 중 더 나중에 한 쪽을 따릅니다
+      Object.keys(off).forEach(k => {
+        const rt = Number(read[k]) || 0;
+        if(rt > off[k]) delete off[k];
+        else delete read[k];
+      });
+      const merged = { read, resume: pickResume(local.resume, srv.resume), off };
       if(merged.resume && merged.read[merged.resume.bi + '-' + merged.resume.c]) merged.resume = null;
       lsSet(REC_KEY(), JSON.stringify(merged));
-      if(JSON.stringify(merged) !== JSON.stringify({ read: srv.read, resume: srv.resume })) scheduleRecPush();
+      if(JSON.stringify(merged) !== JSON.stringify({ read: srv.read, resume: srv.resume, off: srv.off || {} })) scheduleRecPush();
       bbRefresh();
     }catch(e){ /* 연결이 안 되면 이 기기의 기록을 그대로 씁니다 */ }
   }
@@ -4146,6 +4159,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function markChapterRead(bi, c){
     const rec = recGet(); if(!rec) return false;
     if(!rec.read[bi + '-' + c]) rec.read[bi + '-' + c] = Date.now();
+    if(rec.off) delete rec.off[bi + '-' + c];
     if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
     recSet(rec);
     bbRefresh();
@@ -4498,6 +4512,29 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       html += `<div class="ch-book${bd === n ? ' all' : ''}"><div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
     }
     el.innerHTML = html;
+    el.classList.toggle('plan-table-check', planCheckMode);
+    const btn = document.querySelector('[data-plan-check]');
+    if(btn){ btn.setAttribute('aria-pressed', String(planCheckMode)); btn.textContent = planCheckMode ? '✔ 체크 모드 끄기' : '✔ 체크 모드 켜기'; }
+  }
+  // 체크 모드: 장을 눌러 읽음 ↔ 안 읽음을 바꿉니다 (로그인한 경우에만 저장됩니다)
+  let planCheckMode = false;
+  function toggleReadChapter(bi, c){
+    const help = document.getElementById('plan-help');
+    const rec = recGet();
+    if(!rec){ if(help) help.textContent = '로그인하면 읽음 표시를 저장할 수 있습니다.'; return; }
+    const key = bi + '-' + c;
+    rec.off = rec.off || {};
+    if(rec.read[key]){
+      delete rec.read[key];
+      rec.off[key] = Date.now();          // 안 읽음 표시를 남겨, 다른 기기와 맞출 때 되살아나지 않게 합니다
+      if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
+    } else {
+      rec.read[key] = Date.now();
+      delete rec.off[key];
+    }
+    recSet(rec);
+    renderPlan();
+    bbRefresh();
   }
   function readChapterFromPlan(bi, c){
     showBibleTab('read');
@@ -4517,7 +4554,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const tab = e.target.closest('[data-btab]');
       if(tab){ showBibleTab(tab.dataset.btab); return; }
       const rc = e.target.closest('[data-readch]');
-      if(rc){ const [bi, c] = rc.dataset.readch.split('-').map(Number); readChapterFromPlan(bi, c); return; }
+      if(rc){
+        const [bi, c] = rc.dataset.readch.split('-').map(Number);
+        if(planCheckMode) toggleReadChapter(bi, c); else readChapterFromPlan(bi, c);
+        return;
+      }
+      const pc = e.target.closest('[data-plan-check]');
+      if(pc){ planCheckMode = !planCheckMode; renderPlan(); return; }
     });
   }
 
