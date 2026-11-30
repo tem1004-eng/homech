@@ -4254,19 +4254,35 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const list = [...box.querySelectorAll('.vs')];
     const [bi, c] = bbPos();
     if(i >= list.length){ chapterFinished(bi, c); return; }
-    list.forEach(x => x.classList.remove('now'));
-    const el = list[i];
-    el.classList.add('now');
-    ttsState.idx = i;
-    el.scrollIntoView({block: 'center', behavior: 'smooth'});
-    bbNote(`${BOOK_NAMES[bi]} ${c}장 ${i + 1}절 듣는 중`);
-    const u = new SpeechSynthesisUtterance(el.dataset.t);
-    u.lang = 'ko-KR';
-    u.rate = Number((bbFirst('rate') || {}).value) || 1;
-    const voice = ttsCurrentVoice(); if(voice) u.voice = voice;
-    u.onend = () => { if(run !== ttsState.run) return; markVerseDone(bi, c, i); ttsSpeakAt(run, i + 1); };
-    u.onerror = () => { if(run === ttsState.run) bbNote('소리를 재생하지 못했습니다. 브라우저 설정을 확인해 주세요.'); };
-    speechSynthesis.speak(u);
+    // 절마다 따로 시작하면 음성 엔진이 매번 다시 시작하느라 끊어집니다.
+    // 남은 절을 한꺼번에 줄 세워 두면 이어서 부드럽게 읽습니다.
+    const rate = Number((bbFirst('rate') || {}).value) || 1;
+    const voice = ttsCurrentVoice();
+    const last = list.length - 1;
+    for(let k = i; k <= last; k++){
+      const el = list[k];
+      const u = new SpeechSynthesisUtterance(el.dataset.t);
+      u.lang = 'ko-KR';
+      u.rate = rate;
+      if(voice) u.voice = voice;
+      u.onstart = () => {
+        if(run !== ttsState.run) return;
+        list.forEach(x => x.classList.remove('now'));
+        el.classList.add('now');
+        ttsState.idx = k;
+        // 화면은 절이 화면 밖으로 나갔을 때만 조용히 옮깁니다 (매 절마다 움직이지 않도록)
+        const r = el.getBoundingClientRect();
+        if(r.top < 80 || r.bottom > innerHeight - 80) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+        bbNote(`${BOOK_NAMES[bi]} ${c}장 ${k + 1}절 듣는 중`);
+      };
+      u.onend = () => {
+        if(run !== ttsState.run) return;
+        markVerseDone(bi, c, k);
+        if(k === last) chapterFinished(bi, c);
+      };
+      u.onerror = () => { if(run === ttsState.run && k === i) bbNote('소리를 재생하지 못했습니다. 브라우저 설정을 확인해 주세요.'); };
+      speechSynthesis.speak(u);
+    }
   }
   function ttsPlayFrom(i){
     bbAll('next').forEach(b => b.classList.remove('bb-ready'));
