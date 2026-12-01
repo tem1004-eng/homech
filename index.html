@@ -370,6 +370,14 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-need{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #ecd9ad;color:#6b5320;font-size:.9rem}
 body:not(.logged-in) .login-need{display:block}
 body.logged-in .author-row{display:none}
+/* 담임목사(관리자)만 글을 올리는 게시판: 관리자로 로그인하지 않으면 글쓰기·수정·삭제 칸을 숨깁니다 */
+.admin-write-note{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#f3f6fb;border:1px solid #d5dde9;color:#44506a;font-size:.9rem}
+.admin-write .admin-write-note{display:block}
+body:not(.admin-login) .admin-write .write-open,
+body:not(.admin-login) .admin-write .write-box,
+body:not(.admin-login) .news-new,
+body:not(.admin-login) [data-news="edit"],
+body:not(.admin-login) [data-news="del"]{display:none !important}
 body:not(.logged-in) .write-open,
 body:not(.logged-in) .write-box,
 body:not(.logged-in) .news-new,
@@ -1356,6 +1364,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   // 띄어쓰기·문장부호를 없애고 비교해서 "씨 발"처럼 띄워 쓴 말도 찾습니다.
   const normText = s => String(s || '').toLowerCase().replace(/[\s\-_.,!?~`'"()\[\]{}<>|\/\\:;*#@&^%$+=·…]/g, '');
   /* 걸린 분류 이름을 돌려주고, 아무 것도 없으면 빈 문자열을 돌려줍니다. */
+  /* 담임목사(관리자)만 글을 올리는 게시판: 검열을 하지 않고, 관리자 비밀번호를 함께 보냅니다 */
+  const ADMIN_WRITE_BOARDS = ['service','bulletin','wordcard','news'];
+  const isAdminLogin = () => { const l = loginGet(); return !!(l && l.kind === 'adm'); };
+  const adminKeyFor = () => { const l = loginGet(); return l && l.kind === 'adm' ? l.pw : ''; };
+  const censorFor = (board, texts) => ADMIN_WRITE_BOARDS.includes(board) ? '' : censorCheck(texts);
   function censorCheck(texts){
     const joined = texts.map(normText).join('\n');
     for(const group of CENSOR){
@@ -1373,8 +1386,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const listTitle = {service:'올라온 예배 영상', bulletin:'올라온 주보', wordcard:'올라온 말씀카드', photo:'올라온 사진', music:'올라온 찬양', articles:'올라온 좋은 글', files:'올라온 파일'}[id] || '올라온 글';
     const writeTitle = {service:'예배 영상 올리기', bulletin:'주보 올리기', wordcard:'말씀카드 올리기', photo:'사진 올리기', music:'찬양 올리기', articles:'좋은 글 쓰기', files:'파일 올리기'}[id] || '새 글 쓰기';
     el.classList.add('board-wrap');
+    if(ADMIN_WRITE_BOARDS.includes(id)) el.classList.add('admin-write');
     el.innerHTML = `
       <div class="login-need">✋ 글을 쓰려면 위 로그인 칸에서 비밀번호로 로그인해 주세요. 글 보기는 누구나 할 수 있습니다.</div>
+      <div class="admin-write-note">✍️ 이 게시판의 글은 담임목사(관리자)만 올릴 수 있습니다. 글 보기는 누구나 할 수 있습니다.</div>
       <div class="board-top"><button class="btn write-open" type="button" data-role="write-open" data-label="${id === 'photo' ? '📷 사진 여러 장 올리기' : '✏️ 글쓰기'}">${id === 'photo' ? '📷 사진 여러 장 올리기' : '✏️ 글쓰기'}</button></div>
       <div class="write-box closed" data-role="write-box">
         <div class="split-title">${writeTitle}</div>
@@ -1918,7 +1933,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     let title = g('title');
     if(!title && el.dataset.board === 'articles') title = firstLine(g('body')).slice(0, 120);
     if(!title){ err.textContent = '제목을 입력해 주세요.'; return; }
-    const bad = censorCheck([title, g('link'), g('body')]);
+    const bad = censorFor(el.dataset.board, [title, g('link'), g('body')]);
     if(bad){ err.textContent = censorMsg(bad); return; }
     err.textContent = '저장 중…';
     let link = g('link');
@@ -1987,7 +2002,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   async function uploadBoardFile(board, file, pw){
     if(file.size > 10 * 1024 * 1024) throw new Error('file too large');
     const fileData = await readFileBase64(file);
-    const out = await postJSON({ action:'upload', board, password: pw, fileName: file.name, fileType: file.type || 'image/jpeg', fileData });
+    const out = await postJSON({ action:'upload', board, password: pw, adminPassword: adminKeyFor(), fileName: file.name, fileType: file.type || 'image/jpeg', fileData });
     if(!out.ok) throw new Error(out.error || 'failed');
     return out.url;
   }
@@ -2016,6 +2031,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       async function sendPost(){
       const fd = new FormData(form);
       const base = { action:'create', board: id, password: ((fd.get('pw') || '').toString().trim() || loginPw()) };
+      const ak = adminKeyFor(); if(ak) base.adminPassword = ak;
       if(base.password.length < 4){ status.textContent = '비밀번호를 입력하거나 로그인해 주세요 (4자 이상).'; return; }
       ['title','author','link','body'].forEach(k => { const v = (fd.get(k) || '').toString().trim(); if(v) base[k] = v; });
       if(!base.author) base.author = loginName();
@@ -2031,7 +2047,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       // 선택한 파일마다 글을 하나씩 등록합니다 (주보·사진은 여러 장 가능)
       const files = fd.getAll('file').filter(f => f && f.size);
       // 마지막 확인: 금지된 내용이 있으면 서버로 보내지 않습니다.
-      const bad = censorCheck([base.title, base.author, base.link, base.body, ...files.map(f => f.name)]);
+      const bad = censorFor(id, [base.title, base.author, base.link, base.body, ...files.map(f => f.name)]);
       if(bad){ status.textContent = censorMsg(bad); return; }
       if(id === 'photo'){
         // 사진 게시판: 고른 사진을 한 글로 묶어서 올립니다.
@@ -2473,7 +2489,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   async function uploadNewsFile(file, pw){
     if(file.size > NEWS_MAX_MB * 1024 * 1024) throw new Error('file too large');
     const fileData = await readFileBase64(file);
-    const out = await postJSON({ action:'upload', board:'news', password: pw, fileName: file.name, fileType: file.type || 'application/octet-stream', fileData });
+    const out = await postJSON({ action:'upload', board:'news', password: pw, adminPassword: adminKeyFor(), fileName: file.name, fileType: file.type || 'application/octet-stream', fileData });
     if(!out.ok) throw new Error(out.error || 'failed');
     return out.url;
   }
@@ -2495,7 +2511,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const desc = txt('desc'), author = txt('author');
     const mapLinkIn = txt('maplink');
     if(mapLinkIn && !/^https?:\/\//i.test(mapLinkIn)){ st.textContent = '구글지도 링크는 https:// 로 시작하는 주소를 붙여넣어 주세요.'; return; }
-    const bad = censorCheck([title, author, desc, ...photos.map(f => f.name), ...docs.map(f => f.name)]);
+    const bad = censorFor('news', [title, author, desc, ...photos.map(f => f.name), ...docs.map(f => f.name)]);
     if(bad){ st.textContent = censorMsg(bad); return; }
     const loc = locData(txt('address'), txt('rough'), editing);
     if(loc === 'bad'){ st.textContent = '대략의 위치는 위도, 경도 또는 구글지도 링크로 입력해 주세요.'; return; }
@@ -2525,7 +2541,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(editing){
         out = await postJSON({ action:'update', board:'news', id: editing.id, title, link:'', body, password: pw, adminPassword });
       }else{
-        out = await postJSON({ action:'create', board:'news', title, author: author || loginName(), body, password: pw });
+        out = await postJSON({ action:'create', board:'news', title, author: author || loginName(), body, password: pw, adminPassword: adminKeyFor() });
       }
       if(!out.ok) throw new Error(out.error || 'failed');
       el._sel = editing ? editing.id : out.id;
@@ -3756,6 +3772,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!box) return;
     const cur = loginGet();
     document.body.classList.toggle('logged-in', !!cur);
+    document.body.classList.toggle('admin-login', !!cur && cur.kind === 'adm');
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
       box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button>' : ''}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
