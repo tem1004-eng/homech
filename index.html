@@ -1347,7 +1347,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     'unknown board': '게시판을 찾을 수 없습니다.',
     'file too large': '파일은 10MB 이하만 올릴 수 있습니다.'
   };
-  const errText = msg => ERR[msg] || '처리에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+  // 서버가 돌려준 금지어 안내는 그대로 보여 주고, 나머지는 일반 문구로 바꿉니다
+  const errText = msg => ERR[msg] || (String(msg || '').startsWith('등록할 수 없는') ? msg : '처리에 실패했습니다. 잠시 후 다시 시도해 주세요.');
 
   /* ---------- 글 검열 (등록·수정 직전 마지막 확인) ----------
      단어 목록은 교회 상황에 맞게 언제든 고쳐 쓰실 수 있습니다.
