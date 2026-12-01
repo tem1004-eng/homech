@@ -822,6 +822,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     <div class="hero-actions">
       <button class="btn" type="button" data-go="music">📋 목록보기</button>
       <button class="btn" type="button" data-go="music-write">✏️ 글쓰기</button>
+      <button class="btn" type="button" data-praise-next style="display:none">⏭ 다음곡</button>
     </div>
   </div>
   <div class="page alt">
@@ -3044,6 +3045,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     document.querySelectorAll('.hero-actions').forEach(a => { a.style.display = (heroMode === 'last' || heroMode === 'music') ? '' : 'none'; });
     document.querySelectorAll('[data-go="music"]').forEach(b => { b.textContent = last ? '📋 오늘의 예배 목록' : '📋 목록보기'; });
     document.querySelectorAll('[data-go="music-write"]').forEach(b => { b.textContent = last ? '✏️ 오늘의 예배 올리기' : '✏️ 글쓰기'; });
+    // 다음곡은 찬양을 재생하고 있을 때만 보입니다.
+    document.querySelectorAll('[data-praise-next]').forEach(b => { b.style.display = (heroMode === 'music' && praisePlaying) ? '' : 'none'; });
   }
   function heroShow(mode, centerHTML, menu){
     const win = document.getElementById('hero-window'), box = document.getElementById('hero-live');
@@ -3126,28 +3129,78 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   });
 
   // 찬양: 찬양 게시판의 곡들을 가운데 뷰어에서 차례대로 이어서 들려 줍니다.
+  // 찬양: 메뉴에서 순차 또는 랜덤 재생 방식을 고르면, 가운데 뷰어에서 그 순서로 들려 줍니다.
   let praiseToken = 0;
-  async function heroPraiseOn(){
-    const token = ++praiseToken;
-    let rows = [];
-    if(configured){
-      try{
-        const res = await fetch(`${API_URL}?board=music`);
-        const j = await res.json();
-        if(Array.isArray(j)) rows = j.filter(r => !r.parentId);
-      }catch(err){ console.error(err); }
+  let praiseIds = null;          // 찬양 게시판의 영상 아이디 목록 (한 번 가져오면 재사용)
+  let praiseQueue = [], praiseIdx = 0, praisePlaying = false;
+  async function praiseLoadIds(){
+    if(praiseIds) return praiseIds;
+    if(!configured) return [];
+    try{
+      const res = await fetch(`${API_URL}?board=music`);
+      const j = await res.json();
+      const rows = Array.isArray(j) ? j.filter(r => !r.parentId) : [];
+      praiseIds = [...new Set(rows.map(r => youtubeId(r.link)).filter(Boolean))];
+      return praiseIds;
+    }catch(err){ console.error(err); return []; }
+  }
+  function praiseShuffle(arr){
+    for(let i = arr.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    if(token !== praiseToken) return;
-    const ids = [...new Set(rows.map(r => youtubeId(r.link)).filter(Boolean))];
-    if(!ids.length){
-      heroShow('music', '<div class="hero-last-empty">아직 등록된 찬양이 없습니다. 찬양 게시판에서 올려 주세요.</div>');
-      return;
-    }
-    const [first, ...rest] = ids;
+    return arr;
+  }
+  // 찬양을 누르면 먼저 재생 방식을 고릅니다.
+  function heroPraiseOn(){
+    praisePlaying = false;
     heroShow('music', `
-        <iframe src="https://www.youtube.com/embed/${first}?rel=0&autoplay=1&playsinline=1&loop=1&playlist=${[first, ...rest].join(',')}" title="찬양 듣기" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <div class="hero-last-menu">
+          <div class="hlm-title">🎵 찬양 듣기 방식을 골라 주세요</div>
+          <button type="button" class="hlm-btn" data-praise-order="seq">▶ 순차적 플레이</button>
+          <button type="button" class="hlm-btn" data-praise-order="rand">🔀 랜덤 플레이</button>
+        </div>`, true);
+  }
+  function praisePlay(order){
+    const token = ++praiseToken;
+    praiseLoadIds().then(ids => {
+      if(token !== praiseToken) return;
+      if(!ids.length){
+        heroShow('music', '<div class="hero-last-empty">아직 등록된 찬양이 없습니다. 찬양 게시판에서 올려 주세요.</div>');
+        return;
+      }
+      praiseQueue = order === 'rand' ? praiseShuffle(ids.slice()) : ids.slice();
+      praiseIdx = 0;
+      praiseRender();
+    });
+  }
+  // 지금 곡을 가운데 뷰어에 틀고, 목록은 지금 곡부터 이어지도록 돌려 둡니다.
+  function praiseRender(){
+    const cur = praiseQueue[praiseIdx];
+    const rot = [...praiseQueue.slice(praiseIdx), ...praiseQueue.slice(0, praiseIdx)];
+    praisePlaying = true;
+    heroShow('music', `
+        <button type="button" class="hlm-back" data-praise-order="menu">◀ 재생 방식 다시 고르기</button>
+        <iframe src="https://www.youtube.com/embed/${cur}?rel=0&autoplay=1&playsinline=1&loop=1&playlist=${rot.join(',')}" title="찬양 듣기" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         <a class="live-hover" href="#music">찬양 게시판 보기 ↗</a>`);
   }
+  // 다음곡: 목록의 다음 곡을 같은 뷰어에서 바로 재생합니다.
+  function praiseNext(){
+    if(!praiseQueue.length) return;
+    praiseIdx = (praiseIdx + 1) % praiseQueue.length;
+    praiseRender();
+  }
+  document.addEventListener('click', e => {
+    const po = e.target.closest('[data-praise-order]');
+    if(po){
+      e.preventDefault();
+      const o = po.dataset.praiseOrder;
+      if(o === 'menu') heroPraiseOn(); else praisePlay(o);
+      return;
+    }
+    const pn = e.target.closest('[data-praise-next]');
+    if(pn){ e.preventDefault(); praiseNext(); }
+  });
   // 찬양 메뉴를 누르면 홈 가운데 뷰어에서 찬양이 바로 나옵니다.
   let pickingHome = false;   // 찬양·최근 영상 버튼이 홈으로 옮길 때, 실시간 방송이 덮어쓰지 않도록 표시
   function heroPraiseEntry(e){
