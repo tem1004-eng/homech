@@ -3245,9 +3245,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const homeOn = !!document.querySelector('[data-view="home"].active');
     if(!homeOn){ pickingHome = true; location.hash = '#home'; }
     heroPraiseOn();
-    // 찬양 뷰어(재생 방식 버튼이 있는 창)를 화면 가운데로 옮깁니다. 버튼이 화면 아래로 밀려나지 않도록 합니다.
-    const win = document.getElementById('hero-window');
-    if(win) setTimeout(() => win.scrollIntoView({behavior:'smooth', block:'center'}), homeOn ? 0 : 50);
+    // 메인 타이틀(환영합니다)과 찬양 뷰어가 함께 보이도록, 홈 맨 위 영역을 메뉴 바로 아래에 맞춥니다.
+    const hero = document.querySelector('.hero'), nav = document.querySelector('header.site');
+    if(hero) setTimeout(() => {
+      const navH = nav ? nav.offsetHeight : 0;
+      const top = hero.getBoundingClientRect().top + scrollY - navH;
+      // 재생 방식 버튼이 화면 밖으로 나가면, 버튼이 보이도록 조금 더 내립니다 (화면이 낮은 컴퓨터에서)
+      const btn = document.querySelector('[data-praise-order="seq"]');
+      let target = top;
+      if(btn){
+        const btnBottom = btn.getBoundingClientRect().bottom + scrollY;
+        target = Math.max(top, btnBottom - innerHeight + 16);
+      }
+      scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    }, homeOn ? 0 : 50);
   }
 
   // 흘러가는 뷰어로 돌아갑니다.
@@ -4790,4 +4801,3 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 </script>
 </body>
 </html>
-
