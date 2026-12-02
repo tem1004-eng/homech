@@ -76,6 +76,9 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 /* 가장자리를 살짝 어둡게 해서 가운데 글씨가 또렷하게 보이도록 합니다 */
 .hero::after{content:'';position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at center,rgba(8,12,22,0) 35%,rgba(8,12,22,.45) 100%);pointer-events:none}
 .hero .wrap{position:relative;z-index:1;text-align:center}
+/* 찬양·최근예배 뷰어가 열리면 타이틀과 뷰어 사이의 빈 공간을 없앱니다 */
+.hero.live-on{min-height:0;justify-content:flex-start;padding:36px 0 26px}
+.hero.live-on .hero-title-row{margin-bottom:20px}
 /* 위쪽 작은 영문 라벨 */
 .hero-kicker{display:flex;align-items:center;justify-content:center;gap:14px;font-size:.76rem;font-weight:500;letter-spacing:.42em;text-transform:uppercase;color:rgba(255,241,214,.9);margin:0 0 18px;animation:heroRise 1s ease both}
 .hero-kicker::before,.hero-kicker::after{content:'';width:48px;height:1px;background:linear-gradient(90deg,transparent,#e7c98a)}
@@ -3081,6 +3084,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="hero-live-center">${centerHTML}</div>
       <div class="hero-side"><div class="vbox" data-slot="right"></div></div>`;
     win.classList.add('live-mode');
+    document.querySelector('.hero')?.classList.add('live-on');
     heroLiveSlot('left');
     heroLiveSlot('right');
     heroLiveTimer = setInterval(heroLiveTick, HERO_STEP_MS);
@@ -3269,6 +3273,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     heroMode = null;
     heroSyncActions();
     win.classList.remove('live-mode');
+    document.querySelector('.hero')?.classList.remove('live-on');
     if(box) box.innerHTML = '';
     heroStart();
   }
