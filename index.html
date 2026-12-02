@@ -4778,8 +4778,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   document.querySelectorAll('a[href="#home"]').forEach(a => a.addEventListener('click', e => {
     if(location.hash !== '#home') return;
     e.preventDefault();
+    // 찬양·영상 뷰어를 닫고 바로 맨 위로 옮깁니다 (부드러운 이동 없이, 뷰어 위치가 어긋나지 않도록)
     if(heroMode) heroLayoutOff();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }));
   document.querySelectorAll('a[href="#music"]').forEach(a => a.addEventListener('click', heroPraiseEntry));
   // 홈 뷰어 아래 버튼: 찬양 게시판으로 들어가고, 글쓰기는 글쓰기 창까지 엽니다.
