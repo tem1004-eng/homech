@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3a6b5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="은혜교회">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>구미은혜로교회 홈페이지</title>
 <meta name="description" content="구미은혜로교회 홈페이지 입니다 교회주보와 예배 영상을 볼수 있고 교회의 소식을 볼수 있습니다">
 <meta property="og:type" content="website">
@@ -373,6 +378,8 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-need{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #ecd9ad;color:#6b5320;font-size:.9rem}
 body:not(.logged-in) .login-need{display:block}
 body.logged-in .author-row{display:none}
+.install-app[hidden]{display:none !important}
+.install-app{align-self:center;white-space:nowrap}
 .visit-today{align-self:center;font-size:.72rem;color:var(--muted);white-space:nowrap;margin-right:4px}
 /* 담임목사(관리자)만 글을 올리는 게시판: 관리자로 로그인하지 않으면 글쓰기·수정·삭제 칸을 숨깁니다 */
 .admin-write-note{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#f3f6fb;border:1px solid #d5dde9;color:#44506a;font-size:.9rem}
@@ -817,6 +824,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글들을 모았습니다.</span></a></li>
         <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식과 사진, 자료, 위치를 함께 나눕니다.</span></a></li>
       </ul>
+      <button type="button" class="mini primary install-app" id="install-app" hidden>📲 바탕화면에 바로가기</button>
       <span class="visit-today" id="visit-today" hidden></span>
       <div class="login-box" id="login-box"></div>
     </nav>
@@ -3800,6 +3808,31 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(out.ok){ el.textContent = String(out.today); el.hidden = false; }
     }).catch(() => {});
   }
+  /* 홈 화면 바로가기: 안드로이드 크롬은 버튼 한 번으로 설치창을 띄우고, 아이폰은 추가 방법을 안내합니다 */
+  let installPrompt = null;
+  const isStandaloneApp = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOSDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+  function setupInstall(){
+    const btn = document.getElementById('install-app');
+    if(!btn || isStandaloneApp()) return;
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; btn.hidden = false; });
+    window.addEventListener('appinstalled', () => { installPrompt = null; btn.hidden = true; });
+    if(isIOSDevice()) btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      if(installPrompt){
+        installPrompt.prompt();
+        await installPrompt.userChoice.catch(() => null);
+        installPrompt = null;
+        btn.hidden = true;
+        return;
+      }
+      alert(isIOSDevice()
+        ? '아이폰 사파리에서 아래 공유 버튼(□↑)을 누르고, "홈 화면에 추가"를 선택한 뒤 오른쪽 위 "추가"를 누르세요.'
+        : '크롬 오른쪽 위 ⋮(점 세 개) 메뉴에서 "홈 화면에 추가" 또는 "앱 설치"를 누르세요.');
+    });
+  }
+  setupInstall();
   function renderLogin(){
     const box = document.getElementById('login-box');
     if(!box) return;
