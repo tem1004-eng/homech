@@ -373,6 +373,7 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-need{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #ecd9ad;color:#6b5320;font-size:.9rem}
 body:not(.logged-in) .login-need{display:block}
 body.logged-in .author-row{display:none}
+.visit-today{align-self:center;font-size:.72rem;color:var(--muted);white-space:nowrap;margin-right:4px}
 /* 담임목사(관리자)만 글을 올리는 게시판: 관리자로 로그인하지 않으면 글쓰기·수정·삭제 칸을 숨깁니다 */
 .admin-write-note{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#f3f6fb;border:1px solid #d5dde9;color:#44506a;font-size:.9rem}
 .admin-write .admin-write-note{display:block}
@@ -816,6 +817,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글들을 모았습니다.</span></a></li>
         <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식과 사진, 자료, 위치를 함께 나눕니다.</span></a></li>
       </ul>
+      <span class="visit-today" id="visit-today" hidden></span>
       <div class="login-box" id="login-box"></div>
     </nav>
   </div>
@@ -3787,12 +3789,23 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     clearTimeout(note._t);
     note._t = setTimeout(() => note.classList.remove('show-once'), 4500);
   }
+  /* 오늘 방문 횟수: 탭을 처음 열 때 한 번만 기록하고, 그 뒤에는 횟수만 불러옵니다 */
+  function loadVisitCount(){
+    const el = document.getElementById('visit-today');
+    if(!el || !configured) return;
+    const rec = !sessionStorage.getItem('chVisitRec');
+    if(rec) sessionStorage.setItem('chVisitRec', '1');
+    postJSON({ action:'visit', record: rec, password: loginPw() }).then(out => {
+      if(out.ok){ el.textContent = `오늘 방문 ${out.today}회`; el.hidden = false; }
+    }).catch(() => {});
+  }
   function renderLogin(){
     const box = document.getElementById('login-box');
     if(!box) return;
     const cur = loginGet();
     document.body.classList.toggle('logged-in', !!cur);
     document.body.classList.toggle('admin-login', !!cur && cur.kind === 'adm');
+    loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
       box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button>' : ''}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
@@ -3828,6 +3841,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       </div>
       <h4>게시판별 현황 <small>(글 ${total}개)</small></h4>
       <table><tr><th>게시판</th><th>글</th><th>답글</th></tr>${rows}</table>
+      <p class="info-foot"><button type="button" class="mini primary" data-info="members">👥 회원 목록 (가입·방문 시각)</button></p>
       <p class="info-foot"><button type="button" class="mini primary" data-bstat="open">📖 성경통독 상황보기</button></p>
       <p class="info-foot">확인 시각: ${esc(kst)} (한국 시간)</p>`;
   }
@@ -3923,7 +3937,23 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       body.innerHTML = out.ok ? infoRender(out) : `<p class="info-foot">${esc(out.error || '정보를 불러오지 못했습니다.')}</p>`;
     }).catch(() => { body.innerHTML = '<p class="info-foot">정보를 불러오지 못했습니다.</p>'; });
   }
+  function openMembers(){
+    const cur = loginGet();
+    if(!cur || cur.kind !== 'adm') return;
+    const body = document.getElementById('info-body');
+    body.innerHTML = '<p class="info-foot">불러오는 중…</p>';
+    postJSON({ action:'adminMembers', adminPassword: cur.pw }).then(out => {
+      if(!out.ok){ body.innerHTML = `<p class="info-foot">${esc(out.error || '불러오지 못했습니다.')}</p>`; return; }
+      const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '방문 기록 없음';
+      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td></tr>`).join('');
+      body.innerHTML = `<h4>회원 ${out.members.length}명 <small>(마지막 방문 순)</small></h4>
+        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th></tr>${rows || '<tr><td colspan="4">아직 회원이 없습니다.</td></tr>'}</table>
+        <p class="info-foot"><button type="button" class="mini" data-info="back">◀ 통계로 돌아가기</button></p>`;
+    }).catch(() => { body.innerHTML = '<p class="info-foot">불러오지 못했습니다.</p>'; });
+  }
   infoOverlay.addEventListener('click', e => {
+    const mb = e.target.closest('[data-info="members"],[data-info="back"]');
+    if(mb){ if(mb.dataset.info === 'members') openMembers(); else openAdminInfo(); return; }
     if(e.target === infoOverlay || e.target.closest('[data-info="close"]')) infoClose();
   });
   infoOverlay.addEventListener('keydown', e => { if(e.key === 'Escape') infoClose(); });
