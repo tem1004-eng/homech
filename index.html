@@ -3789,14 +3789,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     clearTimeout(note._t);
     note._t = setTimeout(() => note.classList.remove('show-once'), 4500);
   }
-  /* 오늘 방문 횟수: 탭을 처음 열 때 한 번만 기록하고, 그 뒤에는 횟수만 불러옵니다 */
+  /* 오늘 방문 횟수: 페이지를 열 때마다 한 번 기록하고(한 사람이 여러 번 들어와도 모두 더합니다), 숫자만 보여 줍니다 */
+  let visitRecorded = false;
   function loadVisitCount(){
     const el = document.getElementById('visit-today');
     if(!el || !configured) return;
-    const rec = !sessionStorage.getItem('chVisitRec');
-    if(rec) sessionStorage.setItem('chVisitRec', '1');
+    const rec = !visitRecorded;
+    visitRecorded = true;
     postJSON({ action:'visit', record: rec, password: loginPw() }).then(out => {
-      if(out.ok){ el.textContent = `오늘 방문 ${out.today}회`; el.hidden = false; }
+      if(out.ok){ el.textContent = String(out.today); el.hidden = false; }
     }).catch(() => {});
   }
   function renderLogin(){
