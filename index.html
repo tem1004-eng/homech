@@ -4350,7 +4350,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     showBibleTab('read');
     startFromCandidates('어디를 읽을까요?');
   }
-  /* 읽을 수 있는 자리 후보: 멈춘 곳, 다음에 읽을 장, 지금 보고 있는 장 (같은 자리는 한 번만) */
+  /* 읽을 수 있는 자리 후보는 모두 성경통독표 순서를 기준으로 합니다.
+     ① 멈춘 절 다음 절  ② 통독표에서 가장 최근에 읽은 장의 다음 장  ③ 통독표에서 처음 안 읽은 장 */
   let bbPickList = [];
   function readCandidates(){
     const out = [];
@@ -4365,12 +4366,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const n = ((BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || []).length;
       if(v + 1 < n) add(bi, c, v + 1, `멈춘 곳 ${v + 2}절부터`);
     }
-    let last = -1;
-    BIBLE_CHAPTERS.forEach(([b, cc], idx) => { if(rec.read[b + '-' + cc]) last = idx; });
-    const [nb, nc] = BIBLE_CHAPTERS[Math.min(last + 1, BIBLE_CHAPTERS.length - 1)];
-    add(nb, nc, 0, '다음에 읽을 장 1절부터');
-    const [cb, cc2] = bbPos();
-    add(cb, cc2, 0, '지금 보고 있는 장 1절부터');
+    // 통독표에서 가장 최근에 체크한 장을 찾습니다
+    let recent = null, recentAt = -1;
+    BIBLE_CHAPTERS.forEach(([b, cc], idx) => {
+      const at = Number(rec.read[b + '-' + cc]) || 0;
+      if(at && at > recentAt){ recentAt = at; recent = idx; }
+    });
+    if(recent !== null){
+      const [rb, rc] = BIBLE_CHAPTERS[recent];
+      const nxt = BIBLE_CHAPTERS[Math.min(recent + 1, BIBLE_CHAPTERS.length - 1)];
+      add(nxt[0], nxt[1], 0, `통독표 ${BOOK_NAMES[rb]} ${rc}장 다음`);
+    }
+    // 통독표에서 처음으로 안 읽은 장
+    const firstUnread = BIBLE_CHAPTERS.find(([b, cc]) => !rec.read[b + '-' + cc]);
+    if(firstUnread) add(firstUnread[0], firstUnread[1], 0, '통독표에서 처음 안 읽은 장');
     return out;
   }
   // 후보가 하나면 바로 시작하고, 여러 개면 고르는 버튼을 보여 줍니다
