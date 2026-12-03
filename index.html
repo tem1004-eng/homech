@@ -127,6 +127,9 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 @media (hover:none){
   .hero-live-center{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
   .hero-live-center iframe{transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  /* 찬양 영상은 이 보정을 빼서, 휴대폰에서 영상이 검게 바뀌는 것을 피합니다 */
+  .hero-live-center.plain{-webkit-mask-image:none;mask-image:none;transform:none;isolation:auto}
+  .hero-live-center.plain iframe{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible}
 }
 .live-badge{position:absolute;top:10px;left:10px;z-index:2;padding:6px 12px;border-radius:999px;background:#cc3b3b;color:#fff;text-decoration:none;font-size:.82rem;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .live-badge:hover{color:#fff;background:#b02e2e}
@@ -296,6 +299,7 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-notice .notice-list li{display:list-item;list-style:disc;margin:2px 0;white-space:normal}
 .notice-sub{margin-top:4px;color:#666;font-size:.8rem}
 .login-notice.show-once,.login-box:hover .login-notice{display:block}
+.login-hint{top:auto;bottom:calc(100% + 8px);right:0;width:min(270px,92vw);text-align:center;font-weight:600;padding:10px 12px}
 .notice-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:1.1rem;line-height:1;cursor:pointer;color:#666}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
@@ -3298,6 +3302,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <iframe src="https://www.youtube.com/embed/${cur}?rel=0&autoplay=1&playsinline=1&loop=1&playlist=${rot.join(',')}" title="찬양 듣기" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         <div class="praise-cover"></div>
         <a class="live-hover" href="#music">찬양 게시판 보기 ↗</a>`);
+    document.querySelector('#hero-live .hero-live-center')?.classList.add('plain');
     praiseHintShow();
   }
   // 재생 방식 버튼은 3초만 보였다가 사라지고, 화면에 마우스가 올라가거나 터치하면 다시 나타납니다.
@@ -3932,6 +3937,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       return;
     }
     box.innerHTML = `<select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="비밀번호" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
+    // 처음 들어온 분께 로그인 방법을 10초 동안 로그인 박스 위에 보여 줍니다 (쪽을 열 때 한 번)
+    if(!loginHintDone){ loginHintDone = true; showLoginHint(box); }
+  }
+  let loginHintDone = false;
+  function showLoginHint(box){
+    const note = document.createElement('div');
+    note.className = 'login-notice login-hint show-once';
+    note.textContent = '처음 오신분은 비밀번호 네자리를 넣고 로그인 하세요';
+    box.appendChild(note);
+    setTimeout(() => note.remove(), 10000);
   }
   /* ----- 관리자 정보보기: 회원 수, 게시판별 글 수, 성경통독 현황 ----- */
   const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', wordcard:'말씀카드', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', news:'선교소식', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
