@@ -192,8 +192,10 @@ a.nav-btn{position:relative}
 .mu-item .mt{font-weight:700}
 .mu-item .mm{font-size:.8rem;color:var(--muted)}
 .mu-view{min-width:0}
+.mu-body.clamp{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.mu-more{margin-top:6px}
 .mu-view .music-row{grid-template-columns:1fr}
-@media (max-width:760px){.mu-split{grid-template-columns:1fr}}
+@media (max-width:760px){.mu-split{display:flex;flex-direction:column;gap:12px}.mu-view{order:-1}}
 .shop-detail-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
 .shop-gal-nav{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
 .shop-info-d{min-width:0}
@@ -1497,7 +1499,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     if(id === 'music'){
       // 왼쪽: 곡 목록 (한 페이지 15곡), 오른쪽: 선택한 곡
-      const PER = 15;
+      // 휴대폰(화면이 좁을 때)은 5곡씩, 그 밖에는 15곡씩 나눕니다
+      const PER = window.matchMedia('(max-width:760px)').matches ? 5 : 15;
       const pages = Math.max(1, Math.ceil(rows.length / PER));
       el._muPage = Math.min(Math.max(0, el._muPage || 0), pages - 1);
       const sel = rows.find(r => r.id === el._muSel) || rows[0];
@@ -1515,7 +1518,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
             <button class="mini" type="button" data-mu-page="1" ${el._muPage >= pages - 1 ? 'disabled' : ''}>다음 ›</button>
           </div>
         </div>
-        <div class="mu-view"><div class="item" data-id="${esc(sel.id)}"><div class="music-row">${player}<div class="music-info"><div class="t">${esc(sel.title)}</div><div class="m">${esc(sel.author)} · ${fmt(sel.createdAt)}</div>${sel.body ? `<div class="b">${esc(sel.body)}</div>` : ''}${linkTxt}</div></div></div></div>
+        <div class="mu-view"><div class="item" data-id="${esc(sel.id)}"><div class="music-row">${player}<div class="music-info"><div class="t">${esc(sel.title)}</div><div class="m">${esc(sel.author)} · ${fmt(sel.createdAt)}</div>${sel.body ? `<div class="b mu-body${muLong(sel.body) ? ' clamp' : ''}">${esc(sel.body)}</div>${muLong(sel.body) ? '<button class="mini mu-more" type="button" data-mu-more>전체보기 ▾</button>' : ''}` : ''}${linkTxt}</div></div></div></div>
       </div>`;
       decorate(el, [sel]);
       return;
@@ -1687,8 +1690,18 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     all.hidden = !open; first.hidden = open;
     b.textContent = open ? '📷 접기 ▴' : `📷 사진 ${b.dataset.count}장 모두 보기 ▾`;
   });
+  // 내용이 7줄을 넘거나 길면 7줄까지만 보이고 '전체보기'를 누르면 펼칩니다
+  function muLong(text){ const t = String(text || ''); return t.split('\n').length > 7 || t.length > 260; }
   function wireMusicList(el){
     el.addEventListener('click', e => {
+      const more = e.target.closest('[data-mu-more]');
+      if(more){
+        // 영상이 끊기지 않도록 목록을 다시 그리지 않고, 내용 줄만 바꿉니다
+        const body = more.parentElement.querySelector('.mu-body');
+        const open = body.classList.toggle('clamp') === false;
+        more.textContent = open ? '접기 ▴' : '전체보기 ▾';
+        return;
+      }
       const sel = e.target.closest('[data-mu-sel]');
       if(sel){ el._muSel = sel.dataset.muSel; renderList(el, el._rows || []); return; }
       const pg = e.target.closest('[data-mu-page]');
@@ -3156,9 +3169,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     lastRowCache = row;
     heroShow('last', lastMenuHTML(row), true);
     keepViewerInView();
+    // 4초 동안 고르지 않으면 가운데 '찬양부터 보기'로 자동 시작합니다
+    clearTimeout(lastAutoTimer);
+    lastAutoTimer = setTimeout(() => {
+      if(heroMode === 'last' && lastRowCache && document.querySelector('[data-last-play="praise"]')){
+        heroShow('last', lastPlayHTML(lastRowCache, 'praise'), false);
+      }
+    }, 4000);
   }
   // 최근예배영상: 고르는 메뉴와, 고른 위치에서 재생하는 화면
-  let lastRowCache = null;
+  let lastRowCache = null, lastAutoTimer = null;
   function linkParam(url, name){
     const m = String(url || '').match(new RegExp('[?&]' + name + '=(\\d+)'));
     return m ? Number(m[1]) : null;
@@ -3184,6 +3204,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   document.addEventListener('click', e => {
     const pk = e.target.closest('[data-last-play]');
     if(!pk || !lastRowCache) return;
+    clearTimeout(lastAutoTimer);
     const mode = pk.dataset.lastPlay;
     heroShow('last', mode === 'menu' ? lastMenuHTML(lastRowCache) : lastPlayHTML(lastRowCache, mode), mode === 'menu');
   });
@@ -3212,16 +3233,23 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     return arr;
   }
   // 찬양을 누르면 먼저 재생 방식을 고릅니다.
+  // 메뉴에서 4초 동안 고르지 않으면 순차적 플레이를 자동으로 시작합니다
+  let praiseAutoTimer = null;
   function heroPraiseOn(){
     praisePlaying = false;
+    clearTimeout(praiseAutoTimer);
     heroShow('music', `
         <div class="hero-last-menu">
           <div class="hlm-title">🎵 찬양 듣기 방식을 골라 주세요</div>
           <button type="button" class="hlm-btn" data-praise-order="seq">▶ 순차적 플레이</button>
           <button type="button" class="hlm-btn" data-praise-order="rand">🔀 랜덤 플레이</button>
         </div>`, true);
+    praiseAutoTimer = setTimeout(() => {
+      if(heroMode === 'music' && document.querySelector('[data-praise-order="seq"]')) praisePlay('seq');
+    }, 4000);
   }
   function praisePlay(order){
+    clearTimeout(praiseAutoTimer);
     const token = ++praiseToken;
     praiseLoadIds().then(ids => {
       if(token !== praiseToken) return;
