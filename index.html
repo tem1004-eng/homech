@@ -3047,7 +3047,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const video = sv.find(r => youtubeId(r.link));
     const music = mu.filter(r => youtubeId(r.link)).slice(0, 5).map(r => ({title: r.title, yid: youtubeId(r.link)}));
     // 주보: 가장 최근 이미지 2장 중 먼저 올린 것을 앞면, 나중에 올린 것을 뒷면으로 봅니다.
-    const bulletin = bu.filter(isImg).slice(0, 2).reverse().map(r => ({title: r.title, url: r.fileUrl}));
+    // 주보는 그림 파일뿐 아니라 PDF로 올린 것도 보여 줍니다 (구글 드라이브가 PDF 첫 쪽을 그림으로 만들어 줍니다)
+    const bulletin = bu.filter(r => !!r.fileUrl && (isImg(r) || /pdf/i.test(String(r.fileType || '')) || /\.pdf$/i.test(String(r.fileName || '')))).slice(0, 2).reverse().map(r => ({title: r.title, url: r.fileUrl}));
     // 좋은 글: 이미지가 있는 글을 먼저 보여주고, 이미지가 없는 글은 텍스트로 뒤에 보여줍니다.
     const articles = ar.slice(0, 10).map(r => {
       const title = String(r.title || '');
