@@ -194,6 +194,8 @@ a.nav-btn{position:relative}
 .mu-view{min-width:0}
 .mu-body.clamp{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .mu-more{margin-top:6px}
+.vh-toggle{display:none;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);margin:6px 0 0;cursor:pointer}
+body.admin-login .vh-toggle{display:inline-flex}
 .mu-view .music-row{grid-template-columns:1fr}
 @media (max-width:760px){.mu-split{display:flex;flex-direction:column;gap:12px}.mu-view{order:-1}}
 .shop-detail-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -1479,10 +1481,26 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const reps = canReply ? ((el._replies || {})[r.id] || []) : [];
       const replyBtn = canReply ? `<button class="mini" type="button" data-act="reply">💬 답글${reps.length ? ' (' + reps.length + ')' : ''}</button>` : '';
       const repsHTML = canReply ? `<div class="replies">${reps.map(k => replyHTML(el, k)).join('')}</div>` : '';
-      it.insertAdjacentHTML('beforeend', socialHTML(r) +
+      const vh = isAdminLogin() ? `<label class="vh-toggle"><input type="checkbox" data-vh="${esc(r.id)}" ${r.viewerHidden ? 'checked' : ''}> 뷰어창에 안 올리기</label>` : '';
+      it.insertAdjacentHTML('beforeend', socialHTML(r) + vh +
         '<div class="mbar">' + replyBtn + (canReply ? emoBar() : '') + '<button class="mini" type="button" data-act="edit">수정</button><button class="mini" type="button" data-act="delete">삭제</button></div>' + repsHTML + '<div class="panel" data-role="panel"></div>');
     });
   }
+
+  // 관리자: 게시물마다 '뷰어창에 안 올리기'를 체크하면 홈 뷰어에서 숨깁니다 (게시판에는 그대로 보입니다)
+  document.addEventListener('change', async e => {
+    const cb = e.target.closest && e.target.closest('[data-vh]');
+    if(!cb) return;
+    const hide = cb.checked;
+    try{
+      const out = await postJSON({ action: 'viewerHide', id: cb.dataset.vh, hide: hide, adminPassword: adminKeyFor() });
+      if(!out || !out.ok) throw new Error('save');
+      // 열려 있는 뷰어에도 바로 반영되도록 다음에 새로 읽을 때 적용됩니다
+    }catch(err){
+      cb.checked = !hide;
+      alert('뷰어창 설정을 저장하지 못했습니다. 다시 시도해 주세요.');
+    }
+  });
 
   function renderList(el, rows){
     const id = el.dataset.board, items = el.querySelector('[data-role="items"]');
@@ -3017,7 +3035,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const get = async b => {
       if(!configured) return [];
       try{
-        const r = await fetch(`${API_URL}?board=${b}`);
+        const r = await fetch(`${API_URL}?board=${b}&viewer=1`);
         const j = await r.json();
         return Array.isArray(j) ? j.filter(r => !r.parentId) : [];
       }catch(err){ console.error(err); return []; }
@@ -3152,7 +3170,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     let rows = [];
     if(configured){
       try{
-        const res = await fetch(`${API_URL}?board=service`);
+        const res = await fetch(`${API_URL}?board=service&viewer=1`);
         const j = await res.json();
         if(Array.isArray(j)) rows = j;
       }catch(err){ console.error(err); }
@@ -3218,7 +3236,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(praiseIds) return praiseIds;
     if(!configured) return [];
     try{
-      const res = await fetch(`${API_URL}?board=music`);
+      const res = await fetch(`${API_URL}?board=music&viewer=1`);
       const j = await res.json();
       const rows = Array.isArray(j) ? j.filter(r => !r.parentId) : [];
       praiseIds = [...new Set(rows.map(r => youtubeId(r.link)).filter(Boolean))];
