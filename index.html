@@ -4138,6 +4138,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!out || !out.ok) throw new Error('save');
     }catch(e){ clearTimeout(pushTimer); pushTimer = setTimeout(pushRec, 30000); }
   }
+  // 권별 마지막 읽은 절: 두 기록 가운데 나중에 읽은 쪽을 남깁니다
+  const mergePos = (a, b) => { const out = Object.assign({}, a || {}); Object.keys(b || {}).forEach(k => { if(!out[k] || (Number(b[k].t) || 0) > (Number(out[k].t) || 0)) out[k] = b[k]; }); return out; };
   const pickResume = (a, b) => { if(!a) return b || null; if(!b) return a; return (Number(b.t) || 0) > (Number(a.t) || 0) ? b : a; };
   // 두 기록을 합칩니다. 날짜가 있으면 먼저 읽은 날을 남깁니다.
   function mergeRead(a, b){
@@ -4168,10 +4170,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(rt > off[k]) delete off[k];
         else delete read[k];
       });
-      const merged = { read, resume: pickResume(local.resume, srv.resume), off, v: BIBLE_ORDER_V };
+      const merged = { read, resume: pickResume(local.resume, srv.resume), off, pos: mergePos(local.pos, srv.pos), v: BIBLE_ORDER_V };
       if(merged.resume && merged.read[merged.resume.bi + '-' + merged.resume.c]) merged.resume = null;
       lsSet(REC_KEY(), JSON.stringify(merged));
-      if(JSON.stringify(merged) !== JSON.stringify({ read: srvRaw.read, resume: srvRaw.resume, off: srvRaw.off || {}, v: srvRaw.v || 0 })) scheduleRecPush();
+      if(JSON.stringify(merged) !== JSON.stringify({ read: srvRaw.read, resume: srvRaw.resume, off: srvRaw.off || {}, pos: srvRaw.pos || {}, v: srvRaw.v || 0 })) scheduleRecPush();
       bbRefresh();
     }catch(e){ /* 연결이 안 되면 이 기기의 기록을 그대로 씁니다 */ }
   }
@@ -4370,14 +4372,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const chs = BIBLE_CHAPTERS.filter(x => x[0] === bi).map(x => x[1]);
       const done = chs.filter(c => rec.read[bi + '-' + c]).length;
       if(done === chs.length) return;               // 다 읽은 권은 건너뜁니다
-      const started = done > 0;
+      const p = (rec.pos && rec.pos[bi]) || (rec.resume && rec.resume.bi === bi ? rec.resume : null);
+      const started = done > 0 || !!p;
       if(!started){
         if(unstartedTaken) return;                  // 시작 안 한 권은 첫 권 하나만
         unstartedTaken = true;
       }
-      if(rec.resume && rec.resume.bi === bi && rec.resume.v + 1 < chCount(bi, rec.resume.c)){
-        const { c, v } = rec.resume;
-        add(bi, c, v + 1, `${BOOK_NAMES[bi]} ${c}장 ${v + 2}절부터 이어서 읽을 차례`);
+      if(p && p.c && !rec.read[bi + '-' + p.c] && p.v + 1 < chCount(bi, p.c)){
+        add(bi, p.c, p.v + 1, `${BOOK_NAMES[bi]} ${p.c}장 ${p.v + 2}절부터 이어서 읽을 차례`);
         return;
       }
       const c = chs.find(x => !rec.read[bi + '-' + x]);
@@ -4434,13 +4436,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   /* 통독 기록 */
   function markVerseDone(bi, c, i){
     const rec = recGet(); if(!rec) return;
-    rec.resume = { bi, c, v: i, t: Date.now() }; recSet(rec);
+    rec.resume = { bi, c, v: i, t: Date.now() };
+    rec.pos = Object.assign({}, rec.pos || {}, { [bi]: { c, v: i, t: Date.now() } });
+    recSet(rec);
   }
   function markChapterRead(bi, c){
     const rec = recGet(); if(!rec) return false;
     if(!rec.read[bi + '-' + c]) rec.read[bi + '-' + c] = Date.now();
     if(rec.off) delete rec.off[bi + '-' + c];
     if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
+    if(rec.pos && rec.pos[bi] && rec.pos[bi].c === c) delete rec.pos[bi];
     recSet(rec);
     bbRefresh();
     return true;
