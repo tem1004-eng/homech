@@ -4348,21 +4348,67 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     if(!BIBLE){ pendingContinue = true; showBibleTab('read'); loadBible(); return; }
     showBibleTab('read');
+    startFromCandidates('어디를 읽을까요?');
+  }
+  /* 읽을 수 있는 자리 후보: 멈춘 곳, 다음에 읽을 장, 지금 보고 있는 장 (같은 자리는 한 번만) */
+  let bbPickList = [];
+  function readCandidates(){
+    const out = [];
     const rec = recGet() || { read: {}, resume: null };
+    const add = (bi, c, v, why) => {
+      if(!BIBLE || !BIBLE[bi] || !BIBLE[bi].chapters[c - 1]) return;
+      if(out.some(x => x.bi === bi && x.c === c && x.v === v)) return;
+      out.push({ bi, c, v, why });
+    };
     if(rec.resume){
       const { bi, c, v } = rec.resume;
-      const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
-      if(v + 1 < verses.length){
-        bbSetPos(bi, c, false);
-        ttsPlayFrom(v + 1);
-        return;
-      }
+      const n = ((BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || []).length;
+      if(v + 1 < n) add(bi, c, v + 1, `멈춘 곳 ${v + 2}절부터`);
     }
     let last = -1;
     BIBLE_CHAPTERS.forEach(([b, cc], idx) => { if(rec.read[b + '-' + cc]) last = idx; });
     const [nb, nc] = BIBLE_CHAPTERS[Math.min(last + 1, BIBLE_CHAPTERS.length - 1)];
-    bbSetPos(nb, nc, false);
-    ttsPlayFrom(0);   // 눌렀을 때 바로 이 장부터 소리로 읽어 줍니다
+    add(nb, nc, 0, '다음에 읽을 장 1절부터');
+    const [cb, cc2] = bbPos();
+    add(cb, cc2, 0, '지금 보고 있는 장 1절부터');
+    return out;
+  }
+  // 후보가 하나면 바로 시작하고, 여러 개면 고르는 버튼을 보여 줍니다
+  function startFromCandidates(title){
+    const cands = readCandidates();
+    if(!cands.length) return;
+    if(cands.length === 1){
+      bbSetPos(cands[0].bi, cands[0].c, false);
+      ttsPlayFrom(cands[0].v);
+      return;
+    }
+    showReadChoice(cands, title);
+  }
+  function showReadChoice(list, title){
+    bbPickList = list;
+    const box = document.getElementById('bb-resume');
+    if(!box) return;
+    box.hidden = false;
+    box.innerHTML = `<div class="bb-resume-txt"><b>${esc(title)}</b></div><div class="bb-resume-btns">` +
+      list.map((x, i) => `<button class="btn" type="button" data-bb-pick="${i}">${esc(BOOK_NAMES[x.bi])} ${x.c}장 · ${esc(x.why)}</button>`).join('') +
+      `<button class="mini" type="button" data-bb-pick="-1">취소</button></div>`;
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function bbPickChoice(i){
+    const box = document.getElementById('bb-resume'); if(box) box.hidden = true;
+    const x = bbPickList[i]; bbPickList = [];
+    if(!x) return;
+    bbSetPos(x.bi, x.c, false);
+    ttsPlayFrom(x.v);
+  }
+  // 듣기 버튼: 처음 듣는 상태(멈춤·재생 중 아님)에서 후보가 여러 개면 고르게 합니다
+  function ttsPlayOrChoose(){
+    const busy = ttsState.paused || (hasTTS() && speechSynthesis.speaking);
+    if(!busy && BIBLE){
+      const cands = readCandidates();
+      if(cands.length > 1){ showReadChoice(cands, '어디부터 들을까요?'); return; }
+    }
+    ttsPlay();
   }
   function bbMove(dir){
     if(!BIBLE){ loadBible(); return; }
@@ -4442,12 +4488,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
         micOn = false; rec = null; micLabel();
         bbNote('마이크 사용이 허용되지 않았습니다. 브라우저에서 마이크를 허락해 주세요.');
+      } else if(e.error === 'network' || e.error === 'audio-capture' || e.error === 'language-not-supported'){
+        micOn = false; rec = null; micLabel();
+        bbNote(`음성 인식을 시작하지 못했습니다 (${e.error}). 구글 음성 입력이 켜져 있는지, 인터넷이 연결되어 있는지 확인해 주세요.`);
       }
+      // no-speech 등 말이 없을 때의 오류는 자동으로 다시 듣습니다
     };
     // 인식이 저절로 끝나면(말이 잠깐 없을 때 등) 바로 다시 듣습니다
     rec.onend = () => { if(micOn && rec){ setTimeout(() => { if(micOn && rec){ try{ rec.start(); }catch(_){} } }, 150); } };
     micOn = true;
-    try{ rec.start(); }catch(_){ micOn = false; rec = null; }
+    try{ rec.start(); }catch(err){ micOn = false; rec = null; bbNote('마이크를 켜지 못했습니다: ' + (err && err.message || err)); }
     micLabel();
     if(micOn) bbNote('한 장을 다 읽었습니다. "다음"이라고 말하면 다음 장을 읽습니다.');
   }
@@ -4679,6 +4729,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(v){ if(String(window.getSelection && window.getSelection()).length) return; ttsPlayFrom(Number(v.dataset.v)); return; }
     const f = e.target.closest('[data-bb-fold]');
     if(f){ const bar = f.closest('[data-bb-fixed]'); if(bar) bar.classList.toggle('bb-open'); return; }
+    const pk = e.target.closest('[data-bb-pick]');
+    if(pk){ bbPickChoice(Number(pk.dataset.bbPick)); return; }
     const r = e.target.closest('[data-bb-resume]');
     if(r){ bbResumeChoice(r.dataset.bbResume === 'go'); return; }
     const b = e.target.closest('[data-bb-bar] [data-bb]');
@@ -4686,7 +4738,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     switch(b.dataset.bb){
       case 'prev': bbMove(-1); break;
       case 'next': bbMove(1); break;
-      case 'play': ttsPlay(); break;
+      case 'play': ttsPlayOrChoose(); break;
       case 'pause': ttsPause(); break;
       case 'stop': ttsStop(); break;
       case 'mic': if(micOn) micStop(); else micStart(); break;
