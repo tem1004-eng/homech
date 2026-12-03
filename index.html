@@ -3282,7 +3282,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     clearInterval(heroLiveTimer); heroLiveTimer = null;
     heroMode = null;
     heroSyncActions();
-    win.classList.remove('live-mode');
+    win.classList.remove('live-mode', 'menu-mode');
     document.querySelector('.hero')?.classList.remove('live-on');
     if(box) box.innerHTML = '';
     heroStart();
