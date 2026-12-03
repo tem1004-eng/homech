@@ -378,8 +378,7 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 .login-need{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff7e6;border:1px solid #ecd9ad;color:#6b5320;font-size:.9rem}
 body:not(.logged-in) .login-need{display:block}
 body.logged-in .author-row{display:none}
-.install-app[hidden]{display:none !important}
-.install-app{align-self:center;white-space:nowrap}
+#guide-install[hidden]{display:none !important}
 .visit-today{align-self:center;font-size:.72rem;color:var(--muted);white-space:nowrap;margin-right:4px}
 /* 담임목사(관리자)만 글을 올리는 게시판: 관리자로 로그인하지 않으면 글쓰기·수정·삭제 칸을 숨깁니다 */
 .admin-write-note{display:none;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#f3f6fb;border:1px solid #d5dde9;color:#44506a;font-size:.9rem}
@@ -824,7 +823,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글들을 모았습니다.</span></a></li>
         <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식과 사진, 자료, 위치를 함께 나눕니다.</span></a></li>
       </ul>
-      <button type="button" class="mini primary install-app" id="install-app" hidden>📲 바탕화면에 바로가기</button>
       <span class="visit-today" id="visit-today" hidden></span>
       <div class="login-box" id="login-box"></div>
     </nav>
@@ -1029,8 +1027,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="bb-under-cont"><button class="btn" type="button" data-cont>⏩ 성경 이어읽기</button></div>
     </div>
     <div class="bible-pane" data-pane="plan" hidden>
-      <div class="plan-head"><span class="plan-count" id="plan-count"></span> <button type="button" class="btn ghost plan-check-btn" data-plan-check aria-pressed="false">✔ 체크 모드 켜기</button></div>
-      <p class="plan-help" id="plan-help">체크 모드를 켜면 장을 눌러 읽음 표시를 넣거나 뺄 수 있습니다. 끄면 장을 눌러 바로 읽습니다.</p>
+      <div class="plan-head"><span class="plan-count" id="plan-count"></span></div>
+      <p class="plan-help" id="plan-help">장을 누르면 읽음 ↔ 안 읽음이 바로 바뀌고 자동으로 저장됩니다.</p>
       <div class="plan-bar"><i id="plan-fill" style="width:0%"></i></div>
       <div class="plan-table" id="plan-table"></div>
     </div>
@@ -1133,7 +1131,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <div id="bstat-overlay" aria-hidden="true"><div id="bstat-box" role="dialog" aria-modal="true" aria-labelledby="bstat-title"><div class="guide-head"><h3 id="bstat-title">📖 성경통독 상황보기 (관리자)</h3><button type="button" class="guide-x" data-bstat="close" aria-label="닫기">✕</button></div><div class="bs-tabs"><button type="button" data-bs="day">일간</button><button type="button" data-bs="week">주간</button><button type="button" data-bs="month">월간</button><button type="button" data-bs="year">년간</button></div><div id="bstat-body"></div></div></div>
 <div id="info-overlay" aria-hidden="true"><div id="info-box" role="dialog" aria-modal="true" aria-labelledby="info-title"><div class="guide-head"><h3 id="info-title">📊 정보보기 (관리자)</h3><button type="button" class="guide-x" id="info-close" data-info="close" aria-label="닫기">✕</button></div><div id="info-body"></div></div></div>
 <div id="guide-overlay" aria-hidden="true"><div id="guide-box" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-  <div class="guide-head"><h3 id="guide-title">📘 홈페이지 사용안내</h3><div class="guide-tools"><button type="button" class="guide-big" id="guide-big" aria-pressed="false">🔍 큰글자로 보기</button><button type="button" class="guide-x" id="guide-close" data-guide="close" aria-label="닫기">✕</button></div></div>
+  <div class="guide-head"><h3 id="guide-title">📘 홈페이지 사용안내</h3><div class="guide-tools"><button type="button" class="guide-big" id="guide-big" aria-pressed="false">🔍 큰글자로 보기</button><button type="button" class="guide-big" id="guide-install" hidden>📲 바탕화면에 바로가기</button><button type="button" class="guide-x" id="guide-close" data-guide="close" aria-label="닫기">✕</button></div></div>
   <p class="guide-lead">처음 오신 분도 쉽게 쓰실 수 있도록 한눈에 정리했습니다.</p>
 
   <div class="guide-sec"><h4>1. 로그인 방법과 이유</h4>
@@ -3813,7 +3811,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const isStandaloneApp = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const isIOSDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
   function setupInstall(){
-    const btn = document.getElementById('install-app');
+    const btn = document.getElementById('guide-install');
     if(!btn || isStandaloneApp()) return;
     if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; btn.hidden = false; });
@@ -4068,8 +4066,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   /* ---------- 성경읽기 · 성경통독표 · 소리 듣기 · 통독 기록 ---------- */
-  const BOOK_NAMES = ["창세기", "역대상", "출애굽기", "레위기", "민수기", "신명기", "여호수아", "사사기", "룻기", "사무엘상", "사무엘하", "열왕기상", "열왕기하", "역대하", "에스라", "느헤미야", "에스더", "욥기", "시편", "잠언", "전도서", "아가", "이사야", "예레미야", "예레미야애가", "에스겔", "다니엘", "호세아", "요엘", "아모스", "오바댜", "요나", "미가", "나훔", "하박국", "스바냐", "학개", "스가랴", "말라기", "마태복음", "마가복음", "누가복음", "요한복음", "사도행전", "로마서", "고린도전서", "고린도후서", "갈라디아서", "에베소서", "빌립보서", "골로새서", "데살로니가전서", "데살로니가후서", "디모데전서", "디모데후서", "디도서", "빌레몬서", "히브리서", "야고보서", "베드로전서", "베드로후서", "요한일서", "요한이서", "요한삼서", "유다서", "요한계시록"];
-  const BOOK_CH = [50, 29, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
+  const BOOK_NAMES = ["창세기", "출애굽기", "레위기", "민수기", "신명기", "여호수아", "사사기", "룻기", "사무엘상", "사무엘하", "열왕기상", "열왕기하", "역대상", "역대하", "에스라", "느헤미야", "에스더", "욥기", "시편", "잠언", "전도서", "아가", "이사야", "예레미야", "예레미야애가", "에스겔", "다니엘", "호세아", "요엘", "아모스", "오바댜", "요나", "미가", "나훔", "하박국", "스바냐", "학개", "스가랴", "말라기", "마태복음", "마가복음", "누가복음", "요한복음", "사도행전", "로마서", "고린도전서", "고린도후서", "갈라디아서", "에베소서", "빌립보서", "골로새서", "데살로니가전서", "데살로니가후서", "디모데전서", "디모데후서", "디도서", "빌레몬서", "히브리서", "야고보서", "베드로전서", "베드로후서", "요한일서", "요한이서", "요한삼서", "유다서", "요한계시록"];
+  const BOOK_CH = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
   const BIBLE_CHAPTERS = (() => { const out = []; BOOK_CH.forEach((n, bi) => { for(let c = 1; c <= n; c++) out.push([bi, c]); }); return out; })();
   const PLAN_DAYS = 365;
   const planRange = k => [Math.floor(k * BIBLE_CHAPTERS.length / PLAN_DAYS), Math.floor((k + 1) * BIBLE_CHAPTERS.length / PLAN_DAYS)];
@@ -4081,9 +4079,25 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   /* 통독 기록: 로그인 비밀번호별로 저장됩니다 */
   const REC_KEY = () => { const l = loginGet(); return l ? 'bibleRec:' + hashStr(l.pw) : null; };
+  // 읽음 기록의 책 번호를 새 순서로 옮깁니다 (기록마다 한 번만)
+  const BIBLE_ORDER_V = 2;
+  const remapBi = bi => bi === 1 ? 12 : (bi >= 2 && bi <= 12 ? bi - 1 : bi);
+  const remapKey = k => { const m = /^(\d+)-(\d+)$/.exec(k); return m ? remapBi(Number(m[1])) + '-' + m[2] : k; };
+  function migrateRecOrder(r){
+    if(!r || (Number(r.v) || 1) >= BIBLE_ORDER_V) return r;
+    const out = { read: {}, resume: null, off: {}, v: BIBLE_ORDER_V };
+    Object.keys(r.read || {}).forEach(k => { out.read[remapKey(k)] = r.read[k]; });
+    Object.keys(r.off || {}).forEach(k => { out.off[remapKey(k)] = r.off[k]; });
+    if(r.resume) out.resume = Object.assign({}, r.resume, { bi: remapBi(Number(r.resume.bi)) });
+    return out;
+  }
   function recGet(){
     const k = REC_KEY(); if(!k) return null;
-    try{ const r = JSON.parse(lsGet(k, 'null')); return r && r.read ? r : { read: {}, resume: null }; }catch(e){ return { read: {}, resume: null }; }
+    try{
+      let r = JSON.parse(lsGet(k, 'null'));
+      if(r && r.read && (Number(r.v) || 1) < BIBLE_ORDER_V){ r = migrateRecOrder(r); lsSet(k, JSON.stringify(r)); }
+      return r && r.read ? r : { read: {}, resume: null };
+    }catch(e){ return { read: {}, resume: null }; }
   }
   function recSet(r){ const k = REC_KEY(); if(k){ lsSet(k, JSON.stringify(r)); scheduleRecPush(); } }
   /* 여러 기기 기록 맞추기: 같은 비밀번호의 기록을 서버에 저장하고 합칩니다 */
@@ -4115,7 +4129,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     try{
       const out = await postJSON({ action:'bibleGet', password: l.pw });
       if(!out || !out.ok) return;
-      const srv = (out.data && out.data.read) ? out.data : { read:{}, resume:null };
+      const srvRaw = (out.data && out.data.read) ? out.data : { read:{}, resume:null };
+      const srv = migrateRecOrder(srvRaw);
       const local = recGet() || { read:{}, resume:null };
       const read = mergeRead(srv.read, local.read);
       const off = Object.assign({}, srv.off || {});
@@ -4126,21 +4141,27 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(rt > off[k]) delete off[k];
         else delete read[k];
       });
-      const merged = { read, resume: pickResume(local.resume, srv.resume), off };
+      const merged = { read, resume: pickResume(local.resume, srv.resume), off, v: BIBLE_ORDER_V };
       if(merged.resume && merged.read[merged.resume.bi + '-' + merged.resume.c]) merged.resume = null;
       lsSet(REC_KEY(), JSON.stringify(merged));
-      if(JSON.stringify(merged) !== JSON.stringify({ read: srv.read, resume: srv.resume, off: srv.off || {} })) scheduleRecPush();
+      if(JSON.stringify(merged) !== JSON.stringify({ read: srvRaw.read, resume: srvRaw.resume, off: srvRaw.off || {}, v: srvRaw.v || 0 })) scheduleRecPush();
       bbRefresh();
     }catch(e){ /* 연결이 안 되면 이 기기의 기록을 그대로 씁니다 */ }
   }
 
   let BIBLE = null, bibleLoading = null, bibleLoadFailed = false, pendingPos = null, pendingContinue = false, endMarkedKey = '';
+  // 성경 순서: 창세기 다음 출애굽기 (역대상은 열왕기하 다음). 예전 순서의 파일이면 여기서 맞춥니다.
+  function fixBookOrder(arr){
+    if(!Array.isArray(arr) || !arr[1] || !arr[2] || arr[1].book_name !== '대상' || arr[2].book_name !== '출') return arr;
+    const a = arr.slice(); const [dae] = a.splice(1, 1); a.splice(12, 0, dae);
+    return a;
+  }
   function loadBible(){
     if(BIBLE || bibleLoading || bibleLoadFailed) return;
     const getJSON = name => fetch(name).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); });
     bibleLoading = getJSON('bible.json').catch(() => getJSON('Bible.json'))
       .then(data => {
-        BIBLE = data; bibleLoading = null;
+        BIBLE = fixBookOrder(data); bibleLoading = null;
         bbSetup();
         if(pendingPos){ const [bi, c] = pendingPos; pendingPos = null; bbSetPos(bi, c, false); }
         else renderChapter();
@@ -4686,12 +4707,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       html += `<div class="ch-book${bd === n ? ' all' : ''}"><div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
     }
     el.innerHTML = html;
-    el.classList.toggle('plan-table-check', planCheckMode);
-    const btn = document.querySelector('[data-plan-check]');
-    if(btn){ btn.setAttribute('aria-pressed', String(planCheckMode)); btn.textContent = planCheckMode ? '✔ 체크 모드 끄기' : '✔ 체크 모드 켜기'; }
   }
   // 체크 모드: 장을 눌러 읽음 ↔ 안 읽음을 바꿉니다 (로그인한 경우에만 저장됩니다)
-  let planCheckMode = false;
   function toggleReadChapter(bi, c){
     const help = document.getElementById('plan-help');
     const rec = recGet();
@@ -4730,11 +4747,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const rc = e.target.closest('[data-readch]');
       if(rc){
         const [bi, c] = rc.dataset.readch.split('-').map(Number);
-        if(planCheckMode) toggleReadChapter(bi, c); else readChapterFromPlan(bi, c);
+        toggleReadChapter(bi, c);
         return;
       }
-      const pc = e.target.closest('[data-plan-check]');
-      if(pc){ planCheckMode = !planCheckMode; renderPlan(); return; }
     });
   }
 
