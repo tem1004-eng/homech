@@ -4397,7 +4397,34 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     if(!BIBLE){ pendingContinue = true; showBibleTab('read'); loadBible(); return; }
     showBibleTab('read');
-    startFromCandidates('어디를 읽을까요?');
+    contStart();
+  }
+  /* 이어 읽기 시작 자리:
+     · 통독표에서 가장 나중에 체크한 장의 다음 장을 찾습니다. 체크가 하나도 없으면 창세기 1장부터입니다.
+     · 하루 중 처음 누르면 그 장의 1절부터 읽습니다.
+     · 같은 날 다시 누르면, 그 장에서 읽다가 멈춘 절 다음 절부터 읽습니다. */
+  function contStart(){
+    const rec = recGet() || { read: {}, resume: null, pos: {} };
+    let last = -1, at = -1;
+    BIBLE_CHAPTERS.forEach(([b, c], idx) => {
+      const t = Number(rec.read[b + '-' + c]) || 0;
+      if(t && t > at){ at = t; last = idx; }
+    });
+    const [nb, nc] = BIBLE_CHAPTERS[last < 0 ? 0 : Math.min(last + 1, BIBLE_CHAPTERS.length - 1)];
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+    let firstToday = true;
+    try{
+      firstToday = localStorage.getItem('bibleContDay') !== today;
+      localStorage.setItem('bibleContDay', today);
+    }catch(e){}
+    let v = 0;
+    if(!firstToday){
+      const p = (rec.pos && rec.pos[nb]) || (rec.resume && rec.resume.bi === nb ? rec.resume : null);
+      const n = ((BIBLE && BIBLE[nb] && BIBLE[nb].chapters[nc - 1]) || []).length;
+      if(p && p.c === nc && p.v + 1 < n) v = p.v + 1;
+    }
+    bbSetPos(nb, nc, false);
+    ttsPlayFrom(v);
   }
   /* 이어 읽기 후보는 권별로 정합니다 (통독표 순서).
      · 읽다 멈춘 권은 멈춘 절 다음 절
