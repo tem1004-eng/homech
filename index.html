@@ -3100,11 +3100,37 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     heroLiveTimer = setInterval(heroLiveTick, HERO_STEP_MS);
   }
 
+  // 실시간 예배: 방송이 아직 시작되지 않았으면 20초마다 다시 불러와서, 방송이 시작되면 자동으로 재생합니다.
+  let liveWatchTimer = null, livePlaying = false, liveSeen = false;
   function heroLiveOn(){
     if(heroMode === 'live') return;
+    livePlaying = false; liveSeen = false;
     heroShow('live', `
-        <iframe src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&mute=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`);
+        <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&mute=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`);
+    const f = document.getElementById('live-frame');
+    if(f) f.addEventListener('load', () => {
+      try{ f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'live-frame' }), '*'); }catch(_){}
+    });
+    clearInterval(liveWatchTimer);
+    liveWatchTimer = setInterval(liveWatch, 20000);
   }
+  function liveWatch(){
+    if(heroMode !== 'live'){ clearInterval(liveWatchTimer); liveWatchTimer = null; return; }
+    if(livePlaying || !liveSeen) return;   // 재생 중이면 건드리지 않습니다
+    const f = document.getElementById('live-frame');
+    if(f) f.src = f.src.replace(/&_r=\d+/, '') + '&_r=' + Date.now();
+  }
+  // 유튜브 플레이어가 보내는 재생 상태를 받아, 재생 중인지 확인합니다 (1 재생, 3 버퍼링)
+  window.addEventListener('message', e => {
+    if(!String(e.origin || '').includes('youtube.com')) return;
+    let d = e.data;
+    if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch(_){ return; } }
+    if(!d || typeof d !== 'object') return;
+    const st = d.info && typeof d.info === 'object' ? d.info.playerState : (d.event === 'onStateChange' ? d.info : undefined);
+    if(typeof st !== 'number') return;
+    liveSeen = true;
+    livePlaying = (st === 1 || st === 3);
+  });
 
   // 오늘의 예배 게시판에서 가장 최근에 올라온 영상을 가운데에 보여 줍니다.
   let lastToken = 0;
@@ -3280,6 +3306,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const win = document.getElementById('hero-window'), box = document.getElementById('hero-live');
     if(!win) return;
     clearInterval(heroLiveTimer); heroLiveTimer = null;
+    clearInterval(liveWatchTimer); liveWatchTimer = null;
     heroMode = null;
     heroSyncActions();
     win.classList.remove('live-mode', 'menu-mode');
@@ -4335,7 +4362,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     BIBLE_CHAPTERS.forEach(([b, cc], idx) => { if(rec.read[b + '-' + cc]) last = idx; });
     const [nb, nc] = BIBLE_CHAPTERS[Math.min(last + 1, BIBLE_CHAPTERS.length - 1)];
     bbSetPos(nb, nc, false);
-    bbNote(`${BOOK_NAMES[nb]} ${nc}장을 펼쳤습니다. 듣기를 누르면 읽어 드립니다.`);
+    ttsPlayFrom(0);   // 눌렀을 때 바로 이 장부터 소리로 읽어 줍니다
   }
   function bbMove(dir){
     if(!BIBLE){ loadBible(); return; }
