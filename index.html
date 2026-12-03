@@ -4350,8 +4350,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     showBibleTab('read');
     startFromCandidates('어디를 읽을까요?');
   }
-  /* 읽을 수 있는 자리 후보는 모두 성경통독표 순서를 기준으로 합니다.
-     ① 멈춘 절 다음 절  ② 통독표에서 가장 최근에 읽은 장의 다음 장  ③ 통독표에서 처음 안 읽은 장 */
+  /* 이어 읽기 후보는 권별로 정합니다 (통독표 순서).
+     · 읽다 멈춘 권은 멈춘 절 다음 절
+     · 읽기 시작한 권(일부만 읽은 권)은 그 권에서 처음 안 읽은 장
+     · 아직 시작하지 않은 권은 통독표에서 처음 안 읽은 권 하나만 */
   let bbPickList = [];
   function readCandidates(){
     const out = [];
@@ -4361,25 +4363,26 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(out.some(x => x.bi === bi && x.c === c && x.v === v)) return;
       out.push({ bi, c, v, why });
     };
-    if(rec.resume){
-      const { bi, c, v } = rec.resume;
-      const n = ((BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || []).length;
-      if(v + 1 < n) add(bi, c, v + 1, `멈춘 곳 ${v + 2}절부터`);
-    }
-    // 통독표에서 가장 최근에 체크한 장을 찾습니다
-    let recent = null, recentAt = -1;
-    BIBLE_CHAPTERS.forEach(([b, cc], idx) => {
-      const at = Number(rec.read[b + '-' + cc]) || 0;
-      if(at && at > recentAt){ recentAt = at; recent = idx; }
+    const chCount = (bi, c) => ((BIBLE && BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || []).length;
+    const books = [...new Set(BIBLE_CHAPTERS.map(x => x[0]))];
+    let unstartedTaken = false;
+    books.forEach(bi => {
+      const chs = BIBLE_CHAPTERS.filter(x => x[0] === bi).map(x => x[1]);
+      const done = chs.filter(c => rec.read[bi + '-' + c]).length;
+      if(done === chs.length) return;               // 다 읽은 권은 건너뜁니다
+      const started = done > 0;
+      if(!started){
+        if(unstartedTaken) return;                  // 시작 안 한 권은 첫 권 하나만
+        unstartedTaken = true;
+      }
+      if(rec.resume && rec.resume.bi === bi && rec.resume.v + 1 < chCount(bi, rec.resume.c)){
+        const { c, v } = rec.resume;
+        add(bi, c, v + 1, `${BOOK_NAMES[bi]} ${c}장 ${v + 2}절부터 이어서 읽을 차례`);
+        return;
+      }
+      const c = chs.find(x => !rec.read[bi + '-' + x]);
+      if(c !== undefined) add(bi, c, 0, `${BOOK_NAMES[bi]} ${c}장을 읽을 차례`);
     });
-    if(recent !== null){
-      const [rb, rc] = BIBLE_CHAPTERS[recent];
-      const nxt = BIBLE_CHAPTERS[Math.min(recent + 1, BIBLE_CHAPTERS.length - 1)];
-      add(nxt[0], nxt[1], 0, `통독표 ${BOOK_NAMES[rb]} ${rc}장 다음`);
-    }
-    // 통독표에서 처음으로 안 읽은 장
-    const firstUnread = BIBLE_CHAPTERS.find(([b, cc]) => !rec.read[b + '-' + cc]);
-    if(firstUnread) add(firstUnread[0], firstUnread[1], 0, '통독표에서 처음 안 읽은 장');
     return out;
   }
   // 후보가 하나면 바로 시작하고, 여러 개면 고르는 버튼을 보여 줍니다
@@ -4399,7 +4402,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!box) return;
     box.hidden = false;
     box.innerHTML = `<div class="bb-resume-txt"><b>${esc(title)}</b></div><div class="bb-resume-btns">` +
-      list.map((x, i) => `<button class="btn" type="button" data-bb-pick="${i}">${esc(BOOK_NAMES[x.bi])} ${x.c}장 · ${esc(x.why)}</button>`).join('') +
+      list.map((x, i) => `<button class="btn" type="button" data-bb-pick="${i}">${esc(x.why)}</button>`).join('') +
       `<button class="mini" type="button" data-bb-pick="-1">취소</button></div>`;
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
