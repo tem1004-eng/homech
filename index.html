@@ -4835,7 +4835,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const rc = e.target.closest('[data-readch]');
       if(rc){
         const [bi, c] = rc.dataset.readch.split('-').map(Number);
-        toggleReadChapter(bi, c);
+        // 아직 안 읽은 장을 누르면 그 장이 성경 본문에 열리고, 이미 읽은 장은 읽음 표시를 바꿉니다
+        if(rc.classList.contains('done')) toggleReadChapter(bi, c);
+        else readChapterFromPlan(bi, c);
         return;
       }
     });
