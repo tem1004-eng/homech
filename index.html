@@ -118,6 +118,9 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 .hero-side .vbox{left:0;right:0}
 .hero-live-center{position:relative;border-radius:18px;overflow:hidden;background:#000;border:4px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(135deg,#9a1f1f,#cc3b3b) border-box;box-shadow:0 18px 40px rgba(0,0,0,.35)}
 .hero-live-center iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.live-wait{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:#000;color:#fff;font-weight:800;font-size:1.1rem;line-height:1.55;word-break:keep-all}
+.live-wait small{font-weight:600;font-size:.92rem;opacity:.85}
+.live-wait[hidden]{display:none}
 /* 휴대폰·태블릿(터치 화면)에서만, 둥근 모서리 안의 영상이 검게 바뀌는 것을 막기 위해 영상을 별도 화면 층에 올립니다 */
 @media (hover:none){
   .hero-live-center{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
@@ -3138,7 +3141,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(heroMode === 'live') return;
     livePlaying = false; liveSeen = false;
     heroShow('live', `
-        <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&mute=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`);
+        <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&mute=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div class="live-wait" id="live-wait">실시간예배를 준비중입니다<small>잠시만 기다리시면 실시간 예배영상이 시작됩니다</small></div>`);
     const f = document.getElementById('live-frame');
     if(f) f.addEventListener('load', () => {
       try{ f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'live-frame' }), '*'); }catch(_){}
@@ -3162,6 +3165,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(typeof st !== 'number') return;
     liveSeen = true;
     livePlaying = (st === 1 || st === 3);
+    // 방송이 재생되면 안내 문구를 가리고, 재생이 멈추면 다시 보여 줍니다
+    const w = document.getElementById('live-wait'); if(w) w.hidden = livePlaying;
   });
 
   // 오늘의 예배 게시판에서 가장 최근에 올라온 영상을 가운데에 보여 줍니다.
