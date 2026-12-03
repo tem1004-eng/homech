@@ -4391,12 +4391,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function startFromCandidates(title){
     const cands = readCandidates();
     if(!cands.length) return;
-    if(cands.length === 1){
-      bbSetPos(cands[0].bi, cands[0].c, false);
-      ttsPlayFrom(cands[0].v);
-      return;
-    }
-    showReadChoice(cands, title);
+    // 고르는 창은 두지 않고, 가장 먼저 읽을 자리(첫 번째 후보)부터 바로 읽습니다
+    bbSetPos(cands[0].bi, cands[0].c, false);
+    ttsPlayFrom(cands[0].v);
   }
   function showReadChoice(list, title){
     bbPickList = list;
@@ -4417,11 +4414,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   // 듣기 버튼: 처음 듣는 상태(멈춤·재생 중 아님)에서 후보가 여러 개면 고르게 합니다
   function ttsPlayOrChoose(){
-    const busy = ttsState.paused || (hasTTS() && speechSynthesis.speaking);
-    if(!busy && BIBLE){
-      const cands = readCandidates();
-      if(cands.length > 1){ showReadChoice(cands, '어디부터 들을까요?'); return; }
-    }
     ttsPlay();
   }
   function bbMove(dir){
