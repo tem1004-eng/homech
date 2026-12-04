@@ -163,6 +163,12 @@ a.nav-btn{position:relative}
 .bible-text .sec{display:block;font-weight:700;color:var(--accent);margin:14px 0 4px}
 .bible-text .vs{display:block;padding:2px 6px;border-radius:6px;cursor:pointer}
 .bible-text.bold,.bible-text.bold .vs{font-weight:700}
+/* 오른쪽 가장자리의 읽은 정도 막대 (성경읽기 화면에서만 보입니다) */
+#bb-progress{position:fixed;right:6px;top:140px;bottom:90px;width:8px;border-radius:6px;background:rgba(90,70,40,.14);z-index:40;pointer-events:none}
+#bb-progress[hidden]{display:none}
+#bb-progress .fill{position:absolute;left:0;top:0;width:100%;height:0;border-radius:6px;background:linear-gradient(#d9a441,#7a5b1f);transition:height .4s ease}
+#bb-progress .mark{position:absolute;left:50%;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#7a5b1f;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:top .4s ease}
+@media (max-width:640px){#bb-progress{right:2px;width:6px;top:120px;bottom:70px}}
 .bible-text .vs:hover{background:#f6f1e6}
 .bible-text .vs b{color:var(--accent);margin-right:8px;font-size:.8em}
 .bible-text .vs.now{background:#fff3c4}
@@ -1037,6 +1043,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="bb-bar-slot" data-bb-bar="top"></div>
       <div class="resume-box" id="bb-resume" hidden></div>
       <div class="bible-text" id="bb-text"><div class="empty">성경 본문을 불러오는 중…</div></div>
+      <div id="bb-progress" hidden title="0% 읽음"><div class="fill"></div><div class="mark"></div></div>
       <div class="bb-bar-slot" data-bb-bar="bottom"></div>
       <div class="bb-under-cont"><button class="btn" type="button" data-cont>⏩ 성경 이어읽기</button></div>
     </div>
@@ -4327,6 +4334,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbAll('book').forEach(s => { s.value = String(bi); });
     fillChapters(bi, c);
     renderChapter();
+    setTimeout(updateBbProgress, 50);
     if(play) ttsPlayFrom(0);
   }
   const FZ_STEPS = [0.9, 1, 1.05, 1.2, 1.35, 1.5, 1.7, 1.9, 2.1, 2.3];   // 성경 본문 글자 크기(rem)
@@ -4385,6 +4393,28 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const h = document.getElementById('bb-login-hint');
     if(h) h.textContent = REC_KEY() ? '로그인 중이라 통독 기록이 저장됩니다.' : '로그인하면 통독 기록이 저장되고, 읽던 곳을 이어서 읽을 수 있습니다.';
   }
+  // 읽은 정도 막대: 본문 상자가 스크롤되면 그 비율을, 아니면 페이지를 내린 비율을 보여 줍니다
+  function updateBbProgress(){
+    const bar = document.getElementById('bb-progress'); if(!bar) return;
+    const pane = document.querySelector('[data-view="bible"].active');
+    bar.hidden = !pane;
+    const t = document.getElementById('bb-text');
+    if(!pane || !t) return;
+    const scrollable = t.scrollHeight - t.clientHeight;
+    let p;
+    if(scrollable > 4){
+      p = t.scrollTop / scrollable;
+    } else {
+      const top = t.getBoundingClientRect().top + window.scrollY;
+      p = (window.scrollY + window.innerHeight - top) / Math.max(1, t.offsetHeight);
+    }
+    p = Math.min(1, Math.max(0, p));
+    bar.querySelector('.fill').style.height = (p * 100).toFixed(1) + '%';
+    bar.querySelector('.mark').style.top = (p * 100).toFixed(1) + '%';
+    bar.title = Math.round(p * 100) + '% 읽음';
+  }
+  document.addEventListener('scroll', updateBbProgress, { capture: true, passive: true });
+  window.addEventListener('resize', updateBbProgress);
   function renderChapter(){
     bbAll('next').forEach(b => b.classList.remove('bb-ready'));
     const box = bbTextEl();
@@ -4457,6 +4487,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     bbSetPos(nb, nc, false);
     ttsPlayFrom(v);
+    setTimeout(updateBbProgress, 50);
   }
   /* 이어 읽기 후보는 권별로 정합니다 (통독표 순서).
      · 읽다 멈춘 권은 멈춘 절 다음 절
@@ -4671,6 +4702,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         list.forEach(x => x.classList.remove('now'));
         el.classList.add('now');
         ttsState.idx = k;
+        updateBbProgress();
         // 화면은 절이 화면 밖으로 나갔을 때만 조용히 옮깁니다 (매 절마다 움직이지 않도록)
         const r = el.getBoundingClientRect();
         if(r.top < 80 || r.bottom > innerHeight - 80) el.scrollIntoView({block: 'center', behavior: 'smooth'});
