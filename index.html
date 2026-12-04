@@ -165,7 +165,7 @@ a.nav-btn{position:relative}
 .bible-text.bold,.bible-text.bold .vs{font-weight:700}
 /* 오른쪽 가장자리의 읽은 정도 막대 (성경읽기 화면에서만 보입니다) */
 .bb-wrap{position:relative}
-#bb-progress{position:absolute;right:6px;top:10px;bottom:10px;width:14px;border-radius:8px;background:rgba(90,70,40,.16);z-index:5;pointer-events:none}
+#bb-progress{position:fixed;right:6px;top:70px;height:300px;width:14px;border-radius:8px;background:rgba(90,70,40,.16);z-index:5;pointer-events:none}
 #bb-progress[hidden]{display:none}
 #bb-progress .fill{position:absolute;left:0;top:0;width:100%;height:0;border-radius:6px;background:linear-gradient(#d9a441,#7a5b1f);transition:height .4s ease}
 #bb-progress .mark{position:absolute;left:50%;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#7a5b1f;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:top .4s ease}
@@ -275,13 +275,15 @@ body.admin-login .vh-toggle{display:inline-flex}
 .bb-fixed select{padding:6px 8px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
 .bb-fixed .bb-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .bb-fold{display:none}
+.bb-fixed .bb-btns .bb-fold{display:none}
 .bible-pane[data-pane="read"]{padding-bottom:110px}
 @media (max-width:640px){
   .bb-fixed{gap:4px;padding:6px 6px}
   .bb-fixed .bb-sel{display:none}
   .bb-fixed.bb-open .bb-sel{display:flex;width:100%;justify-content:center}
-  .bb-fixed .bb-btns .mini,.bb-fixed .bb-btns .btn{padding:8px 9px;font-size:.82rem;min-height:38px}
-  .bb-fold{display:inline-block;padding:8px 10px;font-size:.82rem;min-height:38px}
+  .bb-fixed .bb-btns .mini,.bb-fixed .bb-btns .btn{padding:7px 8px;font-size:.8rem;min-height:36px}
+  .bb-fold{display:inline-block;padding:7px 9px;font-size:.8rem;min-height:36px}
+  .bb-fixed .bb-btns .bb-fold{display:inline-block}
   .bible-pane[data-pane="read"]{padding-bottom:120px}
   .bible-tts{display:none}
 }
@@ -4306,8 +4308,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <button class="btn" type="button" data-bb="stop">⏹</button>
           <button class="mini" type="button" data-bb="done">✔ 다 읽음</button>
           <button class="mini" type="button" data-bb="mic">🎤 말로 다음</button>
+          <button class="mini bb-fold" type="button" data-bb-fold>📖 메뉴 ▴</button>
         </div>
-        <button class="mini bb-fold" type="button" data-bb-fold>📖 메뉴 ▴</button>
       </div>`;
     return `
       <div class="bible-bar">
@@ -4420,6 +4422,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const r = el.getBoundingClientRect();
       if(r.bottom > lo && r.top < hi && i > sn.max) sn.max = i;
     });
+    // 막대는 화면 위쪽 메뉴 아래부터 아래쪽 메뉴바 위까지 항상 다 보이도록 놓습니다
+    const hd = document.querySelector('header.site');
+    const topB = Math.max(8, (hd ? hd.getBoundingClientRect().bottom : 0) + 6);
+    const fx = document.querySelector('.bb-fixed');
+    const fxTop = fx && fx.offsetHeight ? fx.getBoundingClientRect().top : window.innerHeight;
+    const botB = Math.max(topB + 40, Math.min(window.innerHeight, fxTop) - 10);
+    bar.style.top = topB + 'px';
+    bar.style.height = (botB - topB) + 'px';
     const p = verses.length ? Math.min(1, Math.max(0, (sn.max + 1) / verses.length)) : 0;
     bar.querySelector('.fill').style.height = (p * 100).toFixed(1) + '%';
     bar.querySelector('.mark').style.top = (p * 100).toFixed(1) + '%';
