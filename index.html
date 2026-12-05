@@ -592,6 +592,8 @@ body.logged-in .pw-row{display:none}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:999px;background:linear-gradient(135deg,#7a5c2e,#b08a4f);color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer;font-size:.95rem;font-family:inherit;box-shadow:0 6px 18px rgba(122,92,46,.30);transition:transform .15s ease,box-shadow .15s ease}
 .btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(122,92,46,.38);color:#fff}
 .btn.sm{padding:8px 16px;font-size:.88rem;box-shadow:0 4px 12px rgba(122,92,46,.25)}
+.btn.cal-worship{padding:14px 30px;font-size:1.08rem;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#4a3a22,#7a5c2e 55%,#c9a45c);border:2px solid #e7c98a;box-shadow:0 10px 24px rgba(74,58,34,.36),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.cal-worship:hover{color:#fff;transform:translateY(-2px);box-shadow:0 14px 28px rgba(74,58,34,.44)}
 
 .page{padding:60px 0 80px;min-height:70vh}
 .page.alt{background:#f6f2ea}
@@ -871,7 +873,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <span class="mark"><img src="images/hapdong-logo.png" alt="합동교단 로고" onerror="this.parentNode.classList.add('nofile')"><span class="mark-fb">✝</span></span>
         <strong>구미은혜로교회</strong>
       </a>
-      <a class="cal-top" href="#calendar">📅 목회달력</a>
       <a class="yt-top" href="https://www.youtube.com/@%EA%B5%AC%EB%AF%B8%EC%9D%80%ED%98%9C%EB%A1%9C%EA%B5%90%ED%9A%8C" target="_blank" rel="noopener">▶ <span class="yt-lbl"><span class="yt-lbl-a">유투브방송전체</span><span class="yt-lbl-b">실시간 예배</span></span><span class="live-tip">실시간 예배 방송중입니다</span></a>
       <button class="yt-last" id="yt-last" type="button">🎬 최근예배영상보기</button>
     </div>
@@ -1018,7 +1019,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
     <div class="sched-head">
       <h3 class="sub" id="sched-title"></h3>
-      <a class="btn sm" href="#calendar">목회달력</a>
+      <a class="btn cal-worship" href="#calendar"><span aria-hidden="true">📅</span> 목회달력 보기 ›</a>
     </div>
     <div class="grid3" id="schedule"><div class="empty">불러오는 중…</div></div>
   </div>
