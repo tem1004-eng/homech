@@ -388,10 +388,16 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 #guide-box th{background:var(--accent-soft);color:var(--accent);font-weight:700}
 #guide-box td:first-child{white-space:nowrap;font-weight:700}
 #guide-box .guide-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-#celebrate{position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden}
+#celebrate{position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden;animation:celebOut .7s ease 9.3s forwards}
 #celebrate canvas{position:absolute;inset:0;width:100%;height:100%}
-.celeb-msg{position:absolute;left:50%;top:18%;transform:translate(-50%,-50%);background:rgba(255,253,245,.94);border:3px solid #e7c98a;border-radius:18px;padding:16px 26px;font-size:clamp(1.1rem,4.5vw,1.8rem);font-weight:800;color:#7a5c2e;box-shadow:0 14px 34px rgba(0,0,0,.25);white-space:nowrap;animation:celebPop .6s ease-out both}
-@keyframes celebPop{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.celeb-flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,250,220,.85),rgba(255,255,255,0) 70%);opacity:0}
+.celeb-flash.on{animation:celebFlash .45s ease-out}
+@keyframes celebFlash{0%{opacity:.9}100%{opacity:0}}
+.celeb-msg{position:absolute;left:50%;top:18%;transform:translate(-50%,-50%);background:rgba(255,253,245,.95);border:3px solid #e7c98a;border-radius:18px;padding:14px 24px;font-size:clamp(1.05rem,4.4vw,1.8rem);font-weight:800;color:#7a5c2e;box-shadow:0 14px 34px rgba(0,0,0,.28);white-space:nowrap;animation:celebPop .6s cubic-bezier(.2,1.4,.4,1) both}
+.celeb-msg span{display:inline-block;animation:celebBounce 1s ease-in-out infinite}
+@keyframes celebPop{from{transform:translate(-50%,-50%) scale(.3);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes celebBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px);color:#e74c3c}}
+@keyframes celebOut{to{opacity:0}}
 .mic-memo{position:fixed;inset:0;background:rgba(20,16,10,.5);display:none;align-items:center;justify-content:center;z-index:230;padding:16px}
 .mic-memo.show{display:flex}
 .mic-memo-box{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fffdf5;border-radius:16px;border-top:6px solid var(--accent);padding:18px 22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.7}
@@ -4785,70 +4791,146 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     o.connect(g); g.connect(ctx.destination);
     o.start(start); o.stop(start + dur + 0.05);
   }
-  function celebPop(ctx, start){
-    const len = Math.floor(ctx.sampleRate * 0.35);
+  function celebSweep(ctx, start, dur, f0, f1, vol){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, start);
+    o.frequency.exponentialRampToValueAtTime(f1, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function celebNoise(ctx, start, dur, vol, hp, lp){
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + Math.random() * 900;
-    const g = ctx.createGain(); g.gain.value = 0.7;
+    const f = ctx.createBiquadFilter(); f.type = hp ? 'highpass' : 'lowpass'; f.frequency.value = hp || lp || 1000;
+    const g = ctx.createGain(); g.gain.value = vol;
     src.connect(f); f.connect(g); g.connect(ctx.destination);
     src.start(start);
+  }
+  function celebKick(ctx, start, vol){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(160, start);
+    o.frequency.exponentialRampToValueAtTime(40, start + 0.25);
+    g.gain.setValueAtTime(vol, start);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + 0.35);
   }
   function playFanfare(){
     audioUnlock();
     if(!celebAudio || celebAudio.state !== 'running') return;
     const ctx = celebAudio, t0 = ctx.currentTime + 0.05;
-    // 빵빠레 멜로디: [음높이(Hz), 시작(초), 길이(초)]
+    // 1) 드럼 롤 (0 ~ 0.9초)
+    for(let i = 0; i < 18; i++) celebNoise(ctx, t0 + i * 0.05, 0.05, 0.22, 1400, 0);
+    // 2) 빵빠레 멜로디 (0.9초부터)
+    const base = t0 + 0.9;
     const notes = [[392,0,0.22],[392,0.26,0.22],[392,0.52,0.22],[523,0.78,0.5],[494,1.32,0.22],[523,1.58,0.22],[587,1.84,0.7],[587,2.6,0.25],[587,2.9,0.25],[659,3.2,0.9]];
-    notes.forEach(([f, s0, d]) => { celebTone(ctx, f, t0 + s0, d, 'sawtooth', 0.12); celebTone(ctx, f * 2, t0 + s0, d, 'square', 0.04); });
-    [[196,0,0.5],[262,0.78,0.5],[196,1.84,0.5],[262,3.2,1.0]].forEach(([f, s0, d]) => celebTone(ctx, f, t0 + s0, d, 'triangle', 0.18));
-    // 폭죽 펑펑 (10초 동안 여러 번)
-    for(let i = 0; i < 22; i++) celebPop(ctx, t0 + 1 + Math.random() * 8.5);
+    notes.forEach(([f, s0, d]) => { celebTone(ctx, f, base + s0, d, 'sawtooth', 0.12); celebTone(ctx, f * 2, base + s0, d, 'square', 0.04); celebTone(ctx, f * 1.5, base + s0, d, 'triangle', 0.05); });
+    // 3) 화음 받침 (트럼펫 느낌 저음)
+    [[196,0,0.5],[262,0.78,0.5],[196,1.84,0.5],[262,3.2,1.0],[330,3.2,1.0],[392,3.2,1.2]].forEach(([f, s0, d]) => celebTone(ctx, f, base + s0, d, 'triangle', 0.16));
+    // 4) 쿵! 심벌 (멜로디 포인트마다)
+    [0.78, 1.84, 3.2].forEach(x => celebKick(ctx, base + x, 0.7));
+    celebNoise(ctx, base + 3.2, 1.4, 0.28, 6000, 0);
+    // 5) 환호 휘파람 (4.2초 근처)
+    celebSweep(ctx, base + 4.2, 0.9, 900, 2400, 0.09);
+    // 6) 폭죽 펑펑 (약 1.6초 ~ 9.5초, 많이)
+    for(let i = 0; i < 48; i++){
+      const at = t0 + 1.6 + Math.random() * 7.9;
+      celebNoise(ctx, at, 0.35, 0.55, 0, 700 + Math.random() * 1200);
+      if(i % 4 === 0) celebKick(ctx, at, 0.25);
+    }
+    // 7) 마무리 드럼 크레셴도
+    for(let i = 0; i < 10; i++) celebNoise(ctx, t0 + 8.6 + i * 0.06, 0.05, 0.14 + i * 0.02, 1400, 0);
   }
   function celebrate(bi){
     const old = document.getElementById('celebrate'); if(old) old.remove();
     const wrap = document.createElement('div');
     wrap.id = 'celebrate';
-    wrap.innerHTML = `<div class="celeb-msg">🎉 ${esc(BOOK_NAMES[bi])} 완독을 축하합니다! 🎉</div><canvas></canvas>`;
+    const msg = `🎉 ${BOOK_NAMES[bi]} 완독을 축하합니다! 🎉`;
+    const letters = [...msg].map((ch, i) => `<span style="animation-delay:${(i * 0.06).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+    wrap.innerHTML = `<div class="celeb-flash"></div><div class="celeb-msg">${letters}</div><canvas></canvas>`;
     document.body.appendChild(wrap);
     const cv = wrap.querySelector('canvas'), cx = cv.getContext('2d');
+    const flash = wrap.querySelector('.celeb-flash');
     const resize = () => { cv.width = innerWidth; cv.height = innerHeight; };
     resize();
     addEventListener('resize', resize);
-    const colors = ['#e74c3c','#f1c40f','#2ecc71','#3498db','#9b59b6','#e67e22','#ff77a9'];
+    const colors = ['#e74c3c','#f1c40f','#2ecc71','#3498db','#9b59b6','#e67e22','#ff77a9','#ffffff','#7fe3ff'];
     const pick = () => colors[(Math.random() * colors.length) | 0];
     const parts = [];
-    const burst = (x, y, n, spd) => {
-      for(let i = 0; i < n; i++){
-        const a = Math.random() * Math.PI * 2, v = spd * (0.4 + Math.random() * 0.8);
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: pick(), r: 2 + Math.random() * 3, conf: false });
-      }
+    let flashes = 0;
+    const doFlash = () => {
+      if(flashes >= 8) return;
+      flashes++;
+      flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on');
     };
-    const confetti = () => parts.push({ x: Math.random() * cv.width, y: -10, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, life: 1.4, c: pick(), r: 3 + Math.random() * 3, conf: true });
+    // 로켓: 아래에서 올라가 높은 곳에서 터짐
+    const rocket = () => parts.push({ rocket: true, x: cv.width * (0.1 + Math.random() * 0.8), y: cv.height, vx: (Math.random() - 0.5) * 1.2, vy: -(11 + Math.random() * 5), life: 1, c: pick(), r: 2 });
+    // 터짐: 큰 원형 + 안쪽 작은 원 + 반짝이 (두 겹)
+    const explode = (x, y) => {
+      const c1 = pick(), c2 = pick();
+      for(let i = 0; i < 70; i++){
+        const a = (i / 70) * Math.PI * 2 + Math.random() * 0.1, v = 6 + Math.random() * 3;
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: c1, r: 2.5 + Math.random() * 2.5, kind: 'dot', drag: 0.975, grav: 0.07, fade: 0.016 });
+      }
+      for(let i = 0; i < 36; i++){
+        const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 2.5;
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: c2, r: 1.5 + Math.random(), kind: 'dot', drag: 0.96, grav: 0.05, fade: 0.02 });
+      }
+      for(let i = 0; i < 14; i++){
+        const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: '#ffffff', r: 1, kind: 'dot', drag: 0.94, grav: 0.02, fade: 0.03 });
+      }
+      doFlash();
+    };
+    const confetti = () => parts.push({ x: Math.random() * cv.width, y: -12, vx: (Math.random() - 0.5) * 2.4, vy: 2 + Math.random() * 3, life: 1.5, c: pick(), w: 5 + Math.random() * 5, h: 8 + Math.random() * 6, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.3, kind: 'conf', drag: 0.995, grav: 0.02, fade: 0.0045 });
     const t0 = performance.now();
-    let lastBurst = 0, lastConf = 0, raf = 0;
+    let lastRocket = 0, lastConf = 0, lastExplode = 0, raf = 0;
     const step = now => {
       const t = now - t0;
       if(t > 10000){
         cancelAnimationFrame(raf); wrap.remove(); removeEventListener('resize', resize);
         return;
       }
-      if(t < 9000 && t - lastBurst > 550 + Math.random() * 350){ lastBurst = t; burst(Math.random() * cv.width, cv.height * (0.15 + Math.random() * 0.4), 40, 5 + Math.random() * 4); }
-      if(t < 8000 && t - lastConf > 60){ lastConf = t; confetti(); }
+      if(t < 8800 && t - lastRocket > 380 + Math.random() * 260){ lastRocket = t; rocket(); }
+      if(t < 8000 && t - lastConf > 45){ lastConf = t; confetti(); confetti(); }
+      if(t < 9000 && t - lastExplode > 2600 + Math.random() * 400){ lastExplode = t; explode(cv.width * (0.2 + Math.random() * 0.6), cv.height * (0.15 + Math.random() * 0.35)); }
       cx.clearRect(0, 0, cv.width, cv.height);
+      cx.globalCompositeOperation = 'lighter';
       for(let i = parts.length - 1; i >= 0; i--){
         const p = parts[i];
+        if(p.rocket){
+          p.x += p.vx; p.y += p.vy; p.vy += 0.18;
+          // 로켓 꼬리 불꽃
+          parts.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 0.6, vy: Math.random() * 1.2, life: 0.8, c: p.c, r: 1.6, kind: 'dot', drag: 0.95, grav: 0.03, fade: 0.04 });
+          cx.globalAlpha = 1; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.r + 1, 0, Math.PI * 2); cx.fill();
+          if(p.vy >= -0.6 || p.y < cv.height * 0.12){ explode(p.x, p.y); parts.splice(i, 1); }
+          continue;
+        }
         p.x += p.vx; p.y += p.vy;
-        p.vy += p.conf ? 0.02 : 0.12; p.vx *= 0.99;
-        p.life -= p.conf ? 0.004 : 0.018;
-        if(p.life <= 0 || p.y > cv.height + 20){ parts.splice(i, 1); continue; }
+        p.vx *= p.drag; p.vy = p.vy * p.drag + p.grav;
+        if(p.spin) p.rot += p.spin;
+        p.life -= p.fade;
+        if(p.life <= 0 || p.y > cv.height + 30){ parts.splice(i, 1); continue; }
         cx.globalAlpha = Math.max(0, Math.min(1, p.life));
         cx.fillStyle = p.c;
-        cx.fillRect(p.x, p.y, p.r * 2, p.r);
+        if(p.kind === 'conf'){
+          cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+          cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cx.restore();
+        } else {
+          cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, Math.PI * 2); cx.fill();
+        }
       }
       cx.globalAlpha = 1;
+      cx.globalCompositeOperation = 'source-over';
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
