@@ -1085,7 +1085,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <section class="view page" data-view="bible">
   <div class="wrap">
     <div class="page-head">
-      <h2>성경읽기 <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button></h2>
+      <h2>성경읽기 <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
       <p class="lead">성경을 읽고 소리 듣기 버튼으로 들을 수 있습니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p>
     </div>
     <div class="bible-tabs">
@@ -4689,12 +4689,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function markChapterRead(bi, c){
     const rec = recGet(); if(!rec) return false;
     const wasDone = bookAllRead(rec, bi);
+    const wasOT = testamentAllRead(rec, 0, 38), wasNT = testamentAllRead(rec, 39, 65);
     if(!rec.read[bi + '-' + c]) rec.read[bi + '-' + c] = Date.now();
     if(rec.off) delete rec.off[bi + '-' + c];
     if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
     if(rec.pos && rec.pos[bi] && rec.pos[bi].c === c) delete rec.pos[bi];
     recSet(rec);
-    if(!wasDone && bookAllRead(rec, bi)) celebrate(bi);
+    if(!wasOT && testamentAllRead(rec, 0, 38)) celebrate('구약성경', true);
+    else if(!wasNT && testamentAllRead(rec, 39, 65)) celebrate('신약성경', true);
+    else if(!wasDone && bookAllRead(rec, bi)) celebrate(BOOK_NAMES[bi], false);
     bbRefresh();
     return true;
   }
@@ -4823,6 +4826,35 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     o.connect(g); g.connect(ctx.destination);
     o.start(start); o.stop(start + 0.35);
   }
+  /* 구약·신약 완독 노래: 직접 만든 짧은 팡파레 곡 (빰빠빠 바밤 리듬) */
+  function playSong(){
+    audioUnlock();
+    if(!celebAudio || celebAudio.state !== 'running') return;
+    const ctx = celebAudio, t0 = ctx.currentTime + 0.1, B = 0.2;   // B: 한 박 길이
+    // 멜로디 [음높이(Hz), 박 위치, 길이(박)]  ─ 빰빠빠 바밤 / 빰빠바 바밤 / 길게 마무리
+    const lead = [
+      [392,0,0.8],[392,0.8,0.8],[392,1.6,0.8],[523,2.4,2.0],
+      [659,4.6,0.8],[587,5.4,0.8],[523,6.2,0.8],[587,7.0,2.0],
+      [784,9.2,0.8],[784,10.0,0.8],[784,10.8,0.8],[1047,11.6,3.4]
+    ];
+    lead.forEach(([f, at, len]) => {
+      const st = t0 + at * B, d = len * B;
+      celebTone(ctx, f, st, d, 'sawtooth', 0.11);
+      celebTone(ctx, f * 2, st, d, 'square', 0.035);
+    });
+    // 화음 받침 (저음)
+    const bass = [[196,0,2.4],[262,2.4,2.2],[220,4.6,2.4],[262,7.0,2.2],[196,9.2,2.4],[262,11.6,3.4]];
+    bass.forEach(([f, at, len]) => celebTone(ctx, f, t0 + at * B, len * B, 'triangle', 0.16));
+    // 드럼: 쿵 쿵, 차 차 (박자 맞춤)
+    [0,2.4,4.6,7.0,9.2,11.6].forEach(at => celebKick(ctx, t0 + at * B, 0.6));
+    [0.8,1.6,3.0,5.4,6.2,8.0,10.0,10.8].forEach(at => celebNoise(ctx, t0 + at * B, 0.07, 0.16, 2000, 0));
+    celebNoise(ctx, t0 + 11.6 * B, 1.6, 0.2, 5000, 0);   // 마지막 심벌
+    // 뒤따르는 폭죽 펑펑
+    for(let i = 0; i < 36; i++){
+      const at = t0 + 2.5 + Math.random() * 7.2;
+      celebNoise(ctx, at, 0.3, 0.45, 0, 700 + Math.random() * 1200);
+    }
+  }
   function playFanfare(){
     audioUnlock();
     if(!celebAudio || celebAudio.state !== 'running') return;
@@ -4849,11 +4881,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     // 7) 마무리 드럼 크레셴도
     for(let i = 0; i < 10; i++) celebNoise(ctx, t0 + 8.6 + i * 0.06, 0.05, 0.14 + i * 0.02, 1400, 0);
   }
-  function celebrate(bi){
+  function celebrate(title, withSong){
     const old = document.getElementById('celebrate'); if(old) old.remove();
     const wrap = document.createElement('div');
     wrap.id = 'celebrate';
-    const msg = `🎉 ${BOOK_NAMES[bi]} 완독을 축하합니다! 🎉`;
+    const msg = `🎉 ${title} 완독을 축하합니다! 🎉`;
     const letters = [...msg].map((ch, i) => `<span style="animation-delay:${(i * 0.06).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
     wrap.innerHTML = `<div class="celeb-flash"></div><div class="celeb-msg">${letters}</div><canvas></canvas>`;
     document.body.appendChild(wrap);
@@ -4934,7 +4966,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    playFanfare();
+    if(withSong) playSong(); else playFanfare();
+  }
+  function testamentAllRead(rec, from, to){
+    for(let b = from; b <= to; b++){ if(!bookAllRead(rec, b)) return false; }
+    return true;
   }
   function bookAllRead(rec, bi){
     const n = BOOK_CH[bi] || 0;
@@ -5435,7 +5471,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   micMemo.addEventListener('keydown', e => { if(e.key === 'Escape') micMemoClose(); });
 
   /* 관리자 전용: 완독 축하 효과 테스트 */
-  document.getElementById('celeb-test').addEventListener('click', () => { audioUnlock(); celebrate(0); });
+  document.getElementById('celeb-test').addEventListener('click', () => { audioUnlock(); celebrate(BOOK_NAMES[0], false); });
+  document.getElementById('song-test').addEventListener('click', () => { audioUnlock(); celebrate('구약성경', true); });
 
   heroSyncActions();
   wireLogin();
