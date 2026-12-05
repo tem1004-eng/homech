@@ -107,7 +107,7 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 .view.active{display:block}
 
 /* 첫 화면: 제목을 메뉴와 뷰어 사이의 가운데에 두고, 아래에 뷰어 한 줄 (4.5초마다 한 칸씩 왼쪽으로 넘어갑니다) */
-.hero{position:relative;min-height:min(78vh,660px);display:flex;flex-direction:column;justify-content:center;padding:70px 0 60px;color:#fff;background:linear-gradient(180deg,rgba(18,28,44,.40),rgba(18,28,44,.78)),url(images/church.png) center 40%/cover no-repeat;overflow:hidden}
+.hero{position:relative;min-height:min(78vh,660px);display:flex;flex-direction:column;justify-content:flex-start;padding:28px 0 60px;color:#fff;background:linear-gradient(180deg,rgba(18,28,44,.40),rgba(18,28,44,.78)),url(images/church.png) center 40%/cover no-repeat;overflow:hidden}
 /* 가장자리를 살짝 어둡게 해서 가운데 글씨가 또렷하게 보이도록 합니다 */
 .hero::after{content:'';position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at center,rgba(8,12,22,0) 35%,rgba(8,12,22,.45) 100%);pointer-events:none}
 .hero .wrap{position:relative;z-index:1;text-align:center}
@@ -3552,6 +3552,26 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function heroStop(){ if(heroTimer){ clearInterval(heroTimer); heroTimer = null; } }
 
+  /* 가운데 뷰어는 크게, 좌우는 작게: 줄이 움직이는 동안에도 각 뷰어가 가운데에서 얼마나 떨어졌는지 보고 크기를 매 순간 맞춥니다.
+     오른쪽 뷰어가 가운데로 오면 점점 커지고, 가운데 뷰어가 왼쪽으로 가면 점점 작아집니다. */
+  const HERO_SIDE_SCALE = 0.78;
+  function heroFocusLoop(){
+    const win = document.getElementById('hero-window');
+    const track = heroTrackEl();
+    if(win && track && !win.classList.contains('live-mode') && !win.classList.contains('menu-mode')){
+      const wr = win.getBoundingClientRect();
+      const mid = wr.left + wr.width / 2;
+      const per = heroPer();
+      const slot = wr.width / per;
+      track.querySelectorAll('.vcard').forEach(el => {
+        const r = el.getBoundingClientRect();
+        const dist = per === 3 ? Math.min(1, Math.abs((r.left + r.width / 2) - mid) / slot) : 0;
+        el.style.transform = `scale(${(1 - (1 - HERO_SIDE_SCALE) * dist).toFixed(3)})`;
+      });
+    }
+    requestAnimationFrame(heroFocusLoop);
+  }
+
   function wireHero(){
     const track = heroTrackEl(), win = document.getElementById('hero-window');
     if(!track || !win) return;
@@ -3614,6 +3634,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     win.addEventListener('mouseenter', heroStop);
     win.addEventListener('mouseleave', heroStart);
     window.addEventListener('resize', () => heroSetTrack(false));
+    heroFocusLoop();
   }
 
   /* ---------- 좋아요: 한 기기에서는 글마다 한 번만 누를 수 있고, 다시 누르면 취소됩니다 ---------- */
