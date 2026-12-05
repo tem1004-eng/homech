@@ -331,6 +331,15 @@ nav a.nav-btn.nav-big{font-size:clamp(.8rem,.55vw + .4rem,1.02rem);font-weight:8
 nav a.nav-btn.nav-big{box-shadow:0 0 0 3px #fff,0 0 0 5px color-mix(in srgb,var(--c2) 45%,transparent),0 5px 12px rgba(40,30,10,.16)}
 nav a.nav-btn.nav-big:hover{box-shadow:0 0 0 3px #fff,0 0 0 5px color-mix(in srgb,var(--c2) 70%,transparent),0 8px 16px rgba(40,30,10,.2)}
 nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
+/* 윗메뉴 버튼 높이 통일: 유투브방송전체 ~ 맨 오른쪽 메뉴까지 같은 두께 (글자 길이에 따라 가로만 달라집니다) */
+:root{--pill-h:clamp(32px,2.7vw,40px)}
+.brand .yt-top,.brand .yt-last,nav a.nav-btn{height:var(--pill-h);box-sizing:border-box;line-height:1}
+/* 찬양·성경읽기: 반짝이는 메뉴 (색 띠가 지나가고 빛이 깜박입니다) */
+nav a.nav-btn.nav-big{animation:navGlow 2.4s ease-in-out infinite}
+nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%) -150% 0/250% 100% no-repeat;animation:navSheen 2.8s ease-in-out infinite}
+@keyframes navSheen{0%{background-position:150% 0}55%,100%{background-position:-150% 0}}
+@keyframes navGlow{0%,100%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,215,120,.45),0 0 10px rgba(255,215,120,.35)}50%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,215,120,1),0 0 22px rgba(255,230,150,.95)}}
+@media (prefers-reduced-motion:reduce){nav a.nav-btn.nav-big,nav a.nav-btn.nav-big::after{animation:none}}
 .login-box{display:inline-flex;align-items:center;gap:6px;margin-left:14px;padding:5px 8px 5px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(40,30,10,.10);font-size:.8rem;flex:0 0 auto;white-space:nowrap}
 .login-box select,.login-box input{font:inherit;font-size:.8rem;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:#fff;min-width:0}
 .login-box input{width:96px}
