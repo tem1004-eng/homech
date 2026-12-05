@@ -4749,13 +4749,31 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     micOn = true;
     try{ rec.start(); }catch(err){ micOn = false; rec = null; bbNote('마이크를 켜지 못했습니다: ' + (err && err.message || err)); }
     micLabel();
+    awakeSync();
     if(micOn) bbNote('한 장을 다 읽었습니다. "다음"이라고 말하면 다음 장을 읽습니다.');
   }
   function micStop(){
     micOn = false;
     if(rec){ const r = rec; rec = null; try{ r.onend = null; r.stop(); }catch(_){} }
     micLabel();
+    awakeSync();
   }
+
+  /* 화면 꺼짐 막기: 성경을 듣거나 음성 인식을 하는 동안에만 화면이 꺼지지 않게 합니다 */
+  let wantAwake = false, wakeLock = null;
+  async function keepAwake(on){
+    try{
+      if(on){
+        if(!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if(wakeLock){
+        const w = wakeLock; wakeLock = null; await w.release();
+      }
+    }catch(_){ wakeLock = null; }
+  }
+  function awakeSync(){ keepAwake(wantAwake || micOn); }
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') awakeSync(); });
 
   /* 소리 듣기 */
   const ttsState = { run: 0, paused: false, idx: 0 };
@@ -4777,6 +4795,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function chapterFinished(bi, c){
     ttsState.run++; ttsState.paused = false;
+    wantAwake = false;
     if(hasTTS()) speechSynthesis.cancel();
     clearNow();
     markChapterRead(bi, c);
@@ -4831,6 +4850,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     speechSynthesis.cancel();
     if(speechSynthesis.paused) speechSynthesis.resume();
     ttsState.run++; ttsState.paused = false;
+    wantAwake = true; awakeSync();
     const run = ttsState.run;
     setTimeout(() => ttsSpeakAt(run, i), 60);
   }
@@ -4843,6 +4863,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     speechSynthesis.pause(); ttsState.paused = true; bbNote('일시정지');
   }
   function ttsStop(){
+    wantAwake = false;
     micStop();
     if(!hasTTS()) return;
     ttsState.run++; ttsState.paused = false;
