@@ -840,6 +840,11 @@ nav a.nav-btn{position:relative}
 nav a.nav-btn:hover .nav-tip,nav a.nav-btn:focus-visible .nav-tip{opacity:1;transform:translate(-50%,0) scale(1)}
 nav li:last-child .nav-tip{left:auto;right:0;transform:translate(0,10px) scale(.96);transform-origin:top right}
 nav li:last-child a.nav-btn:hover .nav-tip,nav li:last-child a.nav-btn:focus-visible .nav-tip{transform:translate(0,0) scale(1)}
+/* 설명글 박스 조절: 너비를 화면에 맞추고, 오른쪽 끝 메뉴들은 버튼 오른쪽에 맞춰 화면 밖으로 나가지 않게 합니다 */
+nav .nav-tip{width:min(260px,calc(100vw - 24px));z-index:60}
+nav li:nth-last-child(-n+3) .nav-tip{left:auto;right:-8px;transform:translate(0,10px) scale(.96);transform-origin:top right}
+nav li:nth-last-child(-n+3) a.nav-btn:hover .nav-tip,nav li:nth-last-child(-n+3) a.nav-btn:focus-visible .nav-tip{transform:translate(0,0) scale(1)}
+nav li:nth-last-child(-n+3) .nav-tip::after{left:auto;right:26px;margin-left:0}
 
 footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);text-align:center}
 
@@ -907,12 +912,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     </div>
     <nav>
       <ul>
-        <li><a class="nav-btn" href="#about" style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span>교회소개<span class="nav-tip"><b>교회소개</b>구미은혜로교회의 비전, 섬기는 분들, 섬기는 사역을 소개합니다.</span></a></li>
-        <li><a class="nav-btn nav-big" id="praise-nav" href="#music" style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span>찬양<span class="nav-tip"><b>찬양</b>찬양 버튼을 누르면 찬양 게시판의 곡들이 가운데 창에서 차례대로 이어서 들립니다.</span></a></li>
-        <li><a class="nav-btn nav-big" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 각장 통독표로 읽은 장을 확인합니다.</span></a></li>
-        <li><a class="nav-btn" href="#photo" style="--c1:#6a4f8c;--c2:#9177b8"><span class="ic">📷</span>사진<span class="nav-tip"><b>사진</b>교회 행사 사진과 말씀 이미지를 모아 봅니다.</span></a></li>
-        <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글들을 모았습니다.</span></a></li>
-        <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식과 사진, 자료, 위치를 함께 나눕니다.</span></a></li>
+        <li><a class="nav-btn" href="#about" style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span>교회소개<span class="nav-tip"><b>교회소개</b>교회 비전과 섬기는 분들을 소개하고, 예배안내 · 주보 · 말씀카드를 한곳에서 볼 수 있습니다.</span></a></li>
+        <li><a class="nav-btn nav-big" id="praise-nav" href="#music" style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span>찬양<span class="nav-tip"><b>찬양</b>찬양 게시판의 곡들을 가운데 창에서 차례대로 이어서 들을 수 있습니다.</span></a></li>
+        <li><a class="nav-btn nav-big" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 통독표로 읽은 장을 확인하고 이어읽기를 할 수 있습니다. 구약·신약을 다 읽으면 축하 노래가 나옵니다.</span></a></li>
+        <li><a class="nav-btn" href="#photo" style="--c1:#6a4f8c;--c2:#9177b8"><span class="ic">📷</span>사진<span class="nav-tip"><b>사진</b>교회 행사 사진과 말씀 이미지를 모아 볼 수 있습니다.</span></a></li>
+        <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글을 모아 읽을 수 있습니다.</span></a></li>
+        <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식을 사진, 자료, 위치와 함께 볼 수 있습니다.</span></a></li>
       </ul>
       <span class="visit-today" id="visit-today" hidden></span>
       <div class="login-box" id="login-box"></div>
