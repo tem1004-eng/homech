@@ -356,6 +356,16 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 #guide-box th{background:var(--accent-soft);color:var(--accent);font-weight:700}
 #guide-box td:first-child{white-space:nowrap;font-weight:700}
 #guide-box .guide-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.mic-memo{position:fixed;inset:0;background:rgba(20,16,10,.5);display:none;align-items:center;justify-content:center;z-index:230;padding:16px}
+.mic-memo.show{display:flex}
+.mic-memo-box{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fffdf5;border-radius:16px;border-top:6px solid var(--accent);padding:18px 22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.7}
+.mic-memo-box h3{margin:0;font-size:1.15rem;color:var(--accent)}
+.mic-memo-box .guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mic-memo-box .guide-x{font:inherit;width:34px;height:34px;border:0;border-radius:50%;background:var(--accent-soft);color:var(--accent);cursor:pointer;flex:0 0 auto}
+.mic-memo-box .guide-sec{margin-top:12px}
+.mic-memo-box .guide-sec h4{margin:0 0 4px;padding-bottom:3px;border-bottom:1px dashed var(--line);color:var(--accent);font-size:.98rem}
+.mic-memo-box ol,.mic-memo-box ul{margin:0;padding-left:1.2em}
+.mic-memo-box li{margin:3px 0}
 #guide-box .guide-big{font:inherit;font-size:.95rem;font-weight:800;padding:9px 16px;border:0;border-radius:999px;background:var(--accent);color:#fff;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(40,30,10,.2)}
 #guide-box.big{width:min(860px,calc(100vw - 24px));max-width:none;font-size:1.5rem;line-height:1.9;padding:24px 26px 28px}
 #guide-box.big h3{font-size:2.1rem}
@@ -1161,16 +1171,67 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   <div class="guide-head"><h3 id="guide-title">📘 홈페이지 사용안내</h3><div class="guide-tools"><button type="button" class="guide-big" id="guide-big" aria-pressed="false">🔍 큰글자로 보기</button><button type="button" class="guide-big" id="guide-install" hidden>📲 바탕화면에 바로가기</button><button type="button" class="guide-x" id="guide-close" data-guide="close" aria-label="닫기">✕</button></div></div>
   <p class="guide-lead">처음 오신 분도 쉽게 쓰실 수 있도록 한눈에 정리했습니다.</p>
 
-  <div class="guide-sec"><h4>1. 로그인 방법과 이유</h4>
+  <div class="guide-sec"><h4>1. 로그인 방법</h4>
     <ol>
-      <li>상단 오른쪽 <b>로그인</b> 칸에서 <b>일반</b>(성도) 또는 <b>관리자</b>를 고르세요.</li>
-      <li>비밀번호를 넣고 <b>로그인</b>을 누르세요. 처음 쓰는 비밀번호라면 <b>이름</b>을 한 번 넣으면 됩니다.</li>
-      <li>자주 쓰는 기기라면 <b>이 기기에서 자동 로그인</b>에 체크하세요.</li>
+      <li>메뉴 라인 맨 오른쪽의 <b>로그인</b>을 누르세요.</li>
+      <li>휴대폰 뒷번호 등으로 <b>네 자리 비밀번호</b>를 정해서 넣으세요.</li>
+      <li><b>로그인</b>을 누른 뒤 <b>이름</b>을 넣으세요. 이 과정은 처음 한 번만 하면 그 뒤로는 자동 로그인됩니다.</li>
     </ol>
-    <p><b>이유</b> : 글 쓰기와 수정, 선교소식 올리기, 성경 읽기 기록 저장에 필요합니다.</p>
+    <p>로그인하면 게시판에 글을 쓸 수 있고, <b>성경통독</b> 기능을 쓸 수 있습니다.</p>
   </div>
 
-  <div class="guide-sec"><h4>2. 게시판 사용법</h4>
+  <div class="guide-sec"><h4>2. 성경통독 하기</h4>
+    <ol>
+      <li><b>성경통독</b>을 누르고, 읽고 싶은 성경 위치를 누르세요.</li>
+      <li><b>듣기</b>를 누르세요. 처음 한 장은 꼭 끝까지 읽으세요.</li>
+      <li>한 장을 읽고 나면 그 뒤로는 <b>성경이어읽기</b>만 누르시면 됩니다.</li>
+    </ol>
+    <p><b>다음 장으로 넘어가는 법</b></p>
+    <ul>
+      <li>반짝이는 <b>"다음장"</b> 버튼을 누르세요.</li>
+      <li>화면 하단의 <b>"말로 다음"</b>을 누른 뒤 "다음"이라고 말하세요. (스마트폰의 마이크 기능이 허용되어 있어야 합니다.)</li>
+    </ul>
+    <p><button type="button" class="guide-big" id="mic-open" aria-haspopup="dialog">🎤 스마트폰 마이크 기능 사용하려면</button></p>
+  </div>
+
+  <div id="mic-memo" class="mic-memo" aria-hidden="true"><div class="mic-memo-box" role="dialog" aria-modal="true" aria-labelledby="mic-memo-title">
+    <div class="guide-head"><h3 id="mic-memo-title">🎤 스마트폰 마이크 사용 방법</h3><button type="button" class="guide-x" data-mic="close" aria-label="닫기">✕</button></div>
+    <div class="guide-sec"><h4>먼저 확인하세요</h4>
+      <ul>
+        <li>브라우저는 <b>크롬(Chrome)</b> 앱으로 여세요. 삼성 인터넷은 음성 인식이 안 될 수 있습니다.</li>
+        <li>화면을 켠 채로 사용하세요. 다른 앱으로 나가거나 화면이 꺼지면 음성 인식이 멈춥니다.</li>
+      </ul>
+    </div>
+    <div class="guide-sec"><h4>방법 1 : 이 홈페이지에서 허용하기</h4>
+      <ol>
+        <li>주소창 왼쪽의 <b>슬라이더 모양 아이콘</b>을 누르세요.</li>
+        <li><b>권한</b>(사이트 설정)을 누르고 <b>마이크</b>를 <b>허용</b>으로 바꾸세요.</li>
+        <li>아이콘이 없으면 오른쪽 <b>⋮</b> 메뉴 → <b>설정</b> → <b>사이트 설정</b> → <b>마이크</b>에서 이 홈페이지를 허용하세요.</li>
+      </ol>
+    </div>
+    <div class="guide-sec"><h4>방법 2 : 휴대폰 설정에서 허용하기</h4>
+      <ol>
+        <li>휴대폰의 <b>설정</b> → <b>앱</b> → <b>Chrome</b> → <b>권한</b> → <b>마이크</b>를 누르세요.</li>
+        <li><b>허용</b>을 선택하세요.</li>
+      </ol>
+    </div>
+    <div class="guide-sec"><h4>잘 되었는지 확인하기</h4>
+      <ol>
+        <li>Chrome을 완전히 닫았다가 다시 여세요.</li>
+        <li>성경읽기에서 <b>🎤 말로 다음</b>을 누르세요.</li>
+        <li>버튼이 <b>🎤 듣는 중</b>으로 바뀌면 성공입니다. 이때 "다음"이라고 또렷하게 말하세요.</li>
+      </ol>
+    </div>
+    <div class="guide-sec"><h4>그래도 안 될 때</h4>
+      <ul>
+        <li>주변 소음을 줄이고 "다음"을 한 번 또렷하게 말해 보세요.</li>
+        <li>그래도 안 되면 <b>다음장 ›</b> 버튼을 누르세요. 버튼은 언제나 동작합니다.</li>
+      </ul>
+    </div>
+    <p><button type="button" class="guide-big" data-mic="close">닫기</button></p>
+  </div></div>
+
+  <div class="guide-sec"><h4>3. 게시판 사용법</h4>
     <table>
       <tr><th>메뉴</th><th>이렇게 쓰세요</th></tr>
       <tr><td>🕊 예배안내</td><td>예배 시간과 분기별 교회 일정을 봅니다.</td></tr>
@@ -1186,7 +1247,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     </table>
   </div>
 
-  <div class="guide-sec"><h4>3. 이 홈페이지의 특징과 장점</h4>
+  <div class="guide-sec"><h4>4. 이 홈페이지의 특징과 장점</h4>
     <ul>
       <li><b>휴대폰에서도 편하게</b> : 작은 화면에서는 한 줄로 보여서 손가락으로 넘겨 읽기 쉽습니다.</li>
       <li><b>실시간 예배 연결</b> : 상단 유튜브 링크로 실시간 예배와 지난 영상을 바로 볼 수 있습니다.</li>
@@ -4486,15 +4547,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     contStart();
   }
   /* 이어 읽기 시작 자리:
-     · 통독표에서 가장 나중에 체크한 장의 다음 장을 찾습니다. 체크가 하나도 없으면 창세기 1장부터입니다.
+     · 통독표 순서로 가장 뒤에 체크한 장의 다음 장을 찾습니다. 체크가 하나도 없으면 창세기 1장부터입니다.
      · 하루 중 처음 누르면 그 장의 1절부터 읽습니다.
      · 같은 날 다시 누르면, 그 장에서 읽다가 멈춘 절 다음 절부터 읽습니다. */
   function contStart(){
     const rec = recGet() || { read: {}, resume: null, pos: {} };
-    let last = -1, at = -1;
+    let last = -1;
     BIBLE_CHAPTERS.forEach(([b, c], idx) => {
-      const t = Number(rec.read[b + '-' + c]) || 0;
-      if(t && t > at){ at = t; last = idx; }
+      if(rec.read[b + '-' + c]) last = idx;   // 통독표 순서로 가장 뒤에 체크된 장
     });
     const [nb, nc] = BIBLE_CHAPTERS[last < 0 ? 0 : Math.min(last + 1, BIBLE_CHAPTERS.length - 1)];
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
@@ -5131,6 +5191,22 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(e.target === guideOverlay || e.target.closest('[data-guide="close"]')) guideClose();
   });
   guideOverlay.addEventListener('keydown', e => { if(e.key === 'Escape') guideClose(); });
+  /* 스마트폰 마이크 사용 방법 메모창 */
+  const micMemo = document.getElementById('mic-memo');
+  document.getElementById('mic-open').addEventListener('click', () => {
+    micMemo.classList.add('show');
+    micMemo.setAttribute('aria-hidden', 'false');
+    micMemo.querySelector('[data-mic="close"]').focus();
+  });
+  function micMemoClose(){
+    micMemo.classList.remove('show');
+    micMemo.setAttribute('aria-hidden', 'true');
+    document.getElementById('mic-open').focus();
+  }
+  micMemo.addEventListener('click', e => {
+    if(e.target === micMemo || e.target.closest('[data-mic="close"]')) micMemoClose();
+  });
+  micMemo.addEventListener('keydown', e => { if(e.key === 'Escape') micMemoClose(); });
 
   heroSyncActions();
   wireLogin();
