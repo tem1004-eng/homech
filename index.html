@@ -340,6 +340,8 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 @keyframes navSheen{0%{background-position:150% 0}55%,100%{background-position:-150% 0}}
 @keyframes navGlow{0%,100%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,215,120,.45),0 0 10px rgba(255,215,120,.35)}50%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,215,120,1),0 0 22px rgba(255,230,150,.95)}}
 @media (prefers-reduced-motion:reduce){nav a.nav-btn.nav-big,nav a.nav-btn.nav-big::after{animation:none}}
+/* 넓은 화면: 왼쪽은 교회 이름·유투브·최근예배, 오른쪽은 메뉴와 로그인이 나뉘어 떨어져 보입니다 */
+@media (min-width:901px){.brand .brand-left{flex:0 0 auto}.brand nav{margin-left:auto;flex:0 1 auto}}
 .login-box{display:inline-flex;align-items:center;gap:6px;margin-left:14px;padding:5px 8px 5px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(40,30,10,.10);font-size:.8rem;flex:0 0 auto;white-space:nowrap}
 .login-box select,.login-box input{font:inherit;font-size:.8rem;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:#fff;min-width:0}
 .login-box input{width:96px}
