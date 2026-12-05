@@ -4458,7 +4458,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <div class="bb-btns">
           <button class="mini" type="button" data-bb="prev">‹ 이전</button>
           <button class="mini bb-next" type="button" data-bb="next">다음 ›</button>
-          <button class="btn" type="button" data-bb="play">🔊 듣기</button>
+          <button class="btn" type="button" data-bb="play">🔊 읽기 시작</button>
           <button class="btn" type="button" data-bb="pause">⏸ 일시정지</button>
           <button class="btn" type="button" data-bb="stop">⏹ 정지</button>
           <button class="mini" type="button" data-bb="done">✔ 다 읽음</button>
@@ -4476,7 +4476,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <button class="mini" type="button" data-bb="copybook">📋 본문 복사</button>
       </div>
       <div class="bible-tts">
-        <button class="btn" type="button" data-bb="play">🔊 듣기</button>
+        <button class="btn" type="button" data-bb="play">🔊 읽기 시작</button>
         <button class="btn" type="button" data-bb="pause">⏸ 일시정지</button>
         <button class="btn" type="button" data-bb="stop">⏹ 정지</button>
         <button class="mini" type="button" data-bb="done">✔ 이 장 다 읽었어요</button>
@@ -4761,6 +4761,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbRefresh();
     return true;
   }
+  // 이어 읽을 자리를 본문에 미리 띄운 마지막 기록 (같은 자리는 한 번만 펼칩니다)
+  let resumeShownKey = '';
   function bbRefresh(){
     renderLoginHint();
     const pane = document.querySelector('[data-pane="plan"]');
@@ -4773,7 +4775,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
     if(v + 1 >= verses.length){ box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<div class="bb-resume-txt">지난번에 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>까지 읽으셨습니다. <b>${v + 2}절</b>부터 이어서 읽을까요?</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button><button class="mini" type="button" data-bb-resume="no">그냥 보기</button></div>`;
+    box.innerHTML = `<div class="bb-resume-txt">지난번에 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>까지 읽으셨습니다. <b>${v + 2}절</b>부터 이어서 읽을까요?</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button><button class="mini" type="button" data-bb-resume="plan">📋 성경통독표에서 다시 선택</button></div>`;
+    // 찾은 자리의 본문을 아래에 바로 띄우고, 이어서 읽기를 누르면 그 절부터 읽습니다
+    const key = `${bi}-${c}-${v}`;
+    if(resumeShownKey !== key && !(hasTTS() && speechSynthesis.speaking)){
+      resumeShownKey = key;
+      bbSetPos(bi, c, false);          // 본문 화면을 그 장으로 맞춥니다
+      ttsState.idx = v + 1;            // 듣기를 누르면 그 다음 절부터 시작합니다
+      const list = bbTextEl() ? bbTextEl().querySelectorAll('.vs') : [];
+      list.forEach(x => x.classList.remove('now'));
+      if(list[v + 1]) list[v + 1].classList.add('now');
+    }
   }
   function bbResumeChoice(go){
     const box = document.getElementById('bb-resume');
@@ -4828,7 +4840,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     try{ rec.start(); }catch(err){ micOn = false; rec = null; bbNote('마이크를 켜지 못했습니다: ' + (err && err.message || err)); }
     micLabel();
     awakeSync();
-    if(micOn) bbNote('한 장을 다 읽었습니다. "다음"이라고 말하면 다음 장을 읽습니다.');
   }
   function micStop(){
     micOn = false;
@@ -5081,7 +5092,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     markChapterRead(bi, c);
     bbAll('next').forEach(b => b.classList.add('bb-ready'));
     micStart();
-    bbNote(`${BOOK_NAMES[bi]} ${c}장을 다 읽었습니다. 다음 장 버튼을 누르면 다음 장 1절부터 읽습니다.` + (REC_KEY() ? '' : ' (로그인하면 기록이 저장됩니다)'));
   }
   function ttsSpeakAt(run, i){
     if(run !== ttsState.run || !BIBLE) return;
@@ -5286,7 +5296,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const pk = e.target.closest('[data-bb-pick]');
     if(pk){ bbPickChoice(Number(pk.dataset.bbPick)); return; }
     const r = e.target.closest('[data-bb-resume]');
-    if(r){ bbResumeChoice(r.dataset.bbResume === 'go'); return; }
+    if(r){
+      if(r.dataset.bbResume === 'plan'){
+        // 통독표 탭으로 가서 읽을 장을 직접 고릅니다
+        bbResumeChoice(false);
+        showBibleTab('plan');
+        document.querySelector('[data-btab="plan"]')?.scrollIntoView({behavior:'smooth', block:'start'});
+        return;
+      }
+      bbResumeChoice(r.dataset.bbResume === 'go'); return;
+    }
     const b = e.target.closest('[data-bb-bar] [data-bb]');
     if(!b) return;
     switch(b.dataset.bb){
