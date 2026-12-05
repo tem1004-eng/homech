@@ -142,6 +142,7 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 
 /* 뷰어 줄: 화면 좌우 끝까지 넓힙니다 */
 .hero-window{position:relative;z-index:1;overflow:hidden;border-radius:0;cursor:grab;touch-action:pan-y;user-select:none}
+.hero-window:not(.live-mode):not(.menu-mode){padding:2.5% 0}
 .hero-window.dragging{cursor:grabbing}
 .hero-window.live-mode .hero-track{visibility:hidden}
 .hero-live{position:absolute;inset:0;display:none;grid-template-columns:1fr 1.7fr 1fr;gap:12px;padding:0 10px}
@@ -3554,7 +3555,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   /* 가운데 뷰어는 크게, 좌우는 작게: 줄이 움직이는 동안에도 각 뷰어가 가운데에서 얼마나 떨어졌는지 보고 크기를 매 순간 맞춥니다.
      오른쪽 뷰어가 가운데로 오면 점점 커지고, 가운데 뷰어가 왼쪽으로 가면 점점 작아집니다. */
-  const HERO_SIDE_SCALE = 0.78;
+  const HERO_CENTER_SCALE = 1.18, HERO_SIDE_SCALE = 0.72;
   function heroFocusLoop(){
     const win = document.getElementById('hero-window');
     const track = heroTrackEl();
@@ -3566,7 +3567,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       track.querySelectorAll('.vcard').forEach(el => {
         const r = el.getBoundingClientRect();
         const dist = per === 3 ? Math.min(1, Math.abs((r.left + r.width / 2) - mid) / slot) : 0;
-        el.style.transform = `scale(${(1 - (1 - HERO_SIDE_SCALE) * dist).toFixed(3)})`;
+        el.style.transform = `scale(${(HERO_CENTER_SCALE - (HERO_CENTER_SCALE - HERO_SIDE_SCALE) * dist).toFixed(3)})`;
       });
     }
     requestAnimationFrame(heroFocusLoop);
