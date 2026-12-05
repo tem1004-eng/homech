@@ -241,6 +241,8 @@ a.nav-btn{position:relative}
 .mu-view{min-width:0}
 .mu-body.clamp{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .mu-more{margin-top:6px}
+.celeb-test{display:none;margin-left:12px;vertical-align:middle;font:inherit;font-size:.85rem;font-weight:700;padding:6px 14px;border:0;border-radius:999px;background:linear-gradient(135deg,#9a1f1f,#cc3b3b);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(154,31,31,.3)}
+body.admin-login .celeb-test{display:inline-flex;align-items:center}
 .vh-toggle{display:none;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);margin:6px 0 0;cursor:pointer}
 body.admin-login .vh-toggle{display:inline-flex}
 .mu-view .music-row{grid-template-columns:1fr}
@@ -386,6 +388,10 @@ nav a.nav-btn.nav-big .ic{font-size:clamp(.8rem,.5vw + .3rem,1rem)}
 #guide-box th{background:var(--accent-soft);color:var(--accent);font-weight:700}
 #guide-box td:first-child{white-space:nowrap;font-weight:700}
 #guide-box .guide-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#celebrate{position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden}
+#celebrate canvas{position:absolute;inset:0;width:100%;height:100%}
+.celeb-msg{position:absolute;left:50%;top:18%;transform:translate(-50%,-50%);background:rgba(255,253,245,.94);border:3px solid #e7c98a;border-radius:18px;padding:16px 26px;font-size:clamp(1.1rem,4.5vw,1.8rem);font-weight:800;color:#7a5c2e;box-shadow:0 14px 34px rgba(0,0,0,.25);white-space:nowrap;animation:celebPop .6s ease-out both}
+@keyframes celebPop{from{transform:translate(-50%,-50%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 .mic-memo{position:fixed;inset:0;background:rgba(20,16,10,.5);display:none;align-items:center;justify-content:center;z-index:230;padding:16px}
 .mic-memo.show{display:flex}
 .mic-memo-box{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fffdf5;border-radius:16px;border-top:6px solid var(--accent);padding:18px 22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.7}
@@ -1073,7 +1079,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <section class="view page" data-view="bible">
   <div class="wrap">
     <div class="page-head">
-      <h2>성경읽기</h2>
+      <h2>성경읽기 <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button></h2>
       <p class="lead">성경을 읽고 소리 듣기 버튼으로 들을 수 있습니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p>
     </div>
     <div class="bible-tabs">
@@ -4676,11 +4682,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function markChapterRead(bi, c){
     const rec = recGet(); if(!rec) return false;
+    const wasDone = bookAllRead(rec, bi);
     if(!rec.read[bi + '-' + c]) rec.read[bi + '-' + c] = Date.now();
     if(rec.off) delete rec.off[bi + '-' + c];
     if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
     if(rec.pos && rec.pos[bi] && rec.pos[bi].c === c) delete rec.pos[bi];
     recSet(rec);
+    if(!wasDone && bookAllRead(rec, bi)) celebrate(bi);
     bbRefresh();
     return true;
   }
@@ -4758,6 +4766,99 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(rec){ const r = rec; rec = null; try{ r.onend = null; r.stop(); }catch(_){} }
     micLabel();
     awakeSync();
+  }
+
+  /* 권 완독 축하: 빵빠레 소리와 폭죽 화면이 약 10초 동안 나옵니다 */
+  let celebAudio = null;
+  function audioUnlock(){
+    try{
+      if(!celebAudio) celebAudio = new (window.AudioContext || window.webkitAudioContext)();
+      if(celebAudio.state === 'suspended') celebAudio.resume();
+    }catch(_){ celebAudio = null; }
+  }
+  function celebTone(ctx, freq, start, dur, type, vol){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function celebPop(ctx, start){
+    const len = Math.floor(ctx.sampleRate * 0.35);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + Math.random() * 900;
+    const g = ctx.createGain(); g.gain.value = 0.7;
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start(start);
+  }
+  function playFanfare(){
+    audioUnlock();
+    if(!celebAudio || celebAudio.state !== 'running') return;
+    const ctx = celebAudio, t0 = ctx.currentTime + 0.05;
+    // 빵빠레 멜로디: [음높이(Hz), 시작(초), 길이(초)]
+    const notes = [[392,0,0.22],[392,0.26,0.22],[392,0.52,0.22],[523,0.78,0.5],[494,1.32,0.22],[523,1.58,0.22],[587,1.84,0.7],[587,2.6,0.25],[587,2.9,0.25],[659,3.2,0.9]];
+    notes.forEach(([f, s0, d]) => { celebTone(ctx, f, t0 + s0, d, 'sawtooth', 0.12); celebTone(ctx, f * 2, t0 + s0, d, 'square', 0.04); });
+    [[196,0,0.5],[262,0.78,0.5],[196,1.84,0.5],[262,3.2,1.0]].forEach(([f, s0, d]) => celebTone(ctx, f, t0 + s0, d, 'triangle', 0.18));
+    // 폭죽 펑펑 (10초 동안 여러 번)
+    for(let i = 0; i < 22; i++) celebPop(ctx, t0 + 1 + Math.random() * 8.5);
+  }
+  function celebrate(bi){
+    const old = document.getElementById('celebrate'); if(old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'celebrate';
+    wrap.innerHTML = `<div class="celeb-msg">🎉 ${esc(BOOK_NAMES[bi])} 완독을 축하합니다! 🎉</div><canvas></canvas>`;
+    document.body.appendChild(wrap);
+    const cv = wrap.querySelector('canvas'), cx = cv.getContext('2d');
+    const resize = () => { cv.width = innerWidth; cv.height = innerHeight; };
+    resize();
+    addEventListener('resize', resize);
+    const colors = ['#e74c3c','#f1c40f','#2ecc71','#3498db','#9b59b6','#e67e22','#ff77a9'];
+    const pick = () => colors[(Math.random() * colors.length) | 0];
+    const parts = [];
+    const burst = (x, y, n, spd) => {
+      for(let i = 0; i < n; i++){
+        const a = Math.random() * Math.PI * 2, v = spd * (0.4 + Math.random() * 0.8);
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: pick(), r: 2 + Math.random() * 3, conf: false });
+      }
+    };
+    const confetti = () => parts.push({ x: Math.random() * cv.width, y: -10, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, life: 1.4, c: pick(), r: 3 + Math.random() * 3, conf: true });
+    const t0 = performance.now();
+    let lastBurst = 0, lastConf = 0, raf = 0;
+    const step = now => {
+      const t = now - t0;
+      if(t > 10000){
+        cancelAnimationFrame(raf); wrap.remove(); removeEventListener('resize', resize);
+        return;
+      }
+      if(t < 9000 && t - lastBurst > 550 + Math.random() * 350){ lastBurst = t; burst(Math.random() * cv.width, cv.height * (0.15 + Math.random() * 0.4), 40, 5 + Math.random() * 4); }
+      if(t < 8000 && t - lastConf > 60){ lastConf = t; confetti(); }
+      cx.clearRect(0, 0, cv.width, cv.height);
+      for(let i = parts.length - 1; i >= 0; i--){
+        const p = parts[i];
+        p.x += p.vx; p.y += p.vy;
+        p.vy += p.conf ? 0.02 : 0.12; p.vx *= 0.99;
+        p.life -= p.conf ? 0.004 : 0.018;
+        if(p.life <= 0 || p.y > cv.height + 20){ parts.splice(i, 1); continue; }
+        cx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        cx.fillStyle = p.c;
+        cx.fillRect(p.x, p.y, p.r * 2, p.r);
+      }
+      cx.globalAlpha = 1;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    playFanfare();
+  }
+  function bookAllRead(rec, bi){
+    const n = BOOK_CH[bi] || 0;
+    if(!n) return false;
+    for(let c = 1; c <= n; c++){ if(!rec.read[bi + '-' + c]) return false; }
+    return true;
   }
 
   /* 화면 꺼짐 막기: 성경을 듣거나 음성 인식을 하는 동안에만 화면이 꺼지지 않게 합니다 */
@@ -4843,6 +4944,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
   }
   function ttsPlayFrom(i){
+    audioUnlock();
     bbAll('next').forEach(b => b.classList.remove('bb-ready'));
     micStop();
     if(!hasTTS()){ bbNote('이 브라우저는 소리 듣기를 지원하지 않습니다.'); return; }
@@ -5249,6 +5351,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(e.target === micMemo || e.target.closest('[data-mic="close"]')) micMemoClose();
   });
   micMemo.addEventListener('keydown', e => { if(e.key === 'Escape') micMemoClose(); });
+
+  /* 관리자 전용: 완독 축하 효과 테스트 */
+  document.getElementById('celeb-test').addEventListener('click', () => { audioUnlock(); celebrate(0); });
 
   heroSyncActions();
   wireLogin();
