@@ -437,7 +437,7 @@ body.admin-login .lib-form{display:grid}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
 #info-box{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#fff;border-radius:16px;border-top:6px solid var(--accent);padding:20px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.6}
-#info-box .guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#info-box .guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:move;touch-action:none;user-select:none}
 #info-box h3{margin:0;font-size:1.15rem;color:var(--accent)}
 #info-box .guide-x{font:inherit;width:34px;height:34px;border:0;border-radius:50%;background:var(--accent-soft);color:var(--accent);cursor:pointer}
 #info-box h4{margin:16px 0 6px;color:var(--accent);font-size:1rem}
@@ -4624,6 +4624,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }catch(e){ alert('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
   }
   infoOverlay.addEventListener('click', e => {
+    if(window.infoDragJustEnded) return;   // 제목줄을 끌어서 놓은 뒤에는 창이 닫히지 않게 합니다
     const ma = e.target.closest('[data-mact]');
     if(ma){ openMemberActivity(ma.dataset.mact); return; }
     const md = e.target.closest('[data-mdel]');
@@ -6307,6 +6308,45 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     document.getElementById('bb-memo-close').addEventListener('click', close);
     memo.addEventListener('click', e => { if(e.target === memo) close(); });
     document.addEventListener('keydown', e => { if(e.key === 'Escape' && !memo.hidden) close(); });
+  })();
+
+  /* 정보보기 창: 위쪽 제목줄을 마우스나 손가락으로 끌어서 옮길 수 있습니다 (화면 밖으로는 나가지 않습니다) */
+  (function(){
+    const box = document.getElementById('info-box');
+    const head = box && box.querySelector('.guide-head');
+    const ov = document.getElementById('info-overlay');
+    if(!box || !head || !ov) return;
+    let drag = null, moved = false, pos = { x: 0, y: 0 };
+    head.addEventListener('pointerdown', e => {
+      if(e.button > 0 || e.target.closest('button')) return;
+      drag = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY };
+      moved = false;
+      try{ head.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    head.addEventListener('pointermove', e => {
+      if(!drag || e.pointerId !== drag.id) return;
+      let dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY;
+      drag.lastX = e.clientX; drag.lastY = e.clientY;
+      const r = box.getBoundingClientRect();
+      if(r.left + dx < 0) dx = -r.left;
+      if(r.right + dx > innerWidth) dx = innerWidth - r.right;
+      if(r.top + dy < 0) dy = -r.top;
+      if(r.bottom + dy > innerHeight) dy = innerHeight - r.bottom;
+      if(dx || dy) moved = true;
+      pos.x += dx; pos.y += dy;
+      box.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+    });
+    const end = e => {
+      if(!drag || e.pointerId !== drag.id) return;
+      if(moved){ window.infoDragJustEnded = true; setTimeout(() => { window.infoDragJustEnded = false; }, 300); }
+      drag = null;
+    };
+    head.addEventListener('pointerup', end);
+    head.addEventListener('pointercancel', end);
+    // 창을 닫으면 처음 자리로 돌아갑니다
+    new MutationObserver(() => {
+      if(!ov.classList.contains('show')){ pos = { x: 0, y: 0 }; box.style.transform = ''; }
+    }).observe(ov, { attributes: true, attributeFilter: ['class'] });
   })();
 </script>
 </body>
