@@ -355,9 +355,13 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .login-btn{font:inherit;font-size:.8rem;font-weight:700;padding:4px 10px;border:0;border-radius:999px;background:var(--accent);color:#fff;cursor:pointer}
 .login-state{font-weight:700;color:var(--accent)}
 .login-box{position:relative}
-.voice-badge{display:inline-flex;align-items:center;margin-left:8px;padding:5px 10px;border-radius:999px;background:#2f7d4f;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;animation:voiceBlink 1.1s ease-in-out infinite}
+.voice-badge{display:inline-flex;align-items:center;margin-left:8px;padding:5px 10px;border-radius:999px;background:#2f7d4f;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;position:relative}
 .voice-badge[hidden]{display:none}
 .voice-badge{cursor:pointer}
+.vb-text{display:inline-block;animation:voiceBlink 1.1s ease-in-out infinite}
+.voice-badge .nav-tip{left:auto;right:-8px;width:min(270px,calc(100vw - 24px));opacity:0;pointer-events:none;transform:translate(0,10px) scale(.96);transform-origin:top right;transition:opacity .2s ease,transform .2s ease;z-index:70;color:var(--muted);font-weight:400;white-space:normal}
+.voice-badge .nav-tip::after{left:auto;right:26px;margin-left:0}
+.voice-badge:hover .nav-tip,.voice-badge:focus-visible .nav-tip{opacity:1;pointer-events:auto;transform:translate(0,0) scale(1)}
 .voice-read-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-left:8px;padding:5px 12px;border-radius:999px;background:#e07a1f;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;cursor:pointer;animation:voiceBlink 1.1s ease-in-out infinite}
 .voice-read-badge[hidden]{display:none}
 .voice-toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:400;max-width:min(92vw,460px);padding:12px 18px;border-radius:12px;background:#2b2a27;color:#fff;font-weight:700;font-size:.95rem;line-height:1.5;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3);word-break:keep-all}
@@ -969,7 +973,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       </ul>
       <span class="visit-today" id="visit-today" hidden></span>
       <div class="login-box" id="login-box"></div>
-      <span class="voice-badge" id="voice-badge" hidden>🎤 음성명령 작동중</span>
+      <span class="voice-badge" id="voice-badge" hidden><span class="vb-text">🎤 음성명령 작동중</span><span class="nav-tip"><b>음성명령</b>찬양과 성경읽기 음성명령을 하시면 실행됩니다. 찬양은 메인 찬양 버튼처럼 가운데 창에서 바로 재생되고, 성경읽기는 로그인하신 뒤 성경읽기 페이지를 엽니다.</span></span>
     </nav>
   </div>
 </header>
@@ -5110,7 +5114,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   // 작동중 표시를 누르면 사용 안내를 보여 줍니다
   document.addEventListener('click', e => {
     if(!e.target.closest) return;
-    if(e.target.closest('#voice-badge')) voiceToast('찬양과 성경읽기 음성명령을 하시면 실행됩니다.');
     if(e.target.closest('#bb-voice-badge')) voiceToast('성경읽기 음성명령: "읽기시작" 소리로 읽기 시작 · "이어읽기" 저장된 자리부터 이어서 읽기 · "정지" 소리 읽기 멈춤 · "다음" 장을 다 읽어 다음이 깜박일 때 다음 장으로 넘어감. 찬양과 성경읽기는 어느 화면에서나 말할 수 있습니다.', 12000);
   });
   function micCommand(said, speaking){
