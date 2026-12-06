@@ -4573,11 +4573,44 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     postJSON({ action:'adminMembers', adminPassword: cur.pw }).then(out => {
       if(!out.ok){ body.innerHTML = `<p class="info-foot">${esc(out.error || '불러오지 못했습니다.')}</p>`; return; }
       const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '방문 기록 없음';
-      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td>${m.visits || 0}번</td><td><button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
+      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td><button type="button" class="bs-name" data-mact="${esc(m.key)}">${esc(m.name)}</button></td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td>${m.visits || 0}번</td><td><button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
       body.innerHTML = `<h4>회원 ${out.members.length}명 <small>(마지막 방문 순)</small></h4>
         <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>방문 횟수</th><th>삭제</th></tr>${rows || '<tr><td colspan="6">아직 회원이 없습니다.</td></tr>'}</table>
         <p class="info-foot"><button type="button" class="mini" data-info="back">◀ 통계로 돌아가기</button></p>`;
     }).catch(() => { body.innerHTML = '<p class="info-foot">불러오지 못했습니다.</p>'; });
+  }
+  // 회원 활동 보기 (관리자): 회원 이름을 누르면 방문, 글, 답글, 성경읽기, 메세지 활동을 보여 줍니다
+  async function openMemberActivity(key){
+    const cur = loginGet();
+    if(!cur || cur.kind !== 'adm') return;
+    const body = document.getElementById('info-body');
+    body.innerHTML = '<p class="info-foot">불러오는 중…</p>';
+    const back = '<p class="info-foot"><button type="button" class="mini" data-info="members">◀ 회원 목록으로</button></p>';
+    try{
+      const out = await postJSON({ action:'memberActivity', adminPassword: cur.pw, key });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '-';
+      const boards = Object.keys(out.posts.byBoard).map(k => `${BOARD_NAMES[k] || k} ${out.posts.byBoard[k]}개`).join(' · ') || '없음';
+      const postRows = out.posts.recent.map(p => `<tr><td>${esc(BOARD_NAMES[p.board] || p.board)}</td><td>${esc(p.title)}</td><td>${esc(fmt(p.at))}</td></tr>`).join('');
+      const replyRows = out.replies.recent.map(r => `<tr><td>${esc(BOARD_NAMES[r.board] || r.board)}</td><td>${esc(r.parentTitle)}</td><td>${esc(r.text)}</td><td>${esc(fmt(r.at))}</td></tr>`).join('');
+      body.innerHTML = back + `
+        <h4>${esc(out.name)} 활동 <small>가입 ${esc(fmt(out.joinedAt))}</small></h4>
+        <div class="info-cards">
+          <div class="info-card"><b>${out.visits}번</b><span>방문 횟수 (마지막 ${esc(fmt(out.lastVisit))})</span></div>
+          <div class="info-card"><b>${out.posts.count}개</b><span>쓴 글</span></div>
+          <div class="info-card"><b>${out.replies.count}개</b><span>쓴 답글</span></div>
+          <div class="info-card"><b>${out.bible.readCount}장</b><span>성경 읽은 장 (마지막 ${esc(fmt(out.bible.lastRead))})</span></div>
+          <div class="info-card"><b>${out.messages.sent} / ${out.messages.received}</b><span>메세지 회원→관리자 / 관리자→회원</span></div>
+        </div>
+        <p class="info-foot">게시판별 글: ${esc(boards)}</p>
+        <h4>최근 글</h4>
+        ${postRows ? `<table><tr><th>게시판</th><th>제목</th><th>날짜</th></tr>${postRows}</table>` : '<p class="info-foot">쓴 글이 없습니다.</p>'}
+        <h4>최근 답글</h4>
+        ${replyRows ? `<table><tr><th>게시판</th><th>원글</th><th>내용</th><th>날짜</th></tr>${replyRows}</table>` : '<p class="info-foot">쓴 답글이 없습니다.</p>'}
+        ${back}`;
+    }catch(e){
+      body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
+    }
   }
   // 회원 삭제 (관리자): 로그인과 성경통독 기록을 지웁니다. 글은 그대로 남습니다.
   async function memberDelete(key, name){
@@ -4591,6 +4624,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }catch(e){ alert('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
   }
   infoOverlay.addEventListener('click', e => {
+    const ma = e.target.closest('[data-mact]');
+    if(ma){ openMemberActivity(ma.dataset.mact); return; }
     const md = e.target.closest('[data-mdel]');
     if(md){ memberDelete(md.dataset.mdel, md.dataset.mname); return; }
     const mb = e.target.closest('[data-info="members"],[data-info="back"]');
