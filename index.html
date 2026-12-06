@@ -206,6 +206,7 @@ a.nav-btn{position:relative}
 @media (max-width:640px){#bb-progress{right:4px;width:12px}}
 .bible-text .vs:hover{background:#f6f1e6}
 .bible-text .vs b{color:var(--accent);margin-right:8px;font-size:.8em}
+.bible-text .vs.seen{background:#e4e4e4}
 .bible-text .vs.now{background:#fff3c4}
 .plan-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px}
 .plan-head label{display:inline-flex;gap:8px;align-items:center}
@@ -4520,7 +4521,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbAll('book').forEach(s => { s.value = String(bi); });
     fillChapters(bi, c);
     renderChapter();
-    setTimeout(updateBbProgress, 50);
+    setTimeout(() => { updateBbProgress(); bbCheckEnd(); }, 50);
     if(play) ttsPlayFrom(0);
   }
   const FZ_STEPS = [0.9, 1, 1.05, 1.2, 1.35, 1.5, 1.7, 1.9, 2.1, 2.3];   // 성경 본문 글자 크기(rem)
@@ -4769,14 +4770,27 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbSetPos(nb, nc, dir > 0 && (!!keepSpeaking || speaking));
   }
 
-  // 눈으로 읽을 때: 본문 끝이 보이면 다음 버튼을 깜박여서 손으로 누르도록 알려 줍니다
+  // 눈으로 읽을 때: 지나간 절은 회색으로 바뀌고, 모든 절을 지나면 다음 버튼이 깜박입니다
   function bbCheckEnd(){
     const el = bbTextEl(); if(!el || !el.isConnected) return;
-    const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 24 || el.getBoundingClientRect().bottom <= window.innerHeight;
-    if(atEnd) bbAll('next').forEach(b => b.classList.add('bb-ready'));
+    const box = el.getBoundingClientRect();
+    const line = Math.max(box.top, 0) + 8;   // 화면 위쪽 끝을 지나간 절
+    el.querySelectorAll('.vs:not(.seen)').forEach(v => { if(v.getBoundingClientRect().bottom < line) v.classList.add('seen'); });
+    // 본문을 끝까지 내려서 볼 수 있으면 남은 절도 모두 지나간 것으로 봅니다
+    const scrollable = el.scrollHeight > el.clientHeight + 4;
+    const atEnd = scrollable ? (el.scrollHeight - el.scrollTop - el.clientHeight < 24) : (box.bottom <= window.innerHeight);
+    if(atEnd) el.querySelectorAll('.vs').forEach(v => v.classList.add('seen'));
+    const vs = el.querySelectorAll('.vs');
+    const allSeen = vs.length > 0 && el.querySelectorAll('.vs:not(.seen)').length === 0;
+    if(allSeen) bbAll('next').forEach(b => b.classList.add('bb-ready'));
     else if(!(hasTTS() && speechSynthesis.speaking)) bbAll('next').forEach(b => b.classList.remove('bb-ready'));
   }
   document.addEventListener('scroll', bbCheckEnd, true);
+  // 컴퓨터: 마우스가 절 위를 지나가면 그 절을 지나간 것으로 봅니다
+  document.addEventListener('mouseover', e => {
+    const v = e.target.closest && e.target.closest('#bb-text .vs');
+    if(v){ v.classList.add('seen'); bbCheckEnd(); }
+  });
   /* 통독 기록 */
   function markVerseDone(bi, c, i){
     const rec = recGet(); if(!rec) return;
