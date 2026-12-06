@@ -3274,7 +3274,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     heroStop();
     heroMode = mode;
     win.classList.toggle('menu-mode', !!menu);
-    win.classList.toggle('focus-mode', mode === 'last' || mode === 'music');
+    win.classList.toggle('focus-mode', mode === 'last' || mode === 'music' || mode === 'live');
     heroSyncActions();
     box.innerHTML = `
       <div class="hero-side"><div class="vbox" data-slot="left"></div></div>
