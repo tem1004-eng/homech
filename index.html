@@ -362,6 +362,29 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .voice-read-badge[hidden]{display:none}
 .voice-toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:400;max-width:min(92vw,460px);padding:12px 18px;border-radius:12px;background:#2b2a27;color:#fff;font-weight:700;font-size:.95rem;line-height:1.5;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3);word-break:keep-all}
 .voice-toast[hidden]{display:none}
+/* 성경각권 자료실 */
+.bible-lib-btn{display:none;align-items:center;vertical-align:middle;margin-left:8px;padding:5px 12px;border-radius:999px;background:#7a5c2e;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;text-decoration:none}
+body.logged-in .bible-lib-btn{display:inline-flex}
+.lib-form{display:none;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:16px;background:#fbf9f4;border:1px solid var(--line);border-radius:12px;padding:14px}
+body.admin-login .lib-form{display:grid}
+.lib-form input,.lib-form textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0;width:100%;box-sizing:border-box}
+.lib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.lib-grid{grid-template-columns:minmax(0,1fr)}}
+.lib-card{display:flex;flex-direction:column;padding:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.lib-card:hover{border-color:var(--accent)}
+.lib-thumb{aspect-ratio:4/3;background:#f3ecdf;display:flex;align-items:center;justify-content:center;font-size:2.4rem;overflow:hidden}
+.lib-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.lib-cap{padding:10px 12px}
+.lib-t{font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.lib-m{font-size:.82rem;color:var(--muted);margin-top:4px}
+.lib-pager{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:16px}
+.lib-detail{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.lib-detail[hidden]{display:none}
+.lib-acts{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+.lib-dt{margin:0 0 6px;font-size:1.3rem;overflow-wrap:anywhere}
+.lib-text{white-space:pre-wrap;line-height:1.8;margin:12px 0;overflow-wrap:anywhere}
+.lib-files{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.lib-files a{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 @keyframes voiceBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .login-notice{display:none;position:absolute;right:0;top:calc(100% + 8px);width:min(320px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 8px 22px rgba(40,30,10,.16);font-size:.85rem;font-weight:400;line-height:1.6;white-space:normal;text-align:left;color:#222;z-index:60}
 .login-notice .notice-list{display:block;list-style:disc;margin:6px 0 0;padding-left:18px}
@@ -1132,7 +1155,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <section class="view page" data-view="bible">
   <div class="wrap">
     <div class="page-head">
-      <h2>성경읽기 <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
+      <h2>성경읽기 <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <a class="bible-lib-btn" href="#library">📚 성경각권자료실</a> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
       <p class="lead">ㅇ 눈으로 성경읽기 (컴퓨터): 마우스를 절 위로 지나가면 지나간 절이 회색으로 바뀝니다.<br>ㅇ 눈으로 성경읽기 (스마트폰): 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.<br>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p>
     </div>
     <div class="bible-tabs">
@@ -1176,6 +1199,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <p class="lead">선교지에서 전해 오는 소식을 제목별로 모았습니다. 왼쪽에서 제목을 고르면 오른쪽에 내용과 사진, 자료, 위치가 보입니다.</p>
     </div>
     <div class="board" data-board="news"></div>
+  </div>
+</section>
+
+<section class="view page" data-view="library">
+  <div class="wrap">
+    <div class="page-head">
+      <h2>성경각권 자료실</h2>
+      <p class="lead">성경통독을 하시는 분들을 위한 자료실입니다. 로그인하신 분만 보실 수 있고, 자료는 눌러서 내려받을 수 있습니다.</p>
+    </div>
+    <div class="board" data-board="library"></div>
   </div>
 </section>
 
@@ -1375,7 +1408,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const b = e.target.closest('[data-ab]');
     if(b) showAb(b.dataset.ab);
   });
-  const VIEWS = ['home','about','service','photo','music','bible','articles','news','calendar','visit'];
+  const VIEWS = ['home','about','service','photo','music','bible','articles','news','library','calendar','visit'];
   function route(){
     let name = (location.hash || '').slice(1);
     // 예배안내는 교회소개 아래에, 주보·말씀카드는 교회소개 페이지의 버튼으로 들어갑니다
@@ -2193,6 +2226,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   });
 
   async function loadBoard(el){
+    if(el.dataset.board === 'library') return loadLibrary(el);
     if(el.dataset.board === 'shops') return loadShops(el);
     if(el.dataset.board === 'news') return loadNews(el);
     const items = el.querySelector('[data-role="items"]');
@@ -2215,7 +2249,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   async function uploadBoardFile(board, file, pw){
-    if(file.size > 10 * 1024 * 1024) throw new Error('file too large');
+    if(board !== 'library' && file.size > 10 * 1024 * 1024) throw new Error('file too large');
     const fileData = await readFileBase64(file);
     const out = await postJSON({ action:'upload', board, password: pw, adminPassword: adminKeyFor(), fileName: file.name, fileType: file.type || 'image/jpeg', fileData });
     if(!out.ok) throw new Error(out.error || 'failed');
@@ -2782,7 +2816,143 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }catch(e){ err.textContent = errText(e.message); alert('삭제하지 못했습니다: ' + errText(e.message)); }
   }
 
-  const boardEls = [...document.querySelectorAll('.board[data-board]')];
+
+  /* ---------- 성경각권 자료실: 로그인한 분만 보고, 관리자만 올립니다 (한 페이지 3열 5줄, 휴대폰은 1열 5개) ---------- */
+  const LIB_ROWS = 5;
+  const libPer = () => (window.matchMedia('(max-width: 640px)').matches ? 1 : 3) * LIB_ROWS;
+  function parseLib(r){
+    let text = String(r.body || ''), files = [];
+    try{ const d = JSON.parse(text); if(d && Array.isArray(d.files)){ text = String(d.text || ''); files = d.files; } }catch(_){}
+    return { id: String(r.id), title: String(r.title || ''), createdAt: Number(r.createdAt) || 0, text, files, thumb: String(r.fileUrl || '') };
+  }
+  function libMarkup(el){
+    el.classList.add('lib-wrap');
+    el.innerHTML = `
+      <div class="lib-gate" data-role="gate"></div>
+      <form class="lib-form" data-role="form">
+        <b>📤 자료 올리기 (관리자)</b>
+        <input name="title" placeholder="자료 제목" required>
+        <textarea name="text" rows="3" placeholder="설명 (선택)"></textarea>
+        <input type="file" name="files" multiple>
+        <div data-role="fstatus"></div>
+        <button class="btn" type="submit">등록하기</button>
+      </form>
+      <div class="lib-grid" data-role="grid"></div>
+      <div class="lib-pager" data-role="pager"></div>
+      <div class="lib-detail" data-role="detail" hidden></div>`;
+  }
+  async function loadLibrary(el){
+    if(!el._lib){ el._lib = { rows: [], page: 0, open: null }; libMarkup(el); }
+    const gate = el.querySelector('[data-role="gate"]');
+    if(!loginGet()){
+      gate.innerHTML = '<div class="banner">성경각권 자료실은 성경통독을 하시는 분들을 위한 곳입니다. 위 로그인 칸에서 로그인하시면 자료를 보고 내려받을 수 있습니다.</div>';
+      el.querySelector('[data-role="grid"]').innerHTML = '';
+      el.querySelector('[data-role="pager"]').innerHTML = '';
+      el.querySelector('[data-role="detail"]').hidden = true;
+      return;
+    }
+    gate.innerHTML = '';
+    if(!configured){ el.querySelector('[data-role="grid"]').innerHTML = '<div class="empty">게시판 연결 설정이 필요합니다.</div>'; return; }
+    try{
+      const res = await fetch(`${API_URL}?board=library`);
+      const all = await res.json();
+      if(all.error) throw new Error(all.error);
+      el._lib.rows = all.filter(r => !r.parentId).map(parseLib).sort((a, b) => b.createdAt - a.createdAt);
+      libRender(el);
+    }catch(err){
+      console.error(err);
+      el.querySelector('[data-role="grid"]').innerHTML = '<div class="empty">자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>';
+    }
+  }
+  function libRender(el){
+    const st = el._lib, per = libPer();
+    const pages = Math.max(1, Math.ceil(st.rows.length / per));
+    st.page = Math.min(Math.max(0, st.page), pages - 1);
+    const slice = st.rows.slice(st.page * per, st.page * per + per);
+    el.querySelector('[data-role="grid"]').innerHTML = slice.length ? slice.map(r => `
+      <button type="button" class="lib-card" data-lib-open="${esc(r.id)}">
+        <div class="lib-thumb">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '📄'}</div>
+        <div class="lib-cap">
+          <div class="lib-t">${esc(r.title)}</div>
+          <div class="lib-m">${fmt(r.createdAt)}${r.files.length ? ` · 자료 ${r.files.length}개` : ''}</div>
+        </div>
+      </button>`).join('') : '<div class="empty">아직 올라온 자료가 없습니다.</div>';
+    el.querySelector('[data-role="pager"]').innerHTML = pages > 1
+      ? `<button class="mini" type="button" data-lib-page="${st.page - 1}" ${st.page === 0 ? 'disabled' : ''}>‹ 이전</button><span>${st.page + 1} / ${pages}</span><button class="mini" type="button" data-lib-page="${st.page + 1}" ${st.page >= pages - 1 ? 'disabled' : ''}>다음 ›</button>`
+      : '';
+    libDetail(el);
+  }
+  function libDetail(el){
+    const box = el.querySelector('[data-role="detail"]'), st = el._lib;
+    const r = st.rows.find(x => x.id === st.open);
+    if(!r){ box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="lib-acts">${adminKeyFor() ? `<button class="mini danger" type="button" data-lib-del="${esc(r.id)}">🗑 이 자료 삭제</button>` : ''}<button class="mini" type="button" data-lib-close>닫기 ✕</button></div>
+      <h3 class="lib-dt">${esc(r.title)}</h3>
+      <div class="lib-m">${fmt(r.createdAt)}</div>
+      ${r.text ? `<div class="lib-text">${esc(r.text)}</div>` : ''}
+      <div class="lib-files"><b>자료 내려받기</b>${r.files.length
+        ? r.files.map(f => `<a href="${esc(String(f.url).replace('export=view', 'export=download'))}" target="_blank" rel="noopener">📎 ${esc(f.name || '자료')}</a>`).join('')
+        : '<div class="empty">첨부된 자료가 없습니다.</div>'}</div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  async function libSave(el, form){
+    const st = form.querySelector('[data-role="fstatus"]');
+    const key = adminKeyFor();
+    if(!key){ st.textContent = '관리자로 로그인해 주세요.'; return; }
+    const fd = new FormData(form);
+    const title = (fd.get('title') || '').toString().trim();
+    const text = (fd.get('text') || '').toString().trim();
+    const files = fd.getAll('files').filter(f => f && f.size);
+    if(!title){ st.textContent = '자료 제목을 적어 주세요.'; return; }
+    if(!files.length){ st.textContent = '올릴 자료를 골라 주세요.'; return; }
+    if(files.length > 20){ st.textContent = '자료는 한 번에 20개까지 올릴 수 있습니다.'; return; }
+    try{
+      const libFiles = [];
+      for(let i = 0; i < files.length; i++){
+        st.textContent = `자료 올리는 중… (${i + 1}/${files.length})`;
+        const url = await uploadBoardFile('library', files[i], key);
+        libFiles.push({ name: files[i].name, type: files[i].type || '', url });
+      }
+      st.textContent = '저장 중…';
+      const out = await postJSON({ action:'create', board:'library', title, body: text, libFiles, password: key, adminPassword: key });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      form.reset();
+      st.textContent = '등록되었습니다.';
+      loadLibrary(el);
+    }catch(err){
+      console.error(err);
+      st.textContent = '올리지 못했습니다: ' + (err.message || '');
+    }
+  }
+  async function libDelete(el, id){
+    const key = adminKeyFor(); if(!key) return;
+    try{
+      const out = await postJSON({ action:'delete', board:'library', id, adminPassword: key, password: key });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      el._lib.open = null;
+      loadLibrary(el);
+    }catch(err){ console.error(err); }
+  }
+  document.addEventListener('click', e => {
+    if(!e.target.closest) return;
+    const wrap = e.target.closest('.lib-wrap'); if(!wrap || !wrap._lib) return;
+    const open = e.target.closest('[data-lib-open]'), page = e.target.closest('[data-lib-page]');
+    const close = e.target.closest('[data-lib-close]'), del = e.target.closest('[data-lib-del]');
+    if(open){ wrap._lib.open = open.dataset.libOpen; libDetail(wrap); }
+    else if(page){ wrap._lib.page = Number(page.dataset.libPage); libRender(wrap); wrap.scrollIntoView({ block: 'start' }); }
+    else if(close){ wrap._lib.open = null; libDetail(wrap); }
+    else if(del){ libDelete(wrap, del.dataset.libDel); }
+  });
+  document.addEventListener('submit', e => {
+    if(e.target.matches && e.target.matches('.lib-form')){ e.preventDefault(); libSave(e.target.closest('.lib-wrap'), e.target); }
+  });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('.lib-wrap').forEach(el => { if(el._lib && el._lib.rows.length) libRender(el); });
+  });
+
+  const boardEls = [...document.querySelectorAll('.board[data-board]:not([data-board="library"])')];
 
   /* ---------- 목회 일정 데이터 (기본 일정 + 목회달력에서 추가한 일정) ---------- */
   let calRows = [];   // 목회달력 게시판 글 (link = 날짜, body = [⏰ 시간 줄] + 메모)
