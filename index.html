@@ -639,6 +639,8 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .hlm-back.praise-back{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;margin:0;transition:opacity .3s ease,visibility 0s linear 0s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .hlm-back.praise-back.is-hidden{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
 .praise-cover{position:absolute;inset:0;z-index:1;background:transparent}
+.praise-ctl{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:8px}
+.praise-ctl button{font:inherit;font-size:.85rem;font-weight:700;padding:6px 14px;border:0;border-radius:999px;background:rgba(20,20,20,.78);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .hlm-back{position:relative;z-index:20;margin-top:8px;font:inherit;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
 #bstat-box .guide-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #bstat-box .guide-x{border:0;background:#f4efe4;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;color:#444;flex:0 0 auto}
@@ -3752,8 +3754,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     praisePlaying = true;
     heroShow('music', `
         <button type="button" class="hlm-back praise-back" data-praise-order="menu">◀ 재생 방식 다시 고르기</button>
-        <iframe src="https://www.youtube.com/embed/${cur}?rel=0&autoplay=1&playsinline=1&loop=1&playlist=${rot.join(',')}" title="찬양 듣기" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <iframe id="praise-frame" src="https://www.youtube.com/embed/${cur}?rel=0&autoplay=1&playsinline=1&loop=1&playlist=${rot.join(',')}&enablejsapi=1" title="찬양 듣기" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         <div class="praise-cover"></div>
+        <div class="praise-ctl"><button type="button" data-praise-ctl="play">▶ 플레이</button><button type="button" data-praise-ctl="pause">❚❚ 일시정지</button></div>
         <a class="live-hover" href="#music">찬양 게시판 보기 ↗</a>`);
     document.querySelector('#hero-live .hero-live-center')?.classList.add('plain');
     praiseHintShow();
@@ -3779,7 +3782,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     praiseIdx = (praiseIdx + 1) % praiseQueue.length;
     praiseRender();
   }
+  // 찬양 뷰어의 플레이 · 일시정지 버튼: 유튜브 플레이어에 명령을 보냅니다
   document.addEventListener('click', e => {
+    const pc = e.target.closest('[data-praise-ctl]');
+    if(pc){
+      e.preventDefault();
+      const f = document.getElementById('praise-frame');
+      if(f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event:'command', func: pc.dataset.praiseCtl === 'play' ? 'playVideo' : 'pauseVideo', args: [] }), '*');
+      return;
+    }
     const po = e.target.closest('[data-praise-order]');
     if(po){
       e.preventDefault();
@@ -3797,20 +3808,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const homeOn = !!document.querySelector('[data-view="home"].active');
     if(!homeOn){ pickingHome = true; location.hash = '#home'; }
     heroPraiseOn();
-    // 메인 타이틀(환영합니다)과 찬양 뷰어가 함께 보이도록, 홈 맨 위 영역을 메뉴 바로 아래에 맞춥니다.
-    const hero = document.querySelector('.hero'), nav = document.querySelector('header.site');
-    if(hero) setTimeout(() => {
+    // 환영문구는 건너뛰고, 찬양 뷰어가 메뉴 바로 아래 맨 위에 오도록 화면을 옮깁니다
+    setTimeout(() => {
+      const w = document.getElementById('hero-window'), nav = document.querySelector('header.site');
+      if(!w) return;
       const navH = nav ? nav.offsetHeight : 0;
-      const top = hero.getBoundingClientRect().top + scrollY - navH;
-      // 재생 방식 버튼이 화면 밖으로 나가면, 버튼이 보이도록 조금 더 내립니다 (화면이 낮은 컴퓨터에서)
-      const btn = document.querySelector('[data-praise-order="seq"]');
-      let target = top;
-      if(btn){
-        const btnBottom = btn.getBoundingClientRect().bottom + scrollY;
-        target = Math.max(top, btnBottom - innerHeight + 16);
-      }
-      scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
-    }, homeOn ? 0 : 50);
+      const top = w.getBoundingClientRect().top + scrollY - navH - 8;
+      scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }, homeOn ? 0 : 120);
   }
 
   // 흘러가는 뷰어로 돌아갑니다.
