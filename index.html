@@ -5016,7 +5016,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(pos < 0 || pos >= BIBLE_CHAPTERS.length) return;
     const [nb, nc] = BIBLE_CHAPTERS[pos];
     // 다음 장으로 넘어가면 지금 장을 읽은 것으로 기록합니다 (눈으로 읽었든, 말로 '다음'이라고 했든)
-    if(dir > 0) markChapterRead(bi, c);
+    if(dir > 0){ try { markChapterRead(bi, c); } catch(err){ console.warn('markChapterRead', err); } }
     // 눈으로 읽다가 손으로 누른 '다음'은 소리 없이 다음 장을 엽니다. 소리로 읽는 중이거나 말로 '다음'을 한 경우에만 이어서 읽습니다
     const speaking = hasTTS() && (speechSynthesis.speaking || speechSynthesis.pending);
     bbSetPos(nb, nc, dir > 0 && (!!keepSpeaking || speaking));
