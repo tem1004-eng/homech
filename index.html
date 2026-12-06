@@ -368,15 +368,14 @@ body.logged-in .bible-lib-btn{display:inline-flex}
 .lib-form{display:none;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:16px;background:#fbf9f4;border:1px solid var(--line);border-radius:12px;padding:14px}
 body.admin-login .lib-form{display:grid}
 .lib-form input,.lib-form textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:0;width:100%;box-sizing:border-box}
-.lib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media (max-width:640px){.lib-grid{grid-template-columns:minmax(0,1fr)}}
-.lib-card{display:flex;flex-direction:column;padding:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.lib-card:hover{border-color:var(--accent)}
-.lib-thumb{aspect-ratio:4/3;background:#f3ecdf;display:flex;align-items:center;justify-content:center;font-size:2.4rem;overflow:hidden}
-.lib-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.lib-cap{padding:10px 12px}
-.lib-t{font-weight:700;line-height:1.4;overflow-wrap:anywhere}
-.lib-m{font-size:.82rem;color:var(--muted);margin-top:4px}
+.lib-grid{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lib-row{display:grid;grid-template-columns:44px minmax(0,1fr) 56px 150px;align-items:center;gap:8px;padding:12px 14px;background:#fff;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.lib-row:last-child{border-bottom:0}
+.lib-row:hover{background:#fbf6ea}
+.lib-no{color:var(--muted);font-size:.9rem;text-align:center}
+.lib-title{font-weight:700;overflow-wrap:anywhere;min-width:0}
+.lib-m{font-size:.85rem;color:var(--muted);white-space:nowrap}
+@media (max-width:640px){.lib-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:12px}.lib-row>.lib-no,.lib-row>.lib-row-cnt{display:none}.lib-title{grid-column:1/-1}}
 .lib-pager{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:16px}
 .lib-detail{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
 .lib-detail[hidden]{display:none}
@@ -2818,8 +2817,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
 
   /* ---------- 성경각권 자료실: 로그인한 분만 보고, 관리자만 올립니다 (한 페이지 3열 5줄, 휴대폰은 1열 5개) ---------- */
-  const LIB_ROWS = 5;
-  const libPer = () => (window.matchMedia('(max-width: 640px)').matches ? 1 : 3) * LIB_ROWS;
+  const LIB_PER = 10;   // 목록 보기: 한 페이지에 10개
+  const libPer = () => LIB_PER;
   function parseLib(r){
     let text = String(r.body || ''), files = [];
     try{ const d = JSON.parse(text); if(d && Array.isArray(d.files)){ text = String(d.text || ''); files = d.files; } }catch(_){}
@@ -2869,13 +2868,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const pages = Math.max(1, Math.ceil(st.rows.length / per));
     st.page = Math.min(Math.max(0, st.page), pages - 1);
     const slice = st.rows.slice(st.page * per, st.page * per + per);
-    el.querySelector('[data-role="grid"]').innerHTML = slice.length ? slice.map(r => `
-      <button type="button" class="lib-card" data-lib-open="${esc(r.id)}">
-        <div class="lib-thumb">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '📄'}</div>
-        <div class="lib-cap">
-          <div class="lib-t">${esc(r.title)}</div>
-          <div class="lib-m">${fmt(r.createdAt)}${r.files.length ? ` · 자료 ${r.files.length}개` : ''}</div>
-        </div>
+    el.querySelector('[data-role="grid"]').innerHTML = slice.length ? slice.map((r, i) => `
+      <button type="button" class="lib-row" data-lib-open="${esc(r.id)}">
+        <span class="lib-no">${st.rows.length - (st.page * per + i)}</span>
+        <span class="lib-title">${esc(r.title)}</span>
+        <span class="lib-m lib-row-cnt">${r.files.length ? `📎 ${r.files.length}` : ''}</span>
+        <span class="lib-m">${fmt(r.createdAt)}</span>
       </button>`).join('') : '<div class="empty">아직 올라온 자료가 없습니다.</div>';
     el.querySelector('[data-role="pager"]').innerHTML = pages > 1
       ? `<button class="mini" type="button" data-lib-page="${st.page - 1}" ${st.page === 0 ? 'disabled' : ''}>‹ 이전</button><span>${st.page + 1} / ${pages}</span><button class="mini" type="button" data-lib-page="${st.page + 1}" ${st.page >= pages - 1 ? 'disabled' : ''}>다음 ›</button>`
@@ -2897,6 +2895,34 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         : '<div class="empty">첨부된 자료가 없습니다.</div>'}</div>`;
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+  // PDF 첫 페이지를 그림(JPEG)으로 바꿉니다 (pdf.js를 필요할 때만 불러옵니다)
+  let pdfJsLoading = null;
+  function loadPdfJs(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if(!pdfJsLoading) pdfJsLoading = new Promise((ok, no) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = () => {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        ok(window.pdfjsLib);
+      };
+      sc.onerror = () => no(new Error('pdf library'));
+      document.head.appendChild(sc);
+    });
+    return pdfJsLoading;
+  }
+  async function pdfFirstPageJpeg(file){
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const page = await pdf.getPage(1);
+    const base = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: 960 / base.width });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    return new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('image'))), 'image/jpeg', 0.85));
+  }
   async function libSave(el, form){
     const st = form.querySelector('[data-role="fstatus"]');
     const key = adminKeyFor();
@@ -2915,8 +2941,19 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         const url = await uploadBoardFile('library', files[i], key);
         libFiles.push({ name: files[i].name, type: files[i].type || '', url });
       }
+      // 목록 그림: 첫 번째 자료가 그림이면 그 그림을, PDF이면 첫 페이지를 그림으로 만들어 올립니다
+      let libThumb = '';
+      const first = files[0];
+      if((first.type || '').indexOf('image/') === 0) libThumb = libFiles[0].url;
+      else if(first.type === 'application/pdf' || /\.pdf$/i.test(first.name)){
+        try{
+          st.textContent = '목록 그림 만드는 중…';
+          const blob = await pdfFirstPageJpeg(first);
+          libThumb = await uploadBoardFile('library', new File([blob], 'thumb.jpg', { type: 'image/jpeg' }), key);
+        }catch(err){ console.error(err); }
+      }
       st.textContent = '저장 중…';
-      const out = await postJSON({ action:'create', board:'library', title, body: text, libFiles, password: key, adminPassword: key });
+      const out = await postJSON({ action:'create', board:'library', title, body: text, libFiles, libThumb, password: key, adminPassword: key });
       if(!out.ok) throw new Error(out.error || 'failed');
       form.reset();
       st.textContent = '등록되었습니다.';
