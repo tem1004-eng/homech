@@ -371,6 +371,16 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .voice-read-badge[hidden]{display:none}
 .voice-toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:400;max-width:min(92vw,460px);padding:12px 18px;border-radius:12px;background:#2b2a27;color:#fff;font-weight:700;font-size:.95rem;line-height:1.5;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3);word-break:keep-all}
 .voice-toast[hidden]{display:none}
+/* 성경읽기 설명 메모창 */
+.bb-help-btn{vertical-align:middle;font:inherit;font-size:.8rem;font-weight:700;padding:5px 12px;border:1px solid #7a5c2e;border-radius:999px;background:#fff;color:#7a5c2e;cursor:pointer;white-space:nowrap}
+.bb-help-btn:hover{background:#fbf6ea}
+.bb-memo{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+.bb-memo[hidden]{display:none}
+.bb-memo-box{width:min(92vw,560px);max-height:82vh;display:flex;flex-direction:column;background:#fffbe8;border:1px solid #e6d9a8;border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.3);overflow:hidden}
+.bb-memo-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e6d9a8;background:#fff3c4}
+.bb-memo-x{border:0;background:transparent;font-size:1.1rem;cursor:pointer;color:#555;padding:2px 6px}
+.bb-memo-body{overflow:auto;padding:14px 18px 18px;line-height:1.7;font-size:.95rem;word-break:keep-all}
+.bb-memo-body p{margin:0 0 10px}
 /* 성경각권 자료실 */
 .bible-lib-btn{display:none;align-items:center;vertical-align:middle;margin-left:8px;padding:5px 12px;border-radius:999px;background:#7a5c2e;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;text-decoration:none}
 body.logged-in .bible-lib-btn{display:inline-flex}
@@ -983,7 +993,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       </ul>
       <span class="visit-today" id="visit-today" hidden></span>
       <div class="login-box" id="login-box"></div>
-      <span class="voice-badge" id="voice-badge" hidden><span class="vb-text">🎤 음성명령 작동중</span><span class="nav-tip"><b>음성명령</b>찬양과 성경읽기 음성명령을 하시면 실행됩니다. 찬양은 메인 찬양 버튼처럼 가운데 창에서 바로 재생되고, 성경읽기는 로그인하신 뒤 성경읽기 페이지를 엽니다.</span></span>
+      
     </nav>
   </div>
 </header>
@@ -1174,8 +1184,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <section class="view page" data-view="bible">
   <div class="wrap">
     <div class="page-head">
-      <h2>성경읽기 <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <a class="bible-lib-btn" href="#library">📚 성경각권자료실</a> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
-      <p class="lead">ㅇ 눈으로 성경읽기: 본문 위의 동그란 <b>눈으로 성경읽기</b> 버튼을 누르면 시작됩니다. 버튼을 누르지 않으면 화면을 움직여도 기록되지 않습니다.<br>ㅇ 컴퓨터: 마우스를 절 위로 지나가면 그 절이 회색으로 바뀝니다.<br>ㅇ 스마트폰: 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.<br>모든 절을 지나 화면 끝까지 내려가면 다음 버튼이 깜박입니다. 다시 누르면 꺼집니다.<br>ㅇ 절 복사: 컴퓨터는 절을 클릭하고 Shift+클릭으로 범위를 넓힌 뒤 오른쪽 버튼을 누르면 복사됩니다. 휴대폰은 절을 길게 누르면 복사 선택 모드가 되고, 절을 눌러 범위를 정한 뒤 📋 복사를 누릅니다.<br>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p>
+      <h2>성경읽기 <button type="button" class="bb-help-btn" id="bb-help-btn">📖 설명보기</button> <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <a class="bible-lib-btn" href="#library">📚 성경각권자료실</a> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
+      <div class="bb-memo" id="bb-memo" hidden role="dialog" aria-modal="true" aria-labelledby="bb-memo-title"><div class="bb-memo-box"><div class="bb-memo-head"><b id="bb-memo-title">📝 성경읽기 설명</b><button type="button" class="bb-memo-x" id="bb-memo-close" aria-label="닫기">✕</button></div><div class="bb-memo-body"><p>ㅇ 눈으로 성경읽기: 본문 위의 동그란 <b>눈으로 성경읽기</b> 버튼을 누르면 시작됩니다. 버튼을 누르지 않으면 화면을 움직여도 기록되지 않습니다.</p><p>ㅇ 컴퓨터: 마우스를 절 위로 지나가면 그 절이 회색으로 바뀝니다.</p><p>ㅇ 스마트폰: 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.</p><p>모든 절을 지나 화면 끝까지 내려가면 다음 버튼이 깜박입니다. 다시 누르면 꺼집니다.</p><p>ㅇ 절 복사: 컴퓨터는 절을 클릭하고 Shift+클릭으로 범위를 넓힌 뒤 오른쪽 버튼을 누르면 복사됩니다. 휴대폰은 절을 길게 누르면 복사 선택 모드가 되고, 절을 눌러 범위를 정한 뒤 📋 복사를 누릅니다.</p><p>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p></div></div></div>
     </div>
     <div class="bible-tabs">
       <button class="btn on" type="button" data-btab="read">📖 성경 읽기</button>
@@ -1440,6 +1450,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     // 최근예배영상이 재생 중이면 다른 페이지로 옮길 때 멈추고 뷰어를 원래대로 돌려 놓습니다.
     if(name !== 'bible' && typeof ttsStop === 'function') ttsStop();
     route_current = name;
+    if(name !== 'bible' && micOn) micStop();   // 성경읽기 밖에서는 듣지 않습니다
     micLabel();
     if(BADGE_BOARDS.includes(name)) markSeen(name);
     if(name === 'bible'){ loadBible(); bbRefresh(); syncRec(); if(!micOn && SR) micStart(); }   // 성경읽기 페이지에 들어오면 음성명령을 듣습니다
@@ -5116,7 +5127,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   /* 음성으로 '다음' 말하기: 한 장을 다 읽으면 마이크가 켜져서 '다음'을 기다립니다 */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null, micOn = false;
-  function micLabel(){ bbAll('mic').forEach(b => { b.textContent = micOn ? '🎤 듣는 중' : '🎤 음성명령'; b.classList.toggle('on', micOn); }); const vb = document.getElementById('voice-badge'); if(vb) vb.hidden = !micOn; const bvb = document.getElementById('bb-voice-badge'); if(bvb) bvb.hidden = !(micOn && route_current === 'bible'); }
+  function micLabel(){ bbAll('mic').forEach(b => { b.textContent = micOn ? '🎤 듣는 중' : '🎤 음성명령'; b.classList.toggle('on', micOn); }); const bvb = document.getElementById('bb-voice-badge'); if(bvb) bvb.hidden = !(micOn && route_current === 'bible'); }
   // 음성명령: 읽기시작 · 이어읽기 · 정지 · 다음 (다음은 장을 다 읽은 뒤에만)
   let lastMicCmd = '', lastMicAt = 0;
   function micRunCmd(name, fn){
@@ -5139,16 +5150,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   // 작동중 표시를 누르면 사용 안내를 보여 줍니다
   document.addEventListener('click', e => {
     if(!e.target.closest) return;
-    if(e.target.closest('#bb-voice-badge')) voiceToast('성경읽기 음성명령: "읽기시작" 소리로 읽기 시작 · "이어읽기" 저장된 자리부터 이어서 읽기 · "정지" 소리 읽기 멈춤 · "다음" 장을 다 읽어 다음이 깜박일 때 다음 장으로 넘어감. 찬양과 성경읽기는 어느 화면에서나 말할 수 있습니다.', 12000);
+    if(e.target.closest('#bb-voice-badge')) voiceToast('성경읽기 음성명령: "읽기시작" 소리로 읽기 시작 · "이어읽기" 저장된 자리부터 이어서 읽기 · "정지" 소리 읽기 멈춤 · "다음" 장을 다 읽어 다음이 깜박일 때 다음 장으로 넘어감.', 12000);
   });
   function micCommand(said, speaking){
-    // 어느 화면에서나: 찬양 · 말씀읽기
-    if(/찬양/.test(said) && said.length <= 10) return micRunCmd('찬양', () => heroPraiseEntry());   // 메인 찬양 버튼과 같이 가운데 뷰어에서 바로 재생
-    if(/성경읽기|말씀읽기/.test(said)) return micRunCmd('성경읽기', () => {
-      // 로그인된 상태일 때만 성경읽기 페이지를 엽니다
-      if(!loginGet()){ voiceToast('먼저 로그인해 주세요. 위 로그인 칸에서 로그인한 뒤 다시 말씀해 주세요.'); return; }
-      location.hash = '#bible';
-    });
     // 성경읽기 화면에서만: 읽기시작 · 이어읽기 · 정지 · 다음
     if(route_current !== 'bible') return false;
     if(/읽기시작/.test(said)) return micRunCmd('읽기 시작', () => ttsPlay());
@@ -5166,6 +5170,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function micStart(){
     if(!SR){ bbNote('이 브라우저는 음성 인식을 지원하지 않습니다.'); return; }
+    if(route_current !== 'bible') return;   // 음성명령은 성경읽기 페이지 안에서만 듣습니다
     if(micOn) return;
     rec = new SR();
     rec.lang = 'ko-KR';
@@ -5913,7 +5918,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   wireAdmin();
   updateLiveButton();
   setInterval(updateLiveButton, 30000);
-  if(SR) micStart();   // 홈페이지에 접속하면 음성명령을 바로 듣습니다
   const lastBtn = document.getElementById('yt-last');
   if(lastBtn) lastBtn.addEventListener('click', heroToggleLast);
   // 이미 홈(#home)에 있을 때 홈 버튼을 누르면 뷰어를 닫고 처음 카드 화면으로 돌아갑니다.
@@ -5999,6 +6003,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   wireBadges();
   wireLiveLabel();
 })();
+  // 성경읽기 설명 메모창
+  (function(){
+    const memo = document.getElementById('bb-memo');
+    const open = () => { memo.hidden = false; document.getElementById('bb-memo-close').focus(); };
+    const close = () => { memo.hidden = true; };
+    document.getElementById('bb-help-btn').addEventListener('click', open);
+    document.getElementById('bb-memo-close').addEventListener('click', close);
+    memo.addEventListener('click', e => { if(e.target === memo) close(); });
+    document.addEventListener('keydown', e => { if(e.key === 'Escape' && !memo.hidden) close(); });
+  })();
 </script>
 </body>
 </html>
