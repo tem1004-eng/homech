@@ -3293,7 +3293,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(heroMode === 'live') return;
     livePlaying = false; liveSeen = false;
     heroShow('live', `
-        <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&mute=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div class="live-wait" id="live-wait">실시간예배를 준비중입니다<small>잠시만 기다리시면 실시간 예배영상이 시작됩니다</small></div>`);
+        <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div class="live-wait" id="live-wait">실시간예배를 준비중입니다<small>잠시만 기다리시면 실시간 예배영상이 시작됩니다</small></div>`);
     const f = document.getElementById('live-frame');
     if(f) f.addEventListener('load', () => {
       try{ f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'live-frame' }), '*'); }catch(_){}
@@ -3307,6 +3307,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const f = document.getElementById('live-frame');
     if(f) f.src = f.src.replace(/&_r=\d+/, '') + '&_r=' + Date.now();
   }
+  // 소리 있는 자동재생은 사용자가 화면을 한 번 누른 뒤에만 허용되므로, 처음 누를 때 실시간 창을 다시 불러옵니다.
+  document.addEventListener('pointerdown', () => {
+    if(heroMode !== 'live' || livePlaying) return;
+    const f = document.getElementById('live-frame');
+    if(f) f.src = f.src.replace(/&_r=\d+/, '') + '&_r=' + Date.now();
+  }, { passive: true });
   // 유튜브 플레이어가 보내는 재생 상태를 받아, 재생 중인지 확인합니다 (1 재생, 3 버퍼링)
   window.addEventListener('message', e => {
     if(!String(e.origin || '').includes('youtube.com')) return;
