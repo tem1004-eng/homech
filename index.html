@@ -4567,9 +4567,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     postJSON({ action:'adminMembers', adminPassword: cur.pw }).then(out => {
       if(!out.ok){ body.innerHTML = `<p class="info-foot">${esc(out.error || '불러오지 못했습니다.')}</p>`; return; }
       const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '방문 기록 없음';
-      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td><button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
+      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td>${m.visits || 0}번</td><td><button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
       body.innerHTML = `<h4>회원 ${out.members.length}명 <small>(마지막 방문 순)</small></h4>
-        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>삭제</th></tr>${rows || '<tr><td colspan="5">아직 회원이 없습니다.</td></tr>'}</table>
+        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>방문 횟수</th><th>삭제</th></tr>${rows || '<tr><td colspan="6">아직 회원이 없습니다.</td></tr>'}</table>
         <p class="info-foot"><button type="button" class="mini" data-info="back">◀ 통계로 돌아가기</button></p>`;
     }).catch(() => { body.innerHTML = '<p class="info-foot">불러오지 못했습니다.</p>'; });
   }
