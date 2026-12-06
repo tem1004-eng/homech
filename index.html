@@ -3293,7 +3293,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   let liveWatchTimer = null, livePlaying = false, liveSeen = false;
   function heroLiveOn(){
     if(heroMode === 'live') return;
-    livePlaying = false; liveSeen = false; liveTries = 0; liveMuted = false;
+    livePlaying = false; liveSeen = false; liveTries = 0; liveMuted = false; liveAutoMuted = false;
     heroShow('live', `
         <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div class="live-wait" id="live-wait">실시간예배를 준비중입니다<small>잠시만 기다리시면 실시간 예배영상이 시작됩니다</small></div><button class="live-sound" id="live-sound" type="button">🔇 소리끄기</button>`);
     const f = document.getElementById('live-frame');
@@ -3303,7 +3303,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     clearInterval(liveWatchTimer);
     liveWatchTimer = setInterval(liveWatch, 20000);
   }
-  let liveTries = 0, liveMuted = false;
+  let liveTries = 0, liveMuted = false, liveAutoMuted = false;
   function liveReload(){
     const f = document.getElementById('live-frame');
     if(!f) return;
@@ -3318,7 +3318,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(livePlaying) return;   // 재생 중이면 건드리지 않습니다
     liveTries++;
     // 소리 있는 재생이 두 번 막히면 음소거로 불러와서 화면이라도 먼저 보이게 합니다
-    if(liveTries >= 3 && !liveMuted){ liveMuted = true; liveSoundLabel(); }
+    if(liveTries >= 3 && !liveMuted){ liveMuted = true; liveAutoMuted = true; liveSoundLabel(); }
     liveReload();
   }
   // 소리 있는 자동재생은 사용자가 화면을 한 번 누른 뒤에만 허용되므로, 처음 누를 때 실시간 창을 다시 불러옵니다.
@@ -3343,8 +3343,18 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     let d = e.data;
     if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch(_){ return; } }
     if(!d || typeof d !== 'object') return;
+    const lf = document.getElementById('live-frame');
+    // 실시간 창의 플레이어가 알려 주는 소리 상태에 버튼을 맞춥니다
+    if(lf && e.source === lf.contentWindow && d.info && typeof d.info === 'object' && typeof d.info.muted === 'boolean'){
+      liveMuted = d.info.muted; liveSoundLabel();
+    }
     const st = d.info && typeof d.info === 'object' ? d.info.playerState : (d.event === 'onStateChange' ? d.info : undefined);
     if(typeof st !== 'number') return;
+    // 음소거로 시작했다면, 재생이 시작된 뒤 소리 켜기를 한 번 시도합니다
+    if(st === 1 && liveAutoMuted && lf && e.source === lf.contentWindow){
+      liveAutoMuted = false;
+      try{ lf.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*'); }catch(_){}
+    }
     liveSeen = true;
     livePlaying = (st === 1 || st === 3);
     // 방송이 재생되면 안내 문구를 가리고, 재생이 멈추면 다시 보여 줍니다
