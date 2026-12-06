@@ -305,6 +305,7 @@ body.admin-login .vh-toggle{display:inline-flex}
 @media (max-width:760px){.shop-panes{grid-template-columns:1fr}}
 /* 다음 장 버튼: 항상 눈에 띄게, 한 장을 다 읽으면 깜박임 */
 .bb-next{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;font-size:.92rem;padding:7px 14px}
+.bb-rate{display:inline-flex;align-items:center;gap:4px;font-size:.85rem}
 .bb-next.bb-ready{animation:bbBlink 1s ease-in-out infinite;box-shadow:0 0 0 3px #ffd54a}
 @keyframes bbBlink{0%,100%{background:var(--accent);transform:scale(1)}50%{background:#e8891d;transform:scale(1.08)}}
 /* 하단 고정 성경 메뉴: 성경 읽기 화면에서 항상 보임 */
@@ -4484,6 +4485,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <div class="bb-btns">
           <button class="mini" type="button" data-bb="prev">‹ 이전</button>
           <button class="mini bb-next" type="button" data-bb="next">다음 ›</button>
+          <label class="bb-rate">속도 <select data-bb="rate"><option value="0.8">느리게</option><option value="1" selected>보통</option><option value="1.3">빠르게</option></select></label>
           <button class="btn" type="button" data-bb="play">🔊 읽기 시작</button>
           <button class="btn" type="button" data-bb="stop">⏹ 정지</button>
           <button class="mini" type="button" data-bb="done">✔ 다 읽음</button>
@@ -4754,15 +4756,27 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function ttsPlayOrChoose(){
     ttsPlay();
   }
-  function bbMove(dir){
+  function bbMove(dir, keepSpeaking){
     if(!BIBLE){ loadBible(); return; }
     const [bi, c] = bbPos();
     const pos = BIBLE_CHAPTERS.findIndex(x => x[0] === bi && x[1] === c) + dir;
     if(pos < 0 || pos >= BIBLE_CHAPTERS.length) return;
     const [nb, nc] = BIBLE_CHAPTERS[pos];
-    bbSetPos(nb, nc, dir > 0 && hasTTS());   // 다음 장은 1절부터 바로 읽기 시작
+    // 다음 장으로 넘어가면 지금 장을 읽은 것으로 기록합니다 (눈으로 읽었든, 말로 '다음'이라고 했든)
+    if(dir > 0) markChapterRead(bi, c);
+    // 눈으로 읽다가 손으로 누른 '다음'은 소리 없이 다음 장을 엽니다. 소리로 읽는 중이거나 말로 '다음'을 한 경우에만 이어서 읽습니다
+    const speaking = hasTTS() && (speechSynthesis.speaking || speechSynthesis.pending);
+    bbSetPos(nb, nc, dir > 0 && (!!keepSpeaking || speaking));
   }
 
+  // 눈으로 읽을 때: 본문 끝이 보이면 다음 버튼을 깜박여서 손으로 누르도록 알려 줍니다
+  function bbCheckEnd(){
+    const el = bbTextEl(); if(!el || !el.isConnected) return;
+    const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 24 || el.getBoundingClientRect().bottom <= window.innerHeight;
+    if(atEnd) bbAll('next').forEach(b => b.classList.add('bb-ready'));
+    else if(!(hasTTS() && speechSynthesis.speaking)) bbAll('next').forEach(b => b.classList.remove('bb-ready'));
+  }
+  document.addEventListener('scroll', bbCheckEnd, true);
   /* 통독 기록 */
   function markVerseDone(bi, c, i){
     const rec = recGet(); if(!rec) return;
@@ -4842,7 +4856,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           // '다음'을 여러 가지로 잘못 들은 말도 '다음'으로 봅니다 (다음장, 다음에, 다믐, 담음 …)
           if(/다음|다믐|담음|다움|나음/.test(said) && nxt && nxt.classList.contains('bb-ready')){
             micStop();
-            bbMove(1);
+            bbMove(1, true);
             return;
           }
         }
