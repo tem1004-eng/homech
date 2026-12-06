@@ -381,6 +381,18 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .bb-memo-x{border:0;background:transparent;font-size:1.1rem;cursor:pointer;color:#555;padding:2px 6px}
 .bb-memo-body{overflow:auto;padding:14px 18px 18px;line-height:1.7;font-size:.95rem;word-break:keep-all}
 .bb-memo-body p{margin:0 0 10px}
+.msg-dot{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:.72rem;line-height:18px;text-align:center}
+.msg-dot[hidden]{display:none}
+.msg-b{max-width:85%;padding:9px 12px;margin:6px 0;border-radius:12px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;background:#fff;border:1px solid var(--line)}
+.msg-b.me{margin-left:auto;background:#e8f1ff;border-color:#c9dcf7}
+.msg-b.adm{margin-right:auto}
+.msg-meta{font-size:.72rem;color:var(--muted);margin-top:4px}
+.msg-read{font-size:.72rem;color:#2f7d4f;font-weight:700;margin-top:2px}
+.msg-note{font-size:.85rem;color:var(--muted);margin:6px 0}
+.msg-row{padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.msg-row:hover{background:#fbf6ea}
+.msg-compose{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.msg-compose textarea{width:100%;min-height:72px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
 /* 성경각권 자료실 */
 .bible-lib-btn{display:none;align-items:center;vertical-align:middle;margin-left:8px;padding:5px 12px;border-radius:999px;background:#7a5c2e;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;text-decoration:none}
 body.logged-in .bible-lib-btn{display:inline-flex}
@@ -1318,6 +1330,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
+<div class="bb-memo" id="msg-pop" hidden><div class="bb-memo-box" style="width:min(94vw,520px)"><div class="bb-memo-head"><b>📨 관리자 메세지가 도착했습니다</b><button type="button" class="bb-memo-x" data-pop="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-pop-body"></div></div></div>
+<div class="bb-memo" id="msg-overlay" hidden><div class="bb-memo-box" style="width:min(94vw,580px)"><div class="bb-memo-head"><b id="msg-title">✉️ 메세지</b><button type="button" class="bb-memo-x" id="msg-close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-body"></div></div></div>
 <div id="bstat-overlay" aria-hidden="true"><div id="bstat-box" role="dialog" aria-modal="true" aria-labelledby="bstat-title"><div class="guide-head"><h3 id="bstat-title">📖 성경통독 상황보기 (관리자)</h3><button type="button" class="guide-x" data-bstat="close" aria-label="닫기">✕</button></div><div class="bs-tabs"><button type="button" data-bs="day">일간</button><button type="button" data-bs="week">주간</button><button type="button" data-bs="month">월간</button><button type="button" data-bs="year">년간</button></div><div id="bstat-body"></div></div></div>
 <div id="info-overlay" aria-hidden="true"><div id="info-box" role="dialog" aria-modal="true" aria-labelledby="info-title"><div class="guide-head"><h3 id="info-title">📊 정보보기 (관리자)</h3><button type="button" class="guide-x" id="info-close" data-info="close" aria-label="닫기">✕</button></div><div id="info-body"></div></div></div>
 <div id="guide-overlay" aria-hidden="true"><div id="guide-box" role="dialog" aria-modal="true" aria-labelledby="guide-title">
@@ -4386,8 +4400,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button>' : ''}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지</button>' : '<button type="button" class="login-btn" data-login="msg">✉️ 관리자 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
+      if(cur.kind === 'gen' && window.chMsg) window.chMsg.check(true);
       return;
     }
     noticeSeq++;
@@ -4552,13 +4567,26 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     postJSON({ action:'adminMembers', adminPassword: cur.pw }).then(out => {
       if(!out.ok){ body.innerHTML = `<p class="info-foot">${esc(out.error || '불러오지 못했습니다.')}</p>`; return; }
       const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '방문 기록 없음';
-      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td></tr>`).join('');
+      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td><button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
       body.innerHTML = `<h4>회원 ${out.members.length}명 <small>(마지막 방문 순)</small></h4>
-        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th></tr>${rows || '<tr><td colspan="4">아직 회원이 없습니다.</td></tr>'}</table>
+        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>삭제</th></tr>${rows || '<tr><td colspan="5">아직 회원이 없습니다.</td></tr>'}</table>
         <p class="info-foot"><button type="button" class="mini" data-info="back">◀ 통계로 돌아가기</button></p>`;
     }).catch(() => { body.innerHTML = '<p class="info-foot">불러오지 못했습니다.</p>'; });
   }
+  // 회원 삭제 (관리자): 로그인과 성경통독 기록을 지웁니다. 글은 그대로 남습니다.
+  async function memberDelete(key, name){
+    const cur = loginGet();
+    if(!cur || cur.kind !== 'adm') return;
+    if(!confirm(`'${name}' 회원을 삭제할까요?\n삭제하면 이 비밀번호로 로그인할 수 없고, 성경통독 기록도 지워집니다. 되돌릴 수 없습니다.`)) return;
+    try{
+      const out = await postJSON({ action:'memberDelete', adminPassword: cur.pw, key });
+      if(!out.ok){ alert(out.error || '삭제하지 못했습니다.'); return; }
+      openMembers();
+    }catch(e){ alert('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+  }
   infoOverlay.addEventListener('click', e => {
+    const md = e.target.closest('[data-mdel]');
+    if(md){ memberDelete(md.dataset.mdel, md.dataset.mname); return; }
     const mb = e.target.closest('[data-info="members"],[data-info="back"]');
     if(mb){ if(mb.dataset.info === 'members') openMembers(); else openAdminInfo(); return; }
     if(e.target === infoOverlay || e.target.closest('[data-info="close"]')) infoClose();
@@ -4624,6 +4652,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       else if(a === 'name') doNameStep();
       else if(a === 'cancel'){ loginPending = null; renderLogin(); }
       else if(a === 'info'){ openAdminInfo(); }
+      else if(a === 'msg'){ if(window.chMsg) window.chMsg.open(); }
       else { loginSet(null); loginPending = null; renderLogin(); bbRefresh(); }
     });
     box.addEventListener('change', e => {
@@ -6029,6 +6058,141 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   bbSetup();
   wireBadges();
   wireLiveLabel();
+  /* ---------- 관리자 ↔ 회원 메세지 ----------
+     관리자가 먼저 보내고, 회원은 관리자 메세지에만 답장할 수 있습니다. */
+  (function(){
+    const ov = document.getElementById('msg-overlay');
+    const bodyEl = document.getElementById('msg-body');
+    const titleEl = document.getElementById('msg-title');
+    const fmtAt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '';
+    const show = (title, html) => { titleEl.textContent = title; bodyEl.innerHTML = html; ov.hidden = false; };
+    const hide = () => { ov.hidden = true; };
+    const setDot = n => { const d = document.getElementById('msg-dot'); if(d){ d.hidden = !n; d.textContent = n || ''; } };
+    // 말풍선: 내 쪽은 오른쪽
+    const bubble = (m, viewerAdmin) => {
+      const mine = viewerAdmin ? m.sender === 'adm' : m.sender === 'mem';
+      const who = m.sender === 'adm' ? '관리자' : '회원';
+      // 관리자가 보낸 메세지에는 회원이 읽었는지 표시합니다
+      const rd = viewerAdmin && m.sender === 'adm' ? `<div class="msg-read">${m.readAt ? '✔ ' + esc(fmtAt(m.readAt)) + ' 읽음' : '아직 안 읽음'}</div>` : '';
+      return `<div class="msg-b ${mine ? 'me' : 'adm'}">${esc(m.text)}<div class="msg-meta">${who} · ${esc(fmtAt(m.at))}</div>${rd}</div>`;
+    };
+    const composeBlock = (key, name, label) => `<div class="msg-compose"><textarea id="msg-send-txt" maxlength="1000" placeholder="${key === '*' ? '전체 회원에게 보낼 내용' : '보낼 내용'}을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="send" data-key="${esc(key)}" data-name="${esc(name || '')}">${label}</button></p></div>`;
+    const errOf = (e, fallback) => esc(errText(e && e.message) || fallback);
+
+    ov.addEventListener('click', e => { if(e.target === ov || e.target.closest('#msg-close')) hide(); });
+    document.addEventListener('keydown', e => { if(e.key === 'Escape' && !ov.hidden) hide(); });
+    bodyEl.addEventListener('click', e => {
+      const t = e.target.closest('[data-msg]'); if(!t) return;
+      const a = t.dataset.msg;
+      if(a === 'reply') memberReply();
+      else if(a === 'open') adminThread(t.dataset.key, t.dataset.name);
+      else if(a === 'back') adminInbox();
+      else if(a === 'send') adminSend(t.dataset.key, t.dataset.name);
+    });
+
+    /* 회원 쪽 */
+    async function openMember(){
+      const cur = loginGet(); if(!cur || cur.kind !== 'gen') return;
+      show('✉️ 관리자 메세지', '<p class="msg-note">불러오는 중…</p>');
+      try{
+        const out = await postJSON({ action:'msgMine', password: cur.pw });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        setDot(0);
+        const list = out.messages.length ? out.messages.map(m => bubble(m, false)).join('') : '<p class="msg-note">아직 받은 메세지가 없습니다.</p>';
+        const form = out.canReply
+          ? `<div class="msg-compose"><p class="msg-note">관리자 메세지에 답장할 수 있습니다. 답장은 한 번에 한 번씩 보낼 수 있습니다.</p><textarea id="msg-reply-txt" maxlength="1000" placeholder="답장 내용을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="reply">답장 보내기</button></p></div>`
+          : '<p class="msg-note">관리자가 보낸 메세지에만 답장할 수 있습니다.</p>';
+        show('✉️ 관리자 메세지', list + form);
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+      }catch(e){ show('✉️ 관리자 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p>`); }
+    }
+    async function memberReply(){
+      const cur = loginGet(); const txt = document.getElementById('msg-reply-txt');
+      const t = txt ? txt.value.trim() : '';
+      if(!cur || !t){ alert('답장 내용을 넣어 주세요.'); return; }
+      try{
+        const out = await postJSON({ action:'msgReply', password: cur.pw, text: t });
+        if(!out.ok){ alert(out.error || '보내지 못했습니다.'); return; }
+        openMember();
+      }catch(e){ alert('보내지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+    }
+    // 로그인 후(자동 로그인 포함)에는 안 읽은 관리자 메세지를 가운데 팝업으로 보여 줍니다. 3분마다의 확인은 빨간 점만 갱신합니다.
+    let popBusy = false;
+    async function checkCount(pop){
+      const cur = loginGet(); if(!cur || cur.kind !== 'gen') return;
+      if(pop && popBusy) return;
+      if(pop) popBusy = true;
+      try{
+        const out = await postJSON({ action:'msgCount', password: cur.pw });
+        if(!out.ok) return;
+        setDot(out.unread);
+        if(pop && out.unread > 0) await showPopup(out.unread);
+      }catch(e){}
+      finally{ popBusy = false; }
+    }
+    // 안 읽은 관리자 메세지를 팝업에 보여 주고 읽음 처리합니다
+    async function showPopup(unread){
+      const cur = loginGet(); if(!cur) return;
+      const out = await postJSON({ action:'msgMine', password: cur.pw });
+      if(!out.ok) return;
+      const adm = out.messages.filter(m => m.sender === 'adm').slice(-unread);
+      if(!adm.length) return;
+      const pb = document.getElementById('msg-pop-body');
+      pb.innerHTML = adm.map(m => bubble(m, false)).join('') +
+        `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">${out.canReply ? '<button type="button" class="btn" data-pop="reply">답장하기</button>' : ''}<button type="button" class="mini" data-pop="close">확인</button></div>`;
+      document.getElementById('msg-pop').hidden = false;
+      setDot(0);
+    }
+    const popEl = document.getElementById('msg-pop');
+    popEl.addEventListener('click', e => {
+      if(e.target === popEl){ popEl.hidden = true; return; }
+      const t = e.target.closest('[data-pop]'); if(!t) return;
+      popEl.hidden = true;
+      if(t.dataset.pop === 'reply') openMember();
+    });
+
+    /* 관리자 쪽 */
+    async function adminInbox(){
+      const cur = loginGet(); if(!cur || cur.kind !== 'adm') return;
+      show('✉️ 회원 메세지', '<p class="msg-note">불러오는 중…</p>');
+      try{
+        const out = await postJSON({ action:'msgInbox', adminPassword: cur.pw });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        const rows = out.threads.map(t => `<div class="msg-row" data-msg="open" data-key="${esc(t.key)}" data-name="${esc(t.name)}"><b>${esc(t.name)}</b>${t.unread ? ` <span class="msg-dot">${t.unread}</span>` : ''}<div class="msg-note">${t.last.sender === 'adm' ? '나: ' : ''}${esc(t.last.text)} · ${esc(fmtAt(t.last.at))}${t.last.sender === 'adm' ? (t.last.readAt ? ' · ✔ 읽음' : ' · 아직 안 읽음') : ''}</div></div>`).join('');
+        show('✉️ 회원 메세지', composeBlock('*', '', '전체 회원에게 보내기') + `<h4>대화 (${out.threads.length}명)</h4>` + (rows || '<p class="msg-note">아직 주고받은 메세지가 없습니다.</p>'));
+      }catch(e){ show('✉️ 회원 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p>`); }
+    }
+    async function adminThread(key, name){
+      const cur = loginGet(); if(!cur || cur.kind !== 'adm') return;
+      show('✉️ ' + name, '<p class="msg-note">불러오는 중…</p>');
+      try{
+        const out = await postJSON({ action:'msgThread', adminPassword: cur.pw, key });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        const list = out.messages.length ? out.messages.map(m => bubble(m, true)).join('') : '<p class="msg-note">아직 주고받은 메세지가 없습니다.</p>';
+        show('✉️ ' + out.name, `<p><button type="button" class="mini" data-msg="back">◀ 목록으로</button></p>${list}${composeBlock(key, out.name, '보내기')}`);
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+      }catch(e){ show('✉️ 회원 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p><p><button type="button" class="mini" data-msg="back">◀ 목록으로</button></p>`); }
+    }
+    async function adminSend(key, name){
+      const cur = loginGet(); const txt = document.getElementById('msg-send-txt');
+      const t = txt ? txt.value.trim() : '';
+      if(!cur || !t){ alert('보낼 내용을 넣어 주세요.'); return; }
+      if(key === '*' && !confirm('전체 회원에게 메세지를 보낼까요?')) return;
+      try{
+        const out = await postJSON({ action:'msgSend', adminPassword: cur.pw, key, text: t });
+        if(!out.ok){ alert(out.error || '보내지 못했습니다.'); return; }
+        alert(`${out.sent}명에게 보냈습니다.`);
+        if(key === '*') adminInbox(); else adminThread(key, name);
+      }catch(e){ alert('보내지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+    }
+
+    window.chMsg = {
+      open(){ const cur = loginGet(); if(!cur) return; if(cur.kind === 'adm') adminInbox(); else openMember(); },
+      check: checkCount
+    };
+    setInterval(() => checkCount(false), 180000);
+    checkCount(true);   // 페이지를 열 때 이미 로그인되어 있으면(자동 로그인 포함) 안 읽은 메세지를 팝업으로 보여 줍니다
+  })();
 })();
   // 성경읽기 설명 메모창
   (function(){
