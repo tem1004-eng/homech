@@ -1330,6 +1330,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
+<div class="bb-memo" id="mgmt-overlay" hidden><div class="bb-memo-box" style="width:min(92vw,360px)"><div class="bb-memo-head"><b>관리</b><button type="button" class="bb-memo-x" data-mg="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="mgmt-body"></div></div></div>
 <div class="bb-memo" id="msg-pop" hidden><div class="bb-memo-box" style="width:min(94vw,520px)"><div class="bb-memo-head"><b>📨 관리자 메세지가 도착했습니다</b><button type="button" class="bb-memo-x" data-pop="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-pop-body"></div></div></div>
 <div class="bb-memo" id="msg-overlay" hidden><div class="bb-memo-box" style="width:min(94vw,580px)"><div class="bb-memo-head"><b id="msg-title">✉️ 메세지</b><button type="button" class="bb-memo-x" id="msg-close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-body"></div></div></div>
 <div id="bstat-overlay" aria-hidden="true"><div id="bstat-box" role="dialog" aria-modal="true" aria-labelledby="bstat-title"><div class="guide-head"><h3 id="bstat-title">📖 성경통독 상황보기 (관리자)</h3><button type="button" class="guide-x" data-bstat="close" aria-label="닫기">✕</button></div><div class="bs-tabs"><button type="button" data-bs="day">일간</button><button type="button" data-bs="week">주간</button><button type="button" data-bs="month">월간</button><button type="button" data-bs="year">년간</button></div><div id="bstat-body"></div></div></div>
@@ -4400,7 +4401,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지</button>' : '<button type="button" class="login-btn" data-login="msg">✉️ 관리자 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지</button>' : '<button type="button" class="login-btn" data-login="msg">관리<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
       if(cur.kind === 'gen' && window.chMsg) window.chMsg.check(true);
       return;
@@ -6101,9 +6102,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(!out.ok) throw new Error(out.error || 'failed');
         setDot(0);
         const list = out.messages.length ? out.messages.map(m => bubble(m, false)).join('') : '<p class="msg-note">아직 받은 메세지가 없습니다.</p>';
-        const form = out.canReply
-          ? `<div class="msg-compose"><p class="msg-note">관리자 메세지에 답장할 수 있습니다. 답장은 한 번에 한 번씩 보낼 수 있습니다.</p><textarea id="msg-reply-txt" maxlength="1000" placeholder="답장 내용을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="reply">답장 보내기</button></p></div>`
-          : '<p class="msg-note">관리자가 보낸 메세지에만 답장할 수 있습니다.</p>';
+        const form = `<div class="msg-compose"><p class="msg-note">관리자에게 메세지를 보낼 수 있습니다.</p><textarea id="msg-reply-txt" maxlength="1000" placeholder="관리자에게 보낼 내용을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="reply">보내기</button></p></div>`;
         show('✉️ 관리자 메세지', list + form);
         bodyEl.scrollTop = bodyEl.scrollHeight;
       }catch(e){ show('✉️ 관리자 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p>`); }
@@ -6115,6 +6114,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       try{
         const out = await postJSON({ action:'msgReply', password: cur.pw, text: t });
         if(!out.ok){ alert(out.error || '보내지 못했습니다.'); return; }
+        alert('관리자에게 보냈습니다.');
         openMember();
       }catch(e){ alert('보내지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
     }
@@ -6199,8 +6199,47 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       }catch(e){ alert('보내지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
     }
 
+    /* 회원 관리 패널: 이름 수정 · 관리자 메세지 */
+    const mgmtEl = document.getElementById('mgmt-overlay');
+    const mgmtBody = document.getElementById('mgmt-body');
+    function openMgmt(){
+      const cur = loginGet(); if(!cur || cur.kind !== 'gen') return;
+      mgmtBody.innerHTML = `<div class="mgmt-btns" style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn" data-mg="name">✏️ 이름 수정</button><button type="button" class="btn" data-mg="msg">✉️ 관리자 메세지</button></div>`;
+      mgmtEl.hidden = false;
+    }
+    function nameEdit(){
+      const cur = loginGet(); if(!cur) return;
+      mgmtBody.innerHTML = `<p class="msg-note">새 이름을 넣어 주세요. 다음부터는 이 이름으로 로그인합니다.</p><input id="mg-name" maxlength="40" value="${esc(cur.name || '')}" style="width:100%;box-sizing:border-box;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px"><p style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="mini" data-mg="back">취소</button><button type="button" class="btn" data-mg="save">저장</button></p>`;
+      document.getElementById('mg-name').focus();
+    }
+    async function saveName(){
+      const cur = loginGet(); const inp = document.getElementById('mg-name');
+      const name = inp ? inp.value.trim() : '';
+      if(!cur || !name){ alert('이름을 넣어 주세요.'); return; }
+      try{
+        const out = await postJSON({ action:'nameChange', password: cur.pw, name });
+        if(!out.ok){ alert(out.error || '저장하지 못했습니다.'); return; }
+        const remember = lsGet(REMEMBER_KEY, '0') === '1';
+        loginSet({ kind:'gen', pw: cur.pw, name: out.name }, remember);
+        try{ localStorage.setItem(DEVICE_KEY, JSON.stringify({ k: hashStr(cur.pw), name: out.name })); }catch(e){}
+        mgmtEl.hidden = true;
+        renderLogin();
+        alert('이름을 바꾸었습니다.');
+      }catch(e){ alert('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+    }
+    mgmtEl.addEventListener('click', e => {
+      if(e.target === mgmtEl){ mgmtEl.hidden = true; return; }
+      const t = e.target.closest('[data-mg]'); if(!t) return;
+      const a = t.dataset.mg;
+      if(a === 'close') mgmtEl.hidden = true;
+      else if(a === 'name') nameEdit();
+      else if(a === 'msg'){ mgmtEl.hidden = true; openMember(); }
+      else if(a === 'back') openMgmt();
+      else if(a === 'save') saveName();
+    });
+
     window.chMsg = {
-      open(){ const cur = loginGet(); if(!cur) return; if(cur.kind === 'adm') adminInbox(); else openMember(); },
+      open(){ const cur = loginGet(); if(!cur) return; if(cur.kind === 'adm') adminInbox(); else openMgmt(); },
       check: checkCount
     };
     setInterval(() => checkCount(false), 180000);
