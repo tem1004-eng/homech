@@ -4401,9 +4401,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지</button>' : '<button type="button" class="login-btn" data-login="msg">관리<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="msg">관리<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
-      if(cur.kind === 'gen' && window.chMsg) window.chMsg.check(true);
+      if(window.chMsg) window.chMsg.check(cur.kind === 'gen');
       return;
     }
     noticeSeq++;
@@ -6102,7 +6102,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(!out.ok) throw new Error(out.error || 'failed');
         setDot(0);
         const list = out.messages.length ? out.messages.map(m => bubble(m, false)).join('') : '<p class="msg-note">아직 받은 메세지가 없습니다.</p>';
-        const form = `<div class="msg-compose"><p class="msg-note">관리자에게 메세지를 보낼 수 있습니다.</p><textarea id="msg-reply-txt" maxlength="1000" placeholder="관리자에게 보낼 내용을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="reply">보내기</button></p></div>`;
+        const form = `<div class="msg-compose"><textarea id="msg-reply-txt" maxlength="1000" placeholder="관리자에게 보낼 내용을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="reply">보내기</button></p></div>`;
         show('✉️ 관리자 메세지', list + form);
         bodyEl.scrollTop = bodyEl.scrollHeight;
       }catch(e){ show('✉️ 관리자 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p>`); }
@@ -6120,8 +6120,18 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     // 로그인 후(자동 로그인 포함)에는 안 읽은 관리자 메세지를 가운데 팝업으로 보여 줍니다. 3분마다의 확인은 빨간 점만 갱신합니다.
     let popBusy = false;
+    // 관리자: 회원들이 보낸 안 읽은 메세지 수를 빨간 숫자로 보여 줍니다
+    async function adminCount(){
+      const cur = loginGet(); if(!cur || cur.kind !== 'adm') return;
+      try{
+        const out = await postJSON({ action:'msgInbox', adminPassword: cur.pw });
+        if(out.ok) setDot(out.threads.reduce((a, t) => a + (t.unread || 0), 0));
+      }catch(e){}
+    }
     async function checkCount(pop){
-      const cur = loginGet(); if(!cur || cur.kind !== 'gen') return;
+      const cur = loginGet(); if(!cur) return;
+      if(cur.kind === 'adm'){ adminCount(); return; }
+      if(cur.kind !== 'gen') return;
       if(pop && popBusy) return;
       if(pop) popBusy = true;
       try{
@@ -6160,6 +6170,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       try{
         const out = await postJSON({ action:'msgInbox', adminPassword: cur.pw });
         if(!out.ok) throw new Error(out.error || 'failed');
+        setDot(out.threads.reduce((a, t) => a + (t.unread || 0), 0));
         const rows = out.threads.map(t => `<div class="msg-row" data-msg="open" data-key="${esc(t.key)}" data-name="${esc(t.name)}"><b>${esc(t.name)}</b>${t.unread ? ` <span class="msg-dot">${t.unread}</span>` : ''}<div class="msg-note">${t.last.sender === 'adm' ? '나: ' : ''}${esc(t.last.text)} · ${esc(fmtAt(t.last.at))}${t.last.sender === 'adm' ? (t.last.readAt ? ' · ✔ 읽음' : ' · 아직 안 읽음') : ''}</div></div>`).join('');
         show('✉️ 회원 메세지', `<p><button type="button" class="btn" data-msg="pick">👥 회원 보기 (회원 선택해서 보내기)</button></p>` + composeBlock('*', '', '전체 회원에게 보내기') + `<h4>대화 (${out.threads.length}명)</h4>` + (rows || '<p class="msg-note">아직 주고받은 메세지가 없습니다.</p>'));
       }catch(e){ show('✉️ 회원 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p>`); }
@@ -6183,6 +6194,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(!out.ok) throw new Error(out.error || 'failed');
         const list = out.messages.length ? out.messages.map(m => bubble(m, true)).join('') : '<p class="msg-note">아직 주고받은 메세지가 없습니다.</p>';
         show('✉️ ' + out.name, `<p><button type="button" class="mini" data-msg="back">◀ 목록으로</button></p>${list}${composeBlock(key, out.name, '보내기')}`);
+        adminCount();
         bodyEl.scrollTop = bodyEl.scrollHeight;
       }catch(e){ show('✉️ 회원 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p><p><button type="button" class="mini" data-msg="back">◀ 목록으로</button></p>`); }
     }
