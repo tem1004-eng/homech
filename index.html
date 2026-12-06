@@ -437,6 +437,9 @@ body.admin-login .lib-form{display:grid}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
 #info-box{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#fff;border-radius:16px;border-top:6px solid var(--accent);padding:20px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.6}
+.info-pop{font:inherit;font-size:.8rem;font-weight:700;padding:5px 10px;border:1px solid var(--accent);border-radius:999px;background:#fff;color:var(--accent);cursor:pointer;margin-right:6px}
+body.info-window #info-pop{display:none}
+body.info-window #info-overlay{background:#f4f1ea}
 #info-box .guide-head{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:move;touch-action:none;user-select:none}
 #info-box h3{margin:0;font-size:1.15rem;color:var(--accent)}
 #info-box .guide-x{font:inherit;width:34px;height:34px;border:0;border-radius:50%;background:var(--accent-soft);color:var(--accent);cursor:pointer}
@@ -1336,7 +1339,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 <div class="bb-memo" id="msg-pop" hidden><div class="bb-memo-box" style="width:min(94vw,520px)"><div class="bb-memo-head"><b>📨 관리자 메세지가 도착했습니다</b><button type="button" class="bb-memo-x" data-pop="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-pop-body"></div></div></div>
 <div class="bb-memo" id="msg-overlay" hidden><div class="bb-memo-box" style="width:min(94vw,580px)"><div class="bb-memo-head"><b id="msg-title">✉️ 메세지</b><button type="button" class="bb-memo-x" id="msg-close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-body"></div></div></div>
 <div id="bstat-overlay" aria-hidden="true"><div id="bstat-box" role="dialog" aria-modal="true" aria-labelledby="bstat-title"><div class="guide-head"><h3 id="bstat-title">📖 성경통독 상황보기 (관리자)</h3><button type="button" class="guide-x" data-bstat="close" aria-label="닫기">✕</button></div><div class="bs-tabs"><button type="button" data-bs="day">일간</button><button type="button" data-bs="week">주간</button><button type="button" data-bs="month">월간</button><button type="button" data-bs="year">년간</button></div><div id="bstat-body"></div></div></div>
-<div id="info-overlay" aria-hidden="true"><div id="info-box" role="dialog" aria-modal="true" aria-labelledby="info-title"><div class="guide-head"><h3 id="info-title">📊 정보보기 (관리자)</h3><button type="button" class="guide-x" id="info-close" data-info="close" aria-label="닫기">✕</button></div><div id="info-body"></div></div></div>
+<div id="info-overlay" aria-hidden="true"><div id="info-box" role="dialog" aria-modal="true" aria-labelledby="info-title"><div class="guide-head"><h3 id="info-title">📊 정보보기 (관리자)</h3><span><button type="button" class="info-pop" id="info-pop" title="새 창으로 열어 화면 밖으로 옮길 수 있습니다">↗ 새 창</button> <button type="button" class="guide-x" id="info-close" data-info="close" aria-label="닫기">✕</button></span></div><div id="info-body"></div></div></div>
 <div id="guide-overlay" aria-hidden="true"><div id="guide-box" role="dialog" aria-modal="true" aria-labelledby="guide-title">
   <div class="guide-head"><h3 id="guide-title">📘 홈페이지 사용안내</h3><div class="guide-tools"><button type="button" class="guide-big" id="guide-big" aria-pressed="false">🔍 큰글자로 보기</button><button type="button" class="guide-big" id="guide-install" hidden>📲 바탕화면에 바로가기</button><button type="button" class="guide-x" id="guide-close" data-guide="close" aria-label="닫기">✕</button></div></div>
 
@@ -4433,6 +4436,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const BOARD_NAMES = {service:'오늘의 예배', bulletin:'주보', wordcard:'말씀카드', photo:'사진', music:'찬양', articles:'좋은 글', shops:'좋은가게 소개', news:'선교소식', files:'파일공유(이전)', calendar:'목회달력', staff:'섬기는 분들', vision:'우리의 비전', mission:'섬기는 사역'};
   const infoOverlay = document.getElementById('info-overlay');
   function infoClose(){
+    if(document.body.classList.contains('info-window')){ window.close(); return; }
     infoOverlay.classList.remove('show');
     infoOverlay.setAttribute('aria-hidden', 'true');
   }
@@ -6298,6 +6302,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     setInterval(() => checkCount(false), 180000);
     checkCount(true);   // 페이지를 열 때 이미 로그인되어 있으면(자동 로그인 포함) 안 읽은 메세지를 팝업으로 보여 줍니다
   })();
+  /* 정보보기를 홈페이지 밖의 새 창으로 열기: 새 창은 같은 주소에 #admin-info 를 붙여 열고, 그 창에서 바로 정보보기가 뜹니다 */
+  const infoPopBtn = document.getElementById('info-pop');
+  if(infoPopBtn) infoPopBtn.addEventListener('click', () => {
+    const base = location.href.split('#')[0];
+    window.open(base + '#admin-info', 'chAdminInfo', 'width=760,height=860,resizable=yes,scrollbars=yes');
+  });
+  if(location.hash === '#admin-info'){
+    document.body.classList.add('info-window');
+    setTimeout(() => {
+      const cur = loginGet();
+      if(cur && cur.kind === 'adm') openAdminInfo();
+      else { alert('관리자로 로그인한 뒤 다시 열어 주세요.'); window.close(); }
+    }, 700);
+  }
 })();
   // 성경읽기 설명 메모창
   (function(){
