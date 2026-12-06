@@ -207,7 +207,12 @@ a.nav-btn{position:relative}
 .bible-text .vs:hover{background:#f6f1e6}
 .bible-text .vs b{color:var(--accent);margin-right:8px;font-size:.8em}
 .bible-text .vs.seen{background:#e4e4e4}
+.bible-text .vs.picked{background:#cfe6ff}
 .bible-text .vs.now{background:#fff3c4}
+.bible-text .vs{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sel-bar{position:fixed;right:12px;bottom:96px;z-index:70;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:#fffdf7;border:1px solid var(--line);box-shadow:0 10px 26px rgba(40,30,10,.22)}
+.sel-bar[hidden]{display:none}
+.sel-bar span{font-size:.85rem;color:var(--muted);margin-right:4px}
 .plan-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px}
 .plan-head label{display:inline-flex;gap:8px;align-items:center}
 .plan-count{font-weight:700;color:var(--accent)}
@@ -1170,7 +1175,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   <div class="wrap">
     <div class="page-head">
       <h2>성경읽기 <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <a class="bible-lib-btn" href="#library">📚 성경각권자료실</a> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
-      <p class="lead">ㅇ 눈으로 성경읽기: 본문 위의 동그란 <b>눈으로 성경읽기</b> 버튼을 누르면 시작됩니다. 버튼을 누르지 않으면 화면을 움직여도 기록되지 않습니다.<br>ㅇ 컴퓨터: 마우스를 절 위로 지나가면 그 절이 회색으로 바뀝니다.<br>ㅇ 스마트폰: 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.<br>모든 절을 지나 화면 끝까지 내려가면 다음 버튼이 깜박입니다. 다시 누르면 꺼집니다.<br>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p>
+      <p class="lead">ㅇ 눈으로 성경읽기: 본문 위의 동그란 <b>눈으로 성경읽기</b> 버튼을 누르면 시작됩니다. 버튼을 누르지 않으면 화면을 움직여도 기록되지 않습니다.<br>ㅇ 컴퓨터: 마우스를 절 위로 지나가면 그 절이 회색으로 바뀝니다.<br>ㅇ 스마트폰: 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.<br>모든 절을 지나 화면 끝까지 내려가면 다음 버튼이 깜박입니다. 다시 누르면 꺼집니다.<br>ㅇ 절 복사: 컴퓨터는 절을 클릭하고 Shift+클릭으로 범위를 넓힌 뒤 오른쪽 버튼을 누르면 복사됩니다. 휴대폰은 절을 길게 누르면 복사 선택 모드가 되고, 절을 눌러 범위를 정한 뒤 📋 복사를 누릅니다.<br>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p>
     </div>
     <div class="bible-tabs">
       <button class="btn on" type="button" data-btab="read">📖 성경 읽기</button>
@@ -1187,6 +1192,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <div id="bb-progress" hidden title="0% 읽음"><div class="fill"></div><div class="mark"></div><div class="lbl"></div></div>
       </div>
       <div class="bb-bar-slot" data-bb-bar="bottom"></div>
+      <div class="sel-bar" id="sel-bar" hidden><span data-role="cnt"></span><button class="btn" type="button" data-sel="copy">📋 복사</button><button class="mini" type="button" data-sel="cancel">✕ 취소</button></div>
     </div>
     <div class="bible-pane" data-pane="plan" hidden>
       <div class="plan-head"><span class="plan-count" id="plan-count"></span></div>
@@ -4763,6 +4769,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbAll('ch').forEach(s => { s.innerHTML = html; s.value = String(c); });
   }
   function bbSetPos(bi, c, play){
+    if(typeof selClear === 'function') selClear();
     bbAll('book').forEach(s => { s.value = String(bi); });
     fillChapters(bi, c);
     renderChapter();
@@ -4816,7 +4823,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbAll('book').forEach(s => { s.innerHTML = opts; });
     fillChapters(0, 1);
     ttsVoices();
-    bbNote('구절을 누르면 그 구절부터 들립니다.');
+    bbNote('절을 더블클릭하면 그 절부터 들립니다. 절을 눌러 선택하고 오른쪽 버튼으로 복사하세요.');
     renderLoginHint();
     document.addEventListener('click', bbClick);
     document.addEventListener('change', bbChange);
@@ -4886,7 +4893,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     checkChapterEnd();
     ttsState.run++; ttsState.paused = false; ttsState.idx = 0;
     if(hasTTS()) speechSynthesis.cancel();
-    bbNote('구절을 누르면 그 구절부터 들립니다.');
+    bbNote('절을 더블클릭하면 그 절부터 들립니다. 절을 눌러 선택하고 오른쪽 버튼으로 복사하세요.');
   }
   /* 장을 끝까지 읽으면(또는 한 화면에 다 보이면) 읽은 장으로 기록합니다 */
   function checkChapterEnd(){
@@ -5636,10 +5643,92 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     dictHoverT = setTimeout(() => { if(!dictPinned) dictHide(); }, 250);
   });
 
+  /* 절 선택: 컴퓨터는 클릭 · Shift+클릭 · 오른쪽 버튼 복사, 휴대폰은 누르면 눈으로 읽기 · 길게 누르면 복사 선택 */
+  const isTouch = () => window.matchMedia('(hover: none)').matches;
+  let selA = null, selB = null, selMode = false, lpTimer = null, lpFired = false;
+  function selRange(){ if(selA === null) return null; const b = selB === null ? selA : selB; return [Math.min(selA, b), Math.max(selA, b)]; }
+  function selPaint(){
+    const t = bbTextEl(); if(!t) return;
+    const r = selRange();
+    t.querySelectorAll('.vs').forEach(v => { const i = Number(v.dataset.v); v.classList.toggle('picked', !!r && i >= r[0] && i <= r[1]); });
+    updateSelBar();
+  }
+  function selPick(i, extend){
+    if(extend && selA !== null) selB = i; else { selA = i; selB = null; }
+    selPaint();
+  }
+  function selClear(){ selA = selB = null; selMode = false; selPaint(); }
+  function selText(){
+    const r = selRange(); if(!r) return '';
+    const [bi, c] = bbPos();
+    const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
+    const lines = [];
+    for(let i = r[0]; i <= r[1]; i++) lines.push(`${i + 1} ${String(verses[i] || '').replace(/^<[^>]+>\s*/, '')}`);
+    return `${BOOK_NAMES[bi]} ${c}장 ${r[0] + 1}${r[1] > r[0] ? '-' + (r[1] + 1) : ''}절\n` + lines.join('\n');
+  }
+  function selCopy(){
+    if(!selRange()) return;
+    copyText(selText())
+      .then(() => { bbNote('선택한 절을 복사했습니다. 원하는 곳에 붙여넣으세요.'); selClear(); })
+      .catch(() => bbNote('복사하지 못했습니다. 절을 길게 눌러 직접 복사해 주세요.'));
+  }
+  function updateSelBar(){
+    const bar = document.getElementById('sel-bar'); if(!bar) return;
+    const r = selRange();
+    bar.hidden = !r;
+    if(r) bar.querySelector('[data-role="cnt"]').textContent = (selMode ? '복사 선택 중 · ' : '') + (r[1] > r[0] ? `${r[0] + 1}–${r[1] + 1}절 선택` : `${r[0] + 1}절 선택`);
+  }
+  function verseTap(v, e){
+    if(lpFired){ lpFired = false; return; }   // 길게 누른 뒤 따라오는 누르기는 무시합니다
+    if(String(window.getSelection && window.getSelection()).length) return;
+    const i = Number(v.dataset.v);
+    if(isTouch()){
+      if(selMode){ selPick(i, true); return; }
+      if(eyeOn){ v.classList.add('seen'); bbCheckEnd(); }   // 휴대폰: 그냥 누르면 눈으로 읽기
+      return;
+    }
+    selPick(i, !!e.shiftKey);   // 컴퓨터: 클릭으로 선택, Shift+클릭으로 범위
+  }
+  document.addEventListener('mousedown', e => {
+    if(e.shiftKey && e.target.closest && e.target.closest('#bb-text .vs')) e.preventDefault();   // Shift 클릭 때 글자가 드래그로 골라지지 않게
+  });
+  document.addEventListener('dblclick', e => {
+    const v = e.target.closest && e.target.closest('#bb-text .vs');
+    if(v && !isTouch()) ttsPlayFrom(Number(v.dataset.v));
+  });
+  document.addEventListener('contextmenu', e => {
+    const t = e.target.closest && e.target.closest('#bb-text'); if(!t) return;
+    e.preventDefault();
+    if(isTouch()) return;   // 휴대폰 길게 누르기는 복사 선택 모드로 씁니다
+    if(!selRange()){
+      const v = e.target.closest('.vs'); if(!v) return;
+      selPick(Number(v.dataset.v));
+    }
+    selCopy();
+  });
+  document.addEventListener('touchstart', e => {
+    const v = e.target.closest && e.target.closest('#bb-text .vs');
+    if(!v || !isTouch()) return;
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => {
+      selMode = true;
+      selPick(Number(v.dataset.v));
+      lpFired = true;
+      bbNote('복사 선택 모드: 절을 눌러 범위를 정한 뒤 복사하세요.');
+    }, 500);
+  }, { passive: true });
+  ['touchmove', 'touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), { passive: true }));
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-sel]');
+    if(!b) return;
+    if(b.dataset.sel === 'copy') selCopy();
+    else selClear();
+  });
+
   function bbClick(e){
     if(dictTap(e)) return;
     const v = e.target.closest('#bb-text .vs');
-    if(v){ if(String(window.getSelection && window.getSelection()).length) return; ttsPlayFrom(Number(v.dataset.v)); return; }
+    if(v){ verseTap(v, e); return; }
     const f = e.target.closest('[data-bb-fold]');
     if(f){ const bar = f.closest('[data-bb-fixed]'); if(bar) bar.classList.toggle('bb-open'); return; }
     const pk = e.target.closest('[data-bb-pick]');
