@@ -3291,7 +3291,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   let liveWatchTimer = null, livePlaying = false, liveSeen = false;
   function heroLiveOn(){
     if(heroMode === 'live') return;
-    livePlaying = false; liveSeen = false;
+    livePlaying = false; liveSeen = false; liveTries = 0;
     heroShow('live', `
         <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=${LIVE_CHANNEL}&autoplay=1&enablejsapi=1" title="구미은혜로교회 실시간 예배" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div class="live-wait" id="live-wait">실시간예배를 준비중입니다<small>잠시만 기다리시면 실시간 예배영상이 시작됩니다</small></div>`);
     const f = document.getElementById('live-frame');
@@ -3301,11 +3301,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     clearInterval(liveWatchTimer);
     liveWatchTimer = setInterval(liveWatch, 20000);
   }
+  let liveTries = 0;
   function liveWatch(){
     if(heroMode !== 'live'){ clearInterval(liveWatchTimer); liveWatchTimer = null; return; }
-    if(livePlaying || !liveSeen) return;   // 재생 중이면 건드리지 않습니다
+    if(livePlaying) return;   // 재생 중이면 건드리지 않습니다
     const f = document.getElementById('live-frame');
-    if(f) f.src = f.src.replace(/&_r=\d+/, '') + '&_r=' + Date.now();
+    if(!f) return;
+    liveTries++;
+    // 소리 있는 재생이 두 번 막히면 음소거로 불러와서 화면이라도 먼저 보이게 합니다
+    const mute = liveTries >= 3 ? '&mute=1' : '';
+    f.src = f.src.replace(/&_r=\d+/, '').replace(/&mute=1/, '') + mute + '&_r=' + Date.now();
   }
   // 소리 있는 자동재생은 사용자가 화면을 한 번 누른 뒤에만 허용되므로, 처음 누를 때 실시간 창을 다시 불러옵니다.
   document.addEventListener('pointerdown', () => {
@@ -3324,7 +3329,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     liveSeen = true;
     livePlaying = (st === 1 || st === 3);
     // 방송이 재생되면 안내 문구를 가리고, 재생이 멈추면 다시 보여 줍니다
-    const w = document.getElementById('live-wait'); if(w) w.hidden = livePlaying;
+    const w = document.getElementById('live-wait'); if(w) w.hidden = (st === 1 || st === 2 || st === 3);
   });
 
   // 오늘의 예배 게시판에서 가장 최근에 올라온 영상을 가운데에 보여 줍니다.
