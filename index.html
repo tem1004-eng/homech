@@ -384,6 +384,12 @@ body.admin-login .lib-form{display:grid}
 .lib-text{white-space:pre-wrap;line-height:1.8;margin:12px 0;overflow-wrap:anywhere}
 .lib-files{display:flex;flex-direction:column;gap:4px;margin-top:14px}
 .lib-files a{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.lib-replies{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.lib-reply{padding:10px 0;border-bottom:1px dashed var(--line)}
+.lib-rt{white-space:pre-wrap;line-height:1.7;margin-top:4px;overflow-wrap:anywhere}
+.lib-reply-form{display:grid;gap:6px;margin-top:12px}
+.lib-reply-form textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;box-sizing:border-box}
+.lib-rbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
 @keyframes voiceBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .login-notice{display:none;position:absolute;right:0;top:calc(100% + 8px);width:min(320px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 30px 10px 12px;box-shadow:0 8px 22px rgba(40,30,10,.16);font-size:.85rem;font-weight:400;line-height:1.6;white-space:normal;text-align:left;color:#222;z-index:60}
 .login-notice .notice-list{display:block;list-style:disc;margin:6px 0 0;padding-left:18px}
@@ -2822,7 +2828,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function parseLib(r){
     let text = String(r.body || ''), files = [];
     try{ const d = JSON.parse(text); if(d && Array.isArray(d.files)){ text = String(d.text || ''); files = d.files; } }catch(_){}
-    return { id: String(r.id), title: String(r.title || ''), createdAt: Number(r.createdAt) || 0, text, files, thumb: String(r.fileUrl || '') };
+    return { id: String(r.id), title: String(r.title || ''), author: String(r.author || ''), createdAt: Number(r.createdAt) || 0, text, files, downloads: Number(r.downloads) || 0, thumb: String(r.fileUrl || '') };
   }
   function libMarkup(el){
     el.classList.add('lib-wrap');
@@ -2841,7 +2847,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="lib-detail" data-role="detail" hidden></div>`;
   }
   async function loadLibrary(el){
-    if(!el._lib){ el._lib = { rows: [], page: 0, open: null }; libMarkup(el); }
+    if(!el._lib){ el._lib = { rows: [], replies: {}, page: 0, open: null }; libMarkup(el); }
     const gate = el.querySelector('[data-role="gate"]');
     if(!loginGet()){
       gate.innerHTML = '<div class="banner">성경각권 자료실은 성경통독을 하시는 분들을 위한 곳입니다. 위 로그인 칸에서 로그인하시면 자료를 보고 내려받을 수 있습니다.</div>';
@@ -2857,6 +2863,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const all = await res.json();
       if(all.error) throw new Error(all.error);
       el._lib.rows = all.filter(r => !r.parentId).map(parseLib).sort((a, b) => b.createdAt - a.createdAt);
+      el._lib.replies = {};
+      all.filter(r => r.parentId).sort((a, b) => Number(a.createdAt) - Number(b.createdAt))
+        .forEach(r => { (el._lib.replies[r.parentId] = el._lib.replies[r.parentId] || []).push({ id: String(r.id), author: String(r.author || ''), createdAt: Number(r.createdAt) || 0, text: String(r.body || r.title || '') }); });
       libRender(el);
     }catch(err){
       console.error(err);
@@ -2872,7 +2881,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <button type="button" class="lib-row" data-lib-open="${esc(r.id)}">
         <span class="lib-no">${st.rows.length - (st.page * per + i)}</span>
         <span class="lib-title">${esc(r.title)}</span>
-        <span class="lib-m lib-row-cnt">${r.files.length ? `📎 ${r.files.length}` : ''}</span>
+        <span class="lib-m lib-row-cnt">${r.files.length ? `📎 ${r.files.length} · ` : ''}⬇ ${r.downloads}</span>
         <span class="lib-m">${fmt(r.createdAt)}</span>
       </button>`).join('') : '<div class="empty">아직 올라온 자료가 없습니다.</div>';
     el.querySelector('[data-role="pager"]').innerHTML = pages > 1
@@ -2885,43 +2894,48 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const r = st.rows.find(x => x.id === st.open);
     if(!r){ box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
+    const replies = st.replies[r.id] || [];
+    const isAdm = !!adminKeyFor();
     box.innerHTML = `
-      <div class="lib-acts">${adminKeyFor() ? `<button class="mini danger" type="button" data-lib-del="${esc(r.id)}">🗑 이 자료 삭제</button>` : ''}<button class="mini" type="button" data-lib-close>닫기 ✕</button></div>
+      <div class="lib-acts">${isAdm ? `<button class="mini danger" type="button" data-lib-del="${esc(r.id)}">🗑 이 자료 삭제</button>` : ''}<button class="mini" type="button" data-lib-close>닫기 ✕</button></div>
       <h3 class="lib-dt">${esc(r.title)}</h3>
-      <div class="lib-m">${fmt(r.createdAt)}</div>
+      <div class="lib-m">${r.author ? esc(r.author) + ' · ' : ''}${fmt(r.createdAt)} · <span data-role="dl">⬇ 다운로드 ${r.downloads}회</span></div>
       ${r.text ? `<div class="lib-text">${esc(r.text)}</div>` : ''}
       <div class="lib-files"><b>자료 내려받기</b>${r.files.length
-        ? r.files.map(f => `<a href="${esc(String(f.url).replace('export=view', 'export=download'))}" target="_blank" rel="noopener">📎 ${esc(f.name || '자료')}</a>`).join('')
-        : '<div class="empty">첨부된 자료가 없습니다.</div>'}</div>`;
+        ? r.files.map(f => `<a href="${esc(String(f.url).replace('export=view', 'export=download'))}" target="_blank" rel="noopener" data-lib-dl="${esc(r.id)}">📎 ${esc(f.name || '자료')}</a>`).join('')
+        : '<div class="empty">첨부된 자료가 없습니다.</div>'}</div>
+      <div class="lib-replies"><b>💬 답글 ${replies.length}개</b>
+        ${replies.map(x => `<div class="lib-reply"><div class="lib-m">${x.author ? esc(x.author) + ' · ' : ''}${fmt(x.createdAt)}${isAdm ? ` <button class="mini danger" type="button" data-lib-del="${esc(x.id)}">삭제</button>` : ''}</div><div class="lib-rt">${esc(x.text)}</div></div>`).join('')}
+        <form class="lib-reply-form" data-role="rform">
+          <textarea name="text" rows="2" placeholder="${loginGet() ? '답글을 적어 주세요' : '답글은 로그인한 분만 쓸 수 있습니다'}" ${loginGet() ? '' : 'disabled'}></textarea>
+          <div class="lib-rbar"><span data-role="rstatus"></span><button class="mini" type="submit" ${loginGet() ? '' : 'disabled'}>답글 등록</button></div>
+        </form>
+      </div>`;
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
-  // PDF 첫 페이지를 그림(JPEG)으로 바꿉니다 (pdf.js를 필요할 때만 불러옵니다)
-  let pdfJsLoading = null;
-  function loadPdfJs(){
-    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    if(!pdfJsLoading) pdfJsLoading = new Promise((ok, no) => {
-      const sc = document.createElement('script');
-      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-      sc.onload = () => {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        ok(window.pdfjsLib);
-      };
-      sc.onerror = () => no(new Error('pdf library'));
-      document.head.appendChild(sc);
-    });
-    return pdfJsLoading;
+  // 자료를 내려받으면 다운로드 횟수를 한 번 올립니다
+  async function libCount(el, id){
+    const r = el._lib.rows.find(x => x.id === id); if(!r) return;
+    r.downloads += 1;
+    const dl = el.querySelector('[data-role="dl"]');
+    if(dl) dl.textContent = `⬇ 다운로드 ${r.downloads}회`;
+    try{ await postJSON({ action:'download', board:'library', id }); }catch(_){}
   }
-  async function pdfFirstPageJpeg(file){
-    const lib = await loadPdfJs();
-    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
-    const page = await pdf.getPage(1);
-    const base = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: 960 / base.width });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(vp.width);
-    canvas.height = Math.round(vp.height);
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-    return new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('image'))), 'image/jpeg', 0.85));
+  async function libReply(el, form){
+    const st = form.querySelector('[data-role="rstatus"]');
+    const l = loginGet();
+    if(!l){ st.textContent = '로그인한 분만 답글을 쓸 수 있습니다.'; return; }
+    const text = (new FormData(form).get('text') || '').toString().trim();
+    if(!text){ st.textContent = '답글을 적어 주세요.'; return; }
+    st.textContent = '등록 중…';
+    try{
+      const out = await postJSON({ action:'create', board:'library', parentId: el._lib.open, title: text.slice(0, 40), body: text, author: loginName(), password: loginPw(), adminPassword: adminKeyFor() });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      loadLibrary(el);
+    }catch(err){
+      console.error(err);
+      st.textContent = '등록하지 못했습니다: ' + (err.message || '');
+    }
   }
   async function libSave(el, form){
     const st = form.querySelector('[data-role="fstatus"]');
@@ -2981,9 +2995,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     else if(page){ wrap._lib.page = Number(page.dataset.libPage); libRender(wrap); wrap.scrollIntoView({ block: 'start' }); }
     else if(close){ wrap._lib.open = null; libDetail(wrap); }
     else if(del){ libDelete(wrap, del.dataset.libDel); }
+    const dl = e.target.closest('[data-lib-dl]');
+    if(dl) libCount(wrap, dl.dataset.libDl);
   });
   document.addEventListener('submit', e => {
     if(e.target.matches && e.target.matches('.lib-form')){ e.preventDefault(); libSave(e.target.closest('.lib-wrap'), e.target); }
+    if(e.target.matches && e.target.matches('.lib-reply-form')){ e.preventDefault(); libReply(e.target.closest('.lib-wrap'), e.target); }
   });
   window.addEventListener('resize', () => {
     document.querySelectorAll('.lib-wrap').forEach(el => { if(el._lib && el._lib.rows.length) libRender(el); });
