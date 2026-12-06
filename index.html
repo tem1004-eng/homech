@@ -595,6 +595,8 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .bs-chart{width:100%;height:auto;display:block;background:#fcfbf8;border:1px solid var(--line);border-radius:10px}
 .up{color:#c0392b;font-weight:700}.down{color:#2563eb;font-weight:700}.flat{color:#666}
 .bs-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
+.bs-name{border:0;background:none;padding:0;font:inherit;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer}
+.ch-plan-view .ch-cell{display:block;text-align:center;cursor:default}
 .bs-table th,.bs-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
 .bs-table th:first-child,.bs-table td:first-child{text-align:left}
 .bs-note{font-size:.8rem;color:#777;margin-top:8px}
@@ -4458,6 +4460,22 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       body.innerHTML = `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
     }
   }
+  // 성경통독상황에서 이름을 누르면 그 회원의 각장 통독표를 보여 줍니다 (관리자 전용, 읽기만)
+  async function openMemberPlan(key){
+    const cur = loginGet();
+    if(!cur || cur.kind !== 'adm') return;
+    const body = document.getElementById('bstat-body');
+    body.innerHTML = '<p class="info-foot">불러오는 중…</p>';
+    const back = '<p class="info-foot"><button type="button" class="mini" data-bsback="1">◀ 목록으로</button></p>';
+    try{
+      const out = await postJSON({ action:'bibleMemberGet', adminPassword: cur.pw, key });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      const g = planGridHTML((out.data && out.data.read) || {}, true);
+      body.innerHTML = back + `<h4>${esc(out.name || '이름 없음')} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="ch-plan-view">${g.html}</div>`;
+    }catch(e){
+      body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
+    }
+  }
   function renderBstat(){
     const body = document.getElementById('bstat-body');
     if(!bstatData || !body) return;
@@ -4490,7 +4508,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const rows = bstatData.people.map(p => {
       const pct = (p.total / chapters * 100).toFixed(1);
       const lastTxt = p.last ? new Date(p.last).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }) : '-';
-      return `<tr><td>${esc(p.name)}</td><td>${p.total}장</td><td>${pct}%</td><td>${p[isNow]}장</td><td>${esc(lastTxt)}</td></tr>`;
+      return `<tr><td><button type="button" class="bs-name" data-bsmember="${esc(p.key)}">${esc(p.name)}</button></td><td>${p.total}장</td><td>${pct}%</td><td>${p[isNow]}장</td><td>${esc(lastTxt)}</td></tr>`;
     }).join('');
     const table = bstatData.people.length
       ? `<table class="bs-table"><tr><th>이름</th><th>누적</th><th>진도</th><th>${nowName}</th><th>마지막 독서</th></tr>${rows}</table>`
@@ -4499,6 +4517,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     body.innerHTML = sum + chart + table + note;
   }
   document.addEventListener('click', e => {
+    const bm = e.target.closest('[data-bsmember]');
+    if(bm){ openMemberPlan(bm.dataset.bsmember); return; }
+    if(e.target.closest('[data-bsback]')){ renderBstat(); return; }
     const bs = e.target.closest('[data-bs]');
     if(bs){ bstatPeriod = bs.dataset.bs; renderBstat(); return; }
     const op = e.target.closest('[data-bstat]');
@@ -5781,28 +5802,34 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   /* 각장 통독표: 성경 장마다 읽은 장에 체크합니다 */
-  function renderPlan(){
-    const el = document.getElementById('plan-table');
-    if(!el) return;
-    const rec = recGet();
-    const read = rec ? rec.read : {};
-    const total = BIBLE_CHAPTERS.length;
-    let done = 0;
+  /* 통독표 칸 만들기: 읽은 장을 체크합니다 (readonly면 눌러도 바뀌지 않는 칸으로 그립니다) */
+  function planGridHTML(read, readonly){
+    let done = 0; let html = '';
     BIBLE_CHAPTERS.forEach(([bi, c]) => { if(read[bi + '-' + c]) done++; });
-    document.getElementById('plan-count').textContent = rec ? `${done} / ${total}장 완료` : '로그인하면 읽은 장이 저장되고 체크됩니다';
-    document.getElementById('plan-fill').style.width = (total ? done / total * 100 : 0).toFixed(1) + '%';
-    let html = '';
     for(let bi = 0; bi < BOOK_NAMES.length; bi++){
       const n = BOOK_CH[bi];
       let bd = 0; const cells = [];
       for(let c = 1; c <= n; c++){
         const ok = !!read[bi + '-' + c];
         if(ok) bd++;
-        cells.push(`<button type="button" class="ch-cell${ok ? ' done' : ''}" data-readch="${bi}-${c}" title="${esc(BOOK_NAMES[bi])} ${c}장">${c}${ok ? '<i>✔</i>' : ''}</button>`);
+        const label = `${c}${ok ? '<i>✔</i>' : ''}`;
+        cells.push(readonly
+          ? `<span class="ch-cell${ok ? ' done' : ''}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</span>`
+          : `<button type="button" class="ch-cell${ok ? ' done' : ''}" data-readch="${bi}-${c}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</button>`);
       }
       html += `<div class="ch-book${bd === n ? ' all' : ''}"><div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
     }
-    el.innerHTML = html;
+    return { done, total: BIBLE_CHAPTERS.length, html };
+  }
+  function renderPlan(){
+    const el = document.getElementById('plan-table');
+    if(!el) return;
+    const rec = recGet();
+    const read = rec ? rec.read : {};
+    const g = planGridHTML(read, false);
+    document.getElementById('plan-count').textContent = rec ? `${g.done} / ${g.total}장 완료` : '로그인하면 읽은 장이 저장되고 체크됩니다';
+    document.getElementById('plan-fill').style.width = (g.total ? g.done / g.total * 100 : 0).toFixed(1) + '%';
+    el.innerHTML = g.html;
   }
   // 체크 모드: 장을 눌러 읽음 ↔ 안 읽음을 바꿉니다 (로그인한 경우에만 저장됩니다)
   function toggleReadChapter(bi, c){
