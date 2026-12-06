@@ -3613,7 +3613,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       track.querySelectorAll('.vcard').forEach(el => {
         const r = el.getBoundingClientRect();
         const dist = per === 3 ? Math.min(1, Math.abs((r.left + r.width / 2) - mid) / slot) : 0;
-        el.style.transform = `scale(${(HERO_CENTER_SCALE - (HERO_CENTER_SCALE - HERO_SIDE_SCALE) * dist).toFixed(3)})`;
+        // 휴대폰(한 장만 보이는 화면)에서는 확대하지 않아서, 가운데 뷰어가 화면 밖으로 밀려나 옆 뷰어가 비치지 않게 합니다
+        el.style.transform = per === 1 ? 'none' : `scale(${(HERO_CENTER_SCALE - (HERO_CENTER_SCALE - HERO_SIDE_SCALE) * dist).toFixed(3)})`;
       });
     }
     requestAnimationFrame(heroFocusLoop);
