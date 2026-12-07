@@ -321,7 +321,7 @@ body.admin-login .vh-toggle{display:inline-flex}
 .bb-fixed .bb-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .bb-fold{display:none}
 .bb-fixed .bb-btns .bb-fold{display:none}
-.bible-pane[data-pane="read"]{padding-bottom:110px}
+.bible-pane[data-pane="read"]{padding-bottom:calc(var(--barH,100px) + 8px)}
 @media (max-width:640px){
   .bb-fixed{gap:4px;padding:6px 6px}
   .bb-fixed .bb-sel{display:none}
@@ -329,7 +329,6 @@ body.admin-login .vh-toggle{display:inline-flex}
   .bb-fixed .bb-btns .mini,.bb-fixed .bb-btns .btn{padding:7px 8px;font-size:.8rem;min-height:36px}
   .bb-fold{display:inline-block;padding:7px 9px;font-size:.8rem;min-height:36px}
   .bb-fixed .bb-btns .bb-fold{display:inline-block}
-  .bible-pane[data-pane="read"]{padding-bottom:120px}
   .bible-tts{display:none}
 }
 .bible-bottom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -4940,6 +4939,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!slots.length) return;
     bbReady = true;
     slots.forEach(s => { s.innerHTML = barHTML(s.dataset.bbBar === 'bottom'); });
+    setNavH();
     const opts = BOOK_NAMES.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
     bbAll('book').forEach(s => { s.innerHTML = opts; });
     fillChapters(0, 1);
@@ -5201,14 +5201,28 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   // 이어 읽을 자리를 본문에 미리 띄운 마지막 기록 (같은 자리는 한 번만 펼칩니다)
   let resumeShownKey = '';
   // 노란 박스가 메뉴 바로 아래에 계속 보이도록, 메뉴의 높이를 CSS 값으로 맞춥니다
+  // 아래 메뉴 줄의 높이도 재서, 본문과 아래 메뉴 사이 빈 공간이 딱 맞게 합니다
   function setNavH(){
     const nav = document.querySelector('header.site');
     if(nav) document.documentElement.style.setProperty('--navH', nav.offsetHeight + 'px');
+    const bar = document.querySelector('.bb-fixed');
+    if(bar) document.documentElement.style.setProperty('--barH', bar.offsetHeight + 'px');
   }
   setNavH();
   window.addEventListener('resize', setNavH);
   // 노란 박스: 소리로 읽는 동안에는 지금 읽는 절을, 아닐 때는 지난번 읽은 자리를 보여 줍니다
-  var readingNow = null;
+  var readingNow = null, lastReadNow = null;
+  // 읽고 있지 않을 때도 박스에 지금 본문 위치나 지난번 읽은 절을 보여 줍니다
+  function paintIdleBox(box){
+    if(!BIBLE){ box.hidden = true; return; }
+    box.hidden = false;
+    if(lastReadNow){
+      box.innerHTML = `<div class="bb-resume-txt">지난번 <b>${esc(BOOK_NAMES[lastReadNow.bi])} ${lastReadNow.c}장 ${lastReadNow.k + 1}절</b>까지 읽었습니다</div>`;
+    } else {
+      const [bi, c] = bbPos();
+      box.innerHTML = `<div class="bb-resume-txt">지금 <b>${esc(BOOK_NAMES[bi])} ${c}장</b> 본문을 보고 있습니다</div>`;
+    }
+  }
   function paintReadingBox(){
     const box = document.getElementById('bb-resume'); if(!box || !readingNow || !BIBLE) return;
     box.hidden = false;
@@ -5222,11 +5236,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!box) return;
     if(readingNow){ paintReadingBox(); return; }
     const rec = recGet();
-    if(!BIBLE || !rec || !rec.resume){ box.hidden = true; return; }
-    const { bi, c, v } = rec.resume;
-    if(rec.read && rec.read[bi + '-' + c]){ box.hidden = true; return; }   // 그 장을 이미 다 읽었으면 띄우지 않습니다
-    const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
-    if(v + 1 >= verses.length){ box.hidden = true; return; }
+    const rs = rec && rec.resume;
+    if(!BIBLE){ box.hidden = true; return; }
+    const rsVerses = rs ? ((BIBLE[rs.bi] && BIBLE[rs.bi].chapters[rs.c - 1]) || []) : [];
+    const rsDone = !rs || (rec.read && rec.read[rs.bi + '-' + rs.c]) || rs.v + 1 >= rsVerses.length;
+    if(rsDone){ paintIdleBox(box); return; }   // 이어 읽을 자리가 없으면 지금 위치를 보여 줍니다
+    const { bi, c, v } = rs;
     box.hidden = false;
     box.innerHTML = `<div class="bb-resume-txt">지난번 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>을 읽었습니다</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button><button class="mini" type="button" data-bb-resume="plan">📋 성경통독표에서 다시 선택</button></div>`;
     // 찾은 자리의 본문을 아래에 바로 띄우고, 이어서 읽기를 누르면 그 절부터 읽습니다
@@ -5615,6 +5630,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(r.top < 80 || r.bottom > innerHeight - 80) el.scrollIntoView({block: 'center', behavior: 'smooth'});
         bbNote(`${BOOK_NAMES[bi]} ${c}장 ${k + 1}절 듣는 중`);
         readingNow = { bi, c, k };
+        lastReadNow = readingNow;
         paintReadingBox();
       };
       u.onend = () => {
