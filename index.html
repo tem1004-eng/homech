@@ -642,7 +642,8 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .hlm-back.praise-back{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;margin:0;transition:opacity .3s ease,visibility 0s linear 0s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .hlm-back.praise-back.is-hidden{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
 .praise-cover{position:absolute;inset:0;z-index:1;background:transparent}
-.praise-ctl{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:8px}
+.praise-ctl{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:8px;transition:opacity .3s ease}
+.praise-ctl.is-hidden{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
 .praise-ctl button{font:inherit;font-size:.85rem;font-weight:700;padding:6px 14px;border:0;border-radius:999px;background:rgba(20,20,20,.78);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .hlm-back{position:relative;z-index:20;margin-top:8px;font:inherit;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
 #bstat-box .guide-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -3765,13 +3766,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     praiseHintShow();
   }
   // 재생 방식 버튼은 3초만 보였다가 사라지고, 화면에 마우스가 올라가거나 터치하면 다시 나타납니다.
-  let praiseHintTimer = null;
+  let praiseHintTimer = null, praiseCtlTimer = null;
   function praiseHintShow(){
     const b = document.querySelector('#hero-live .praise-back');
-    if(!b) return;
-    b.classList.remove('is-hidden');
-    clearTimeout(praiseHintTimer);
-    praiseHintTimer = setTimeout(() => b.classList.add('is-hidden'), 3000);
+    if(b){
+      b.classList.remove('is-hidden');
+      clearTimeout(praiseHintTimer);
+      praiseHintTimer = setTimeout(() => b.classList.add('is-hidden'), 3000);
+    }
+    // 플레이 · 일시정지 버튼은 4초 보였다가 사라지고, 마우스를 올리거나 터치하면 다시 나타납니다
+    const c = document.querySelector('#hero-live .praise-ctl');
+    if(c){
+      c.classList.remove('is-hidden');
+      clearTimeout(praiseCtlTimer);
+      praiseCtlTimer = setTimeout(() => c.classList.add('is-hidden'), 4000);
+    }
   }
   ['pointermove','pointerdown'].forEach(type => {
     document.addEventListener(type, e => {
@@ -5256,7 +5265,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const saved = recGet();
       if(saved && saved.resume) bbResumeChoice(true); else ttsPlay();
     });
-    if(/정지/.test(said) && said.length <= 8) return micRunCmd('정지', () => ttsStop());
+    // 읽어 주는 소리가 같이 인식되어 말이 길게 붙어도 끝에 '정지'가 있으면 멈춥니다
+    if(/정지|멈춰|그만/.test(said) && (said.length <= 8 || /(정지|멈춰|그만)[^]{0,3}$/.test(said))) return micRunCmd('정지', () => ttsStop());
     // 소리로 읽는 중에는 '다음'을 듣지 않습니다 (읽어 주는 소리를 잘못 듣는 것을 막기 위해)
     if(!speaking && /다음|다믐|담음|다움|나음/.test(said)){
       const nxt = bbFirst('next');
@@ -5300,6 +5310,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     micLabel();
     awakeSync();
   }
+  // 소리로 성경을 읽기 시작하면 음성명령 듣기를 멈춥니다 (다음 장이 끝나 '다음' 버튼이 깜박일 때 chapterFinished 에서 다시 켭니다)
+  function micPauseForReading(){ if(micOn) micStop(); }
   function micStop(){
     micOn = false;
     if(rec){ const r = rec; rec = null; try{ r.onend = null; r.stop(); }catch(_){} }
@@ -5592,6 +5604,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function ttsPlayFrom(i){
     audioUnlock();
+    micPauseForReading();
     bbAll('next').forEach(b => b.classList.remove('bb-ready'));
     if(!hasTTS()){ bbNote('이 브라우저는 소리 듣기를 지원하지 않습니다.'); return; }
     if(!BIBLE){ loadBible(); return; }
