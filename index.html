@@ -238,7 +238,7 @@ a.nav-btn{position:relative}
 .ch-cell{position:relative;padding:9px 0;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
 .ch-cell.done{background:var(--accent);color:#fff;border-color:var(--accent)}
 .ch-cell i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:.7rem;background:#fff;color:var(--accent);border-radius:999px;padding:0 3px;line-height:1.3}
-.resume-box{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:12px;background:#fff8e1;border:1px solid #e8d48a;border-radius:12px}
+.resume-box{position:sticky;top:calc(var(--navH,64px) + 6px);z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:12px;background:#fff8e1;border:1px solid #e8d48a;border-radius:12px}
 .resume-btns{display:flex;gap:8px}
 /* 찬양: 왼쪽 목록(15곡씩), 오른쪽 선택한 곡 */
 .mu-split{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:14px;align-items:start}
@@ -5200,6 +5200,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   // 이어 읽을 자리를 본문에 미리 띄운 마지막 기록 (같은 자리는 한 번만 펼칩니다)
   let resumeShownKey = '';
+  // 노란 박스가 메뉴 바로 아래에 계속 보이도록, 메뉴의 높이를 CSS 값으로 맞춥니다
+  function setNavH(){
+    const nav = document.querySelector('header.site');
+    if(nav) document.documentElement.style.setProperty('--navH', nav.offsetHeight + 'px');
+  }
+  setNavH();
+  window.addEventListener('resize', setNavH);
   // 노란 박스: 소리로 읽는 동안에는 지금 읽는 절을, 아닐 때는 지난번 읽은 자리를 보여 줍니다
   var readingNow = null;
   function paintReadingBox(){
