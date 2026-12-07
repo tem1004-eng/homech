@@ -644,7 +644,8 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .praise-cover{position:absolute;inset:0;z-index:1;background:transparent}
 .praise-ctl{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;gap:8px;transition:opacity .3s ease}
 .praise-ctl.is-hidden{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
-.praise-ctl button{font:inherit;font-size:.85rem;font-weight:700;padding:6px 14px;border:0;border-radius:999px;background:rgba(20,20,20,.78);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#hero-live .live-hover.is-hidden{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}
+.praise-ctl button{white-space:nowrap;font:inherit;font-size:.85rem;font-weight:700;padding:6px 14px;border:0;border-radius:999px;background:rgba(20,20,20,.78);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .hlm-back{position:relative;z-index:20;margin-top:8px;font:inherit;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
 #bstat-box .guide-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #bstat-box .guide-x{border:0;background:#f4efe4;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;color:#444;flex:0 0 auto}
@@ -3775,11 +3776,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       praiseHintTimer = setTimeout(() => b.classList.add('is-hidden'), 3000);
     }
     // 플레이 · 일시정지 버튼은 4초 보였다가 사라지고, 마우스를 올리거나 터치하면 다시 나타납니다
-    const c = document.querySelector('#hero-live .praise-ctl');
-    if(c){
-      c.classList.remove('is-hidden');
+    // 빨간 '찬양 게시판 보기' 버튼도 함께 숨깁니다
+    const cs = [...document.querySelectorAll('#hero-live .praise-ctl, #hero-live .live-hover')];
+    if(cs.length){
+      cs.forEach(c => c.classList.remove('is-hidden'));
       clearTimeout(praiseCtlTimer);
-      praiseCtlTimer = setTimeout(() => c.classList.add('is-hidden'), 4000);
+      praiseCtlTimer = setTimeout(() => cs.forEach(c => c.classList.add('is-hidden')), 4000);
     }
   }
   ['pointermove','pointerdown'].forEach(type => {
