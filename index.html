@@ -5200,12 +5200,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   // 이어 읽을 자리를 본문에 미리 띄운 마지막 기록 (같은 자리는 한 번만 펼칩니다)
   let resumeShownKey = '';
+  // 노란 박스: 소리로 읽는 동안에는 지금 읽는 절을, 아닐 때는 지난번 읽은 자리를 보여 줍니다
+  var readingNow = null;
+  function paintReadingBox(){
+    const box = document.getElementById('bb-resume'); if(!box || !readingNow || !BIBLE) return;
+    box.hidden = false;
+    box.innerHTML = `<div class="bb-resume-txt">지금 <b>${esc(BOOK_NAMES[readingNow.bi])} ${readingNow.c}장 ${readingNow.k + 1}절</b>을 읽고 있습니다</div>`;
+  }
   function bbRefresh(){
     renderLoginHint();
     const pane = document.querySelector('[data-pane="plan"]');
     if(pane && !pane.hidden) renderPlan();
     const box = document.getElementById('bb-resume');
     if(!box) return;
+    if(readingNow){ paintReadingBox(); return; }
     const rec = recGet();
     if(!BIBLE || !rec || !rec.resume){ box.hidden = true; return; }
     const { bi, c, v } = rec.resume;
@@ -5213,7 +5221,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
     if(v + 1 >= verses.length){ box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<div class="bb-resume-txt">지난번에 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>까지 읽으셨습니다. <b>${v + 2}절</b>부터 이어서 읽을까요?</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button><button class="mini" type="button" data-bb-resume="plan">📋 성경통독표에서 다시 선택</button></div>`;
+    box.innerHTML = `<div class="bb-resume-txt">지난번 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>을 읽었습니다</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button><button class="mini" type="button" data-bb-resume="plan">📋 성경통독표에서 다시 선택</button></div>`;
     // 찾은 자리의 본문을 아래에 바로 띄우고, 이어서 읽기를 누르면 그 절부터 읽습니다
     const key = `${bi}-${c}-${v}`;
     if(resumeShownKey !== key && !(hasTTS() && speechSynthesis.speaking)){
@@ -5562,6 +5570,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     return sel ? (vs[Number(sel.value)] || null) : null;
   }
   function chapterFinished(bi, c){
+    readingNow = null;
     ttsState.run++; ttsState.paused = false;
     wantAwake = false;
     if(hasTTS()) speechSynthesis.cancel();
@@ -5598,6 +5607,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         const r = el.getBoundingClientRect();
         if(r.top < 80 || r.bottom > innerHeight - 80) el.scrollIntoView({block: 'center', behavior: 'smooth'});
         bbNote(`${BOOK_NAMES[bi]} ${c}장 ${k + 1}절 듣는 중`);
+        readingNow = { bi, c, k };
+        paintReadingBox();
       };
       u.onend = () => {
         if(run !== ttsState.run) return;
@@ -5632,6 +5643,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function ttsStop(){
     wantAwake = false;
+    readingNow = null; bbRefresh();
     if(!hasTTS()) return;
     ttsState.run++; ttsState.paused = false;
     speechSynthesis.cancel();
