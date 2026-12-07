@@ -4887,6 +4887,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     bbAll('ch').forEach(s => { s.innerHTML = html; s.value = String(c); });
   }
   function bbSetPos(bi, c, play){
+    // 다른 장으로 옮겨 가면 예전 '이어서 읽기' 자리는 지나간 것으로 보고 지웁니다
+    const rr = recGet();
+    if(rr && rr.resume && !(rr.resume.bi === bi && rr.resume.c === c)){ rr.resume = null; recSet(rr); }
     if(typeof selClear === 'function') selClear();
     bbAll('book').forEach(s => { s.value = String(bi); });
     fillChapters(bi, c);
@@ -5206,6 +5209,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const rec = recGet();
     if(!BIBLE || !rec || !rec.resume){ box.hidden = true; return; }
     const { bi, c, v } = rec.resume;
+    if(rec.read && rec.read[bi + '-' + c]){ box.hidden = true; return; }   // 그 장을 이미 다 읽었으면 띄우지 않습니다
     const verses = (BIBLE[bi] && BIBLE[bi].chapters[c - 1]) || [];
     if(v + 1 >= verses.length){ box.hidden = true; return; }
     box.hidden = false;
