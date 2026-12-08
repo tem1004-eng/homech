@@ -240,7 +240,7 @@ a.nav-btn{position:relative}
 .ch-cell i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:.7rem;background:#fff;color:var(--accent);border-radius:999px;padding:0 3px;line-height:1.3}
 .resume-box{position:sticky;top:calc(var(--navH,64px) + 6px);z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:12px;background:#fff8e1;border:1px solid #e8d48a;border-radius:12px}
 .resume-btns{display:flex;gap:8px}
-.bb-resume-hint{font-size:.85em;color:#7a5a12;font-weight:400}
+.bb-resume-hint{font-size:1em;color:#7a5a12;font-weight:400}
 /* 찬양: 왼쪽 목록(15곡씩), 오른쪽 선택한 곡 */
 .mu-split{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:14px;align-items:start}
 .mu-list{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px}
@@ -5251,7 +5251,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(rsDone){ paintIdleBox(box); return; }   // 이어 읽을 자리가 없으면 지금 위치를 보여 줍니다
     const { bi, c, v } = rs;
     box.hidden = false;
-    box.innerHTML = `<div class="bb-resume-txt">지난번 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>을 읽었습니다${bbHintHTML()}</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button><button class="mini" type="button" data-bb-resume="plan">📋 성경통독표에서 다시 선택</button></div>`;
+    box.innerHTML = `<div class="bb-resume-txt">지난번 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>을 읽었습니다${bbHintHTML()}</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button></div>`;
     // 찾은 자리의 본문을 아래에 바로 띄우고, 이어서 읽기를 누르면 그 절부터 읽습니다
     const key = `${bi}-${c}-${v}`;
     if(resumeShownKey !== key && !(hasTTS() && speechSynthesis.speaking)){
