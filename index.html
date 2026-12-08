@@ -4889,8 +4889,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const html = Array.from({length: BOOK_CH[bi]}, (_, i) => `<option value="${i + 1}">${i + 1}장</option>`).join('');
     bbAll('ch').forEach(s => { s.innerHTML = html; s.value = String(c); });
   }
+  // 이 기기에 남겨 둔 마지막 절 (로그인이 풀려 있어도 이어 읽을 수 있도록)
+  function lastPosGet(){
+    try{ const r = JSON.parse(localStorage.getItem('bibleLastPos') || 'null'); return (r && Number.isInteger(r.bi) && Number.isInteger(r.c) && Number.isInteger(r.v)) ? r : null; }catch(e){ return null; }
+  }
+  function lastPosSet(p){ try{ if(p) localStorage.setItem('bibleLastPos', JSON.stringify(p)); else localStorage.removeItem('bibleLastPos'); }catch(e){} }
   // 사용자가 직접 다른 장을 고르면 예전 '이어서 읽기' 자리는 지나간 것으로 보고 지웁니다
   function bbForgetOldResume(bi, c){
+    const lp = lastPosGet(); if(lp && !(lp.bi === bi && lp.c === c)) lastPosSet(null);
     const rr = recGet();
     if(rr && rr.resume && !(rr.resume.bi === bi && rr.resume.c === c)){ rr.resume = null; recSet(rr); }
   }
@@ -5143,7 +5149,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(pos < 0 || pos >= BIBLE_CHAPTERS.length) return;
     const [nb, nc] = BIBLE_CHAPTERS[pos];
     // 다음 장으로 넘어가면 지금 장을 읽은 것으로 기록합니다 (눈으로 읽었든, 말로 '다음'이라고 했든)
-    if(dir > 0){ try { markChapterRead(bi, c); } catch(err){ console.warn('markChapterRead', err); } }
+    if(dir > 0){ try { markChapterRead(bi, c, true); } catch(err){ console.warn('markChapterRead', err); } }
     // 눈으로 읽다가 손으로 누른 '다음'은 소리 없이 다음 장을 엽니다. 소리로 읽는 중이거나 말로 '다음'을 한 경우에만 이어서 읽습니다
     const speaking = hasTTS() && (speechSynthesis.speaking || speechSynthesis.pending);
     bbSetPos(nb, nc, dir > 0 && (!!keepSpeaking || speaking));
@@ -5184,12 +5190,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   });
   /* 통독 기록 */
   function markVerseDone(bi, c, i){
+    lastPosSet({ bi, c, v: i, t: Date.now() });   // 로그인 여부와 관계없이 이 기기에 마지막 절을 남깁니다
     const rec = recGet(); if(!rec) return;
     rec.resume = { bi, c, v: i, t: Date.now() };
     rec.pos = Object.assign({}, rec.pos || {}, { [bi]: { c, v: i, t: Date.now() } });
     recSet(rec);
   }
-  function markChapterRead(bi, c){
+  // quiet: 완독 축하(빵빠레)를 띄우지 않고 기록만 합니다 (마지막 절을 실제로 다 읽었을 때만 축하합니다)
+  function markChapterRead(bi, c, quiet){
+    { const lp = lastPosGet(); if(lp && lp.bi === bi && lp.c === c) lastPosSet(null); }
     const rec = recGet(); if(!rec) return false;
     const wasDone = bookAllRead(rec, bi);
     const wasOT = testamentAllRead(rec, 0, 38), wasNT = testamentAllRead(rec, 39, 65);
@@ -5198,9 +5207,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(rec.resume && rec.resume.bi === bi && rec.resume.c === c) rec.resume = null;
     if(rec.pos && rec.pos[bi] && rec.pos[bi].c === c) delete rec.pos[bi];
     recSet(rec);
-    if(!wasOT && testamentAllRead(rec, 0, 38)) celebrate('구약성경', true);
-    else if(!wasNT && testamentAllRead(rec, 39, 65)) celebrate('신약성경', true);
-    else if(!wasDone && bookAllRead(rec, bi)) celebrate(BOOK_NAMES[bi], false);
+    if(!quiet){
+      if(!wasOT && testamentAllRead(rec, 0, 38)) celebrate('구약성경', true);
+      else if(!wasNT && testamentAllRead(rec, 39, 65)) celebrate('신약성경', true);
+      else if(!wasDone && bookAllRead(rec, bi)) celebrate(BOOK_NAMES[bi], false);
+    }
     bbRefresh();
     return true;
   }
@@ -5244,10 +5255,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!box) return;
     if(readingNow){ paintReadingBox(); return; }
     const rec = recGet();
-    const rs = rec && rec.resume;
+    const rs = (rec && rec.resume) || lastPosGet();
     if(!BIBLE){ box.hidden = true; return; }
     const rsVerses = rs ? ((BIBLE[rs.bi] && BIBLE[rs.bi].chapters[rs.c - 1]) || []) : [];
-    const rsDone = !rs || (rec.read && rec.read[rs.bi + '-' + rs.c]) || rs.v + 1 >= rsVerses.length;
+    const rsDone = !rs || (rec && rec.read && rec.read[rs.bi + '-' + rs.c]) || rs.v + 1 >= rsVerses.length;
     if(rsDone){ paintIdleBox(box); return; }   // 이어 읽을 자리가 없으면 지금 위치를 보여 줍니다
     const { bi, c, v } = rs;
     box.hidden = false;
@@ -5267,8 +5278,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const box = document.getElementById('bb-resume');
     if(box) box.hidden = true;
     const rec = recGet();
-    if(!go || !rec || !rec.resume) return;
-    const { bi, c, v } = rec.resume;
+    const rs = (rec && rec.resume) || lastPosGet();
+    if(!go || !rs) return;
+    const { bi, c, v } = rs;
     bbSetPos(bi, c, false);
     ttsPlayFrom(v + 1);
   }
@@ -5926,7 +5938,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       case 'done': {
         const [bi, c] = bbPos();
         ttsStop();
-        if(markChapterRead(bi, c)) bbNote(`${BOOK_NAMES[bi]} ${c}장을 읽음으로 표시했습니다.`);
+        if(markChapterRead(bi, c, true)) bbNote(`${BOOK_NAMES[bi]} ${c}장을 읽음으로 표시했습니다.`);
         else bbNote('로그인하면 통독 기록이 저장됩니다.');
         break;
       }
