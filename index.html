@@ -1207,6 +1207,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <h2>성경읽기 <button type="button" class="bb-help-btn" id="bb-help-btn">📖 설명보기</button> <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <a class="bible-lib-btn" href="#library">📚 성경각권자료실</a> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
       <div class="bb-memo" id="bb-memo" hidden role="dialog" aria-modal="true" aria-labelledby="bb-memo-title"><div class="bb-memo-box"><div class="bb-memo-head"><b id="bb-memo-title">📝 성경읽기 설명</b><button type="button" class="bb-memo-x" id="bb-memo-close" aria-label="닫기">✕</button></div><div class="bb-memo-body"><p>ㅇ 눈으로 성경읽기: 본문 위의 동그란 <b>눈으로 성경읽기</b> 버튼을 누르면 시작됩니다. 버튼을 누르지 않으면 화면을 움직여도 기록되지 않습니다.</p><p>ㅇ 컴퓨터: 마우스를 절 위로 지나가면 그 절이 회색으로 바뀝니다.</p><p>ㅇ 스마트폰: 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.</p><p>모든 절을 지나 화면 끝까지 내려가면 다음 버튼이 깜박입니다. 다시 누르면 꺼집니다.</p><p>ㅇ 절 복사: 컴퓨터는 절을 클릭하고 Shift+클릭으로 범위를 넓힌 뒤 오른쪽 버튼을 누르면 복사됩니다. 휴대폰은 절을 길게 누르면 복사 선택 모드가 되고, 절을 눌러 범위를 정한 뒤 📋 복사를 누릅니다.</p><p>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p></div></div></div>
     </div>
+    <div class="resume-box" id="bb-resume" hidden></div>
     <div class="bible-tabs">
       <button class="btn on" type="button" data-btab="read">📖 성경 읽기</button>
       <button class="btn" type="button" data-cont>⏩ 성경 이어읽기</button>
@@ -1216,7 +1217,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     <div class="bible-pane" data-pane="read">
       <p class="bb-login-hint" id="bb-login-hint"></p>
       <div class="bb-bar-slot" data-bb-bar="top"></div>
-      <div class="resume-box" id="bb-resume" hidden></div>
       <div class="bb-wrap">
         <div class="bible-text" id="bb-text"><div class="empty">성경 본문을 불러오는 중…</div></div>
         <div id="bb-progress" hidden title="0% 읽음"><div class="fill"></div><div class="mark"></div><div class="lbl"></div></div>
@@ -5987,7 +5987,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function showBibleTab(name){
     document.querySelectorAll('[data-btab]').forEach(b => b.classList.toggle('on', b.dataset.btab === name));
     document.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== name; });
-    if(name === 'plan') renderPlan();
+    // 노란 박스는 성경 읽기 화면에서만 보입니다
+    if(name === 'plan'){ const rb = document.getElementById('bb-resume'); if(rb) rb.hidden = true; renderPlan(); }
+    else bbRefresh();
   }
   function wireBible(){
     const view = document.querySelector('[data-view="bible"]');
