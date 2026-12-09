@@ -142,6 +142,8 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 
 /* 뷰어 줄: 화면 좌우 끝까지 넓힙니다 */
 .hero-window{position:relative;z-index:1;overflow:hidden;border-radius:0;cursor:grab;touch-action:pan-y;user-select:none}
+.pre-notice{position:absolute;left:3%;top:50%;transform:translateY(-50%);z-index:30;max-width:34%;padding:14px 18px;border-radius:14px;background:rgba(24,20,14,.78);color:#fff8e1;border:1px solid rgba(255,215,120,.6);font-size:clamp(14px,1.7vw,22px);font-weight:800;line-height:1.5;text-shadow:0 1px 3px rgba(0,0,0,.6);box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;word-break:keep-all}
+.pre-notice[hidden]{display:none}
 .hero-window:not(.live-mode):not(.menu-mode){padding:2.5% 0}
 .hero-window.dragging{cursor:grabbing}
 .hero-window.live-mode .hero-track{visibility:hidden}
@@ -1033,6 +1035,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <div class="vcard"><div class="vbox"><div class="vcontent"><div class="vempty">불러오는 중…</div></div></div></div>
       </div>
       <div class="hero-live" id="hero-live"></div>
+      <div class="pre-notice" id="pre-notice" hidden></div>
     </div>
     <div class="hero-actions">
       <button class="btn" type="button" data-go="music">📋 목록보기</button>
@@ -4313,6 +4316,24 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(day !== 0 && inRange(315, 370)) return true;   // 일요일 새벽은 제외
     return false;
   }
+  /* ---------- 예배 20분 전부터 가운데 뷰어 위에 찬양 시작 안내 (한국시간 기준) ---------- */
+  function preNoticeText(){
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
+    const get = t => parts.find(x => x.type === t).value;
+    const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
+    const t = Number(get('hour')) * 60 + Number(get('minute'));
+    const inRange = (a, b) => t >= a && t < b;
+    if(day === 0 && inRange(640, 660)) return '잠시후 오전 10시 55분에 찬양을 시작합니다';   // 주일 11시 예배
+    if(day === 3 && inRange(1150, 1170)) return '잠시후 저녁 7시 25분 부터 찬양을 시작합니다';   // 수요일 저녁 7시 30분 예배
+    if(day !== 0 && inRange(310, 330)) return '잠시후 5시 30분에 시작합니다';   // 새벽기도 5시 30분 (일요일 제외)
+    return '';
+  }
+  function updatePreNotice(){
+    const el = document.getElementById('pre-notice'); if(!el) return;
+    const txt = preNoticeText();
+    if(txt){ if(el.textContent !== txt) el.textContent = txt; el.hidden = false; }
+    else el.hidden = true;
+  }
   function updateLiveButton(){
     const btn = document.querySelector('.yt-top');
     if(!btn) return;
@@ -6176,6 +6197,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   wireAdmin();
   updateLiveButton();
   setInterval(updateLiveButton, 30000);
+  updatePreNotice();
+  setInterval(updatePreNotice, 15000);
   const lastBtn = document.getElementById('yt-last');
   if(lastBtn) lastBtn.addEventListener('click', heroToggleLast);
   // 이미 홈(#home)에 있을 때 홈 버튼을 누르면 뷰어를 닫고 처음 카드 화면으로 돌아갑니다.
