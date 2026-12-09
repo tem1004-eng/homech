@@ -4429,7 +4429,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const rec = !visitRecorded;
     visitRecorded = true;
     postJSON({ action:'visit', record: rec, password: loginPw() }).then(out => {
-      if(out.ok){ el.textContent = String(out.today); el.hidden = false; }
+      if(out.ok && out.today != null){ el.textContent = String(out.today); el.hidden = false; }
     }).catch(() => {});
   }
   /* 홈 화면 바로가기: 안드로이드 크롬은 버튼 한 번으로 설치창을 띄우고, 아이폰은 추가 방법을 안내합니다 */
@@ -4943,12 +4943,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const rr = recGet();
     if(rr && rr.resume && !(rr.resume.bi === bi && rr.resume.c === c)){ rr.resume = null; recSet(rr); }
   }
-  function bbSetPos(bi, c, play){
+  function bbSetPos(bi, c, play, quiet){
     if(typeof selClear === 'function') selClear();
     bbAll('book').forEach(s => { s.value = String(bi); });
     fillChapters(bi, c);
     renderChapter();
     setTimeout(() => { updateBbProgress(); bbCheckEnd(); }, 50);
+    // 다음 장·이전 장·장 선택으로 자리를 옮기면 노란 박스도 그 장을 가리키도록 바로 바꿉니다
+    if(!quiet && !readingNow){ const box = document.getElementById('bb-resume'); if(box && BIBLE) paintIdleBox(box); }
     if(play) ttsPlayFrom(0);
   }
   const FZ_STEPS = [0.9, 1, 1.05, 1.2, 1.35, 1.5, 1.7, 1.9, 2.1, 2.3];   // 성경 본문 글자 크기(rem)
@@ -5325,7 +5327,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const key = `${bi}-${c}-${v}`;
     if(resumeShownKey !== key && !(hasTTS() && speechSynthesis.speaking)){
       resumeShownKey = key;
-      bbSetPos(bi, c, false);          // 본문 화면을 그 장으로 맞춥니다
+      bbSetPos(bi, c, false, true);    // 본문 화면을 그 장으로 맞춥니다 (박스는 아래에서 이어서 그립니다)
       ttsState.idx = v + 1;            // 듣기를 누르면 그 다음 절부터 시작합니다
       const list = bbTextEl() ? bbTextEl().querySelectorAll('.vs') : [];
       list.forEach(x => x.classList.remove('now'));
