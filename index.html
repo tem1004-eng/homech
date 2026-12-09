@@ -1002,6 +1002,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 .login-box .login-state{font-size:1rem;font-weight:800;color:#5a4426}
 .login-guide{flex:0 0 100%;display:block;font-size:.98rem;font-weight:800;color:#7a3b00;background:#fff3c4;border:1px dashed #c98a1b;border-radius:12px;padding:8px 12px;line-height:1.5}
 .login-box.login-spot{animation:loginSpot 1.2s ease-in-out infinite}
+.brand nav .login-box .login-guide{display:none}
 @keyframes loginSpot{0%,100%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(215,38,30,.15)}50%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 6px rgba(215,38,30,.75)}}
 @media(max-width:640px){.login-box{width:100%;justify-content:center}.login-box input{width:calc(50% - 16px);min-width:110px}}
 /* 성경읽기 안의 로그인 자리 (노란 글박스 바로 위) */
@@ -1015,12 +1016,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   .login-box input{font-size:.9rem;padding:6px 8px;width:auto;flex:1 1 0;min-width:0;max-width:100%}
   .login-box .login-btn{font-size:.85rem;padding:6px 12px}
   .login-box .login-state{font-size:.85rem}
-  .brand{flex-direction:column;align-items:stretch;gap:8px}
-  .brand .brand-left{flex:0 0 auto;max-width:100%;flex-wrap:wrap;min-width:0}
-  .brand nav{flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch;min-width:0;max-width:100%;width:100%}
-  .brand nav ul{max-width:100%;overflow-x:auto;padding-bottom:4px}
-  .brand nav .login-box{width:100%;max-width:100%;box-sizing:border-box;margin:4px 0 0;justify-content:center}
-  .brand nav .login-box .login-hint{display:none}
+  .brand nav .login-box{width:auto;max-width:none;margin-left:10px;flex:0 0 auto}
 }
 /* 처음 들어온 분: 홈 화면 가운데 로그인 창 (그냥 둘러보기 버튼 포함) */
 #login-gate{position:fixed;inset:0;z-index:700;background:rgba(40,30,10,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
@@ -5816,6 +5812,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function placeBibleLogin(){
     const lb = document.getElementById('login-box'), mark = document.getElementById('login-home-mark'), slot = document.getElementById('bb-login-slot');
     if(!lb || !mark || !slot) return;
+    const wasInGate = lb.parentNode && lb.parentNode.id === 'login-gate-slot';
+    const fromRect = wasInGate ? lb.getBoundingClientRect() : null;
     const onBible = !!document.querySelector('[data-view="bible"].active');
     let want = false;
     if(onBible && BIBLE && !loginGet()){ const [bi, c] = bbPos(); want = bi === 0 && c === 1; }
@@ -5837,6 +5835,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(lb.parentNode !== mark.parentNode || lb.nextSibling !== mark) mark.parentNode.insertBefore(lb, mark);
       slot.hidden = true;
       lb.classList.remove('login-spot');
+      if(fromRect){
+        // 가운데 창에서 줄어들면서 메뉴 오른쪽 끝으로 올라가는 모습
+        const to = lb.getBoundingClientRect();
+        if(to.width > 0){
+          const sc = Math.max(0.2, fromRect.width / to.width);
+          const dx = fromRect.left - to.left, dy = fromRect.top - to.top;
+          lb.style.transition = 'none';
+          lb.style.transformOrigin = 'top left';
+          lb.style.transform = `translate(${dx}px,${dy}px) scale(${sc})`;
+          void lb.offsetWidth;
+          lb.style.transition = 'transform .6s ease';
+          lb.style.transform = '';
+          setTimeout(() => { lb.style.transition = ''; lb.style.transformOrigin = ''; }, 700);
+        }
+      }
     }
   }
   function ttsPlayFrom(i){
