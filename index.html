@@ -993,6 +993,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 .intro-swirl{width:40px;height:40px;border-radius:50%;background:conic-gradient(from 0deg,#ff5f6d,#ffc371,#fef08a,#7ee787,#6ec6ff,#a78bfa,#ff5f6d);animation:introSwirl 1s ease-in-out forwards;will-change:transform}
 @keyframes introSwirl{0%{transform:translate(0,0) scale(.1) rotate(0deg);opacity:1}55%{transform:translate(0,0) scale(30) rotate(220deg);opacity:1}100%{transform:translate(var(--dx,0),var(--dy,0)) scale(.1) rotate(360deg);opacity:0}}
 @media (prefers-reduced-motion: reduce){#intro{display:none}}
+
+/* 로그인 박스: 크고 눈에 잘 띄게 + 안내 문구 + 성경읽기 로그인 안내 */
+.login-box{flex-wrap:wrap;gap:8px;padding:10px 14px;border:2px solid #b08a4f;border-radius:18px;box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(255,215,120,.45);font-size:1rem}
+.login-box select,.login-box input{font-size:1rem;padding:8px 12px;border-radius:12px}
+.login-box input{width:180px}
+.login-box .login-btn{font-size:1rem;padding:9px 18px}
+.login-box .login-state{font-size:1rem;font-weight:800;color:#5a4426}
+.login-guide{flex:0 0 100%;display:block;font-size:.98rem;font-weight:800;color:#7a3b00;background:#fff3c4;border:1px dashed #c98a1b;border-radius:12px;padding:8px 12px;line-height:1.5}
+.login-box.login-spot{animation:loginSpot 1.2s ease-in-out infinite}
+@keyframes loginSpot{0%,100%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(215,38,30,.15)}50%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 6px rgba(215,38,30,.75)}}
+.bb-login-guide{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:#fff3c4;border:2px solid #c98a1b;color:#7a3b00;font-size:1rem;font-weight:800;line-height:1.6}
+.bb-login-guide[hidden]{display:none}
+.bb-login-guide .lg-m{display:none}
+@media(max-width:640px){.bb-login-guide .lg-m{display:block;margin-top:6px}}
+@media(max-width:640px){.login-box{width:100%;justify-content:center}.login-box input{width:calc(50% - 16px);min-width:110px}}
 </style>
 </head>
 <body>
@@ -1235,6 +1250,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <button class="eye-btn eye-top" type="button" id="eye-btn" aria-pressed="false">눈으로<br>성경읽기</button>
     </div>
     <div class="bible-pane" data-pane="read">
+      <div class="bb-login-guide" id="bb-login-guide" hidden>🔐 <b>로그인하면 읽은 곳이 저장됩니다.</b> 위쪽 로그인 칸에 <b>비밀번호(휴대폰 뒷자리 네 자리)</b>를 넣고, 이어서 <b>이름을 쓰세요</b>.<span class="lg-m">📱 휴대폰은 위쪽 메뉴를 손가락으로 오른쪽으로 밀면 로그인 칸이 나옵니다.</span></div>
       <p class="bb-login-hint" id="bb-login-hint"></p>
       <div class="bb-bar-slot" data-bb-bar="top"></div>
       <div class="bb-wrap">
@@ -4461,6 +4477,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const box = document.getElementById('login-box');
     if(!box) return;
     const cur = loginGet();
+    if(cur){ const g = document.getElementById('bb-login-guide'); if(g) g.hidden = true; box.classList.remove('login-spot'); }
     document.body.classList.toggle('logged-in', !!cur);
     document.body.classList.toggle('admin-login', !!cur && cur.kind === 'adm');
     loadVisitCount();
@@ -4473,11 +4490,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     noticeSeq++;
     if(loginPending){
-      box.innerHTML = `<span class="login-state">${loginPending.status === 'new' ? '처음 쓰시는 비밀번호입니다. 이름을 넣어 주세요' : '이름을 넣어 주세요 (처음 등록한 이름)'}</span><input data-role="login-name" placeholder="이름" maxlength="40" aria-label="이름"><button type="button" class="login-btn" data-login="name">확인</button><button type="button" class="mini" data-login="cancel">취소</button><span class="login-err" data-role="login-err"></span>`;
+      box.innerHTML = `<span class="login-guide">✍️ <b>이름을 쓰세요</b>${loginPending.status === 'new' ? ' (처음 쓰시는 비밀번호입니다)' : ' (처음 등록한 이름)'}</span><input data-role="login-name" placeholder="이름을 쓰세요" maxlength="40" aria-label="이름"><button type="button" class="login-btn" data-login="name">확인</button><button type="button" class="mini" data-login="cancel">취소</button><span class="login-err" data-role="login-err"></span>`;
       const inp = box.querySelector('[data-role="login-name"]'); if(inp) inp.focus();
       return;
     }
-    box.innerHTML = `<select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="비밀번호" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
+    box.innerHTML = `<span class="login-guide">🔐 비밀번호: <b>휴대폰 뒷자리 네 자리</b>를 넣으세요</span><select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="휴대폰 뒷자리 4자리" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
     // 처음 들어온 분께 로그인 방법을 10초 동안 로그인 박스 위에 보여 줍니다 (쪽을 열 때 한 번)
     if(!loginHintDone){ loginHintDone = true; showLoginHint(box); }
   }
@@ -5762,8 +5779,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       speechSynthesis.speak(u);
     }
   }
+  // 로그인하지 않은 상태에서 창세기 1장을 읽기 시작하면 로그인 안내를 보여 줍니다
+  function bibleLoginGuide(){
+    if(loginGet()) return;
+    const g = document.getElementById('bb-login-guide');
+    const lb = document.getElementById('login-box');
+    if(g){ g.hidden = false; clearTimeout(g._t); g._t = setTimeout(() => { g.hidden = true; }, 30000); }
+    if(lb){ lb.classList.add('login-spot'); clearTimeout(lb._t); lb._t = setTimeout(() => lb.classList.remove('login-spot'), 30000); }
+  }
   function ttsPlayFrom(i){
     audioUnlock();
+    { const [gbi, gc] = bbPos(); if(gbi === 0 && gc === 1) bibleLoginGuide(); }
     bbAll('play').forEach(b => b.classList.remove('bb-start-ready'));
     bbIntro = false;   // 소리 읽기가 시작되면 들어왔을 때의 안내 문구는 숨깁니다
     // 실제로 읽기를 시작하는 장이 예전 '지난번' 자리와 다르면 그 예전 자리는 지웁니다 (둘러보기만 한 경우에는 지우지 않습니다)
