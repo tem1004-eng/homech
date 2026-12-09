@@ -5153,7 +5153,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(dir > 0){ try { markChapterRead(bi, c, true); } catch(err){ console.warn('markChapterRead', err); } }
     // 눈으로 읽다가 손으로 누른 '다음'은 소리 없이 다음 장을 엽니다. 소리로 읽는 중이거나 말로 '다음'을 한 경우에만 이어서 읽습니다
     const speaking = hasTTS() && (speechSynthesis.speaking || speechSynthesis.pending);
-    bbSetPos(nb, nc, dir > 0 && (!!keepSpeaking || speaking));
+    // 소리로 장을 끝까지 읽고 나서 '다음'을 누르면 다음 장도 이어서 읽습니다 (눈으로 읽기로 바꾸기 전까지)
+    bbSetPos(nb, nc, dir > 0 && (!!keepSpeaking || speaking || readFlow));
   }
 
   // 눈으로 읽을 때: 지나간 절은 회색으로 바뀌고, 모든 절을 지나면 다음 버튼이 깜박입니다
@@ -5179,6 +5180,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const b = e.target.closest && e.target.closest('#eye-btn');
     if(!b) return;
     eyeOn = !eyeOn;
+    if(eyeOn) readFlow = false;   // 눈으로 읽기를 켜면 자동 이어 읽기는 멈춥니다
     b.classList.toggle('on', eyeOn);
     b.setAttribute('aria-pressed', String(eyeOn));
     if(eyeOn) bbCheckEnd();
@@ -5229,7 +5231,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   setNavH();
   window.addEventListener('resize', setNavH);
   // 노란 박스: 소리로 읽는 동안에는 지금 읽는 절을, 아닐 때는 지난번 읽은 자리를 보여 줍니다
-  var readingNow = null, lastReadNow = null, bbIntro = false;
+  var readingNow = null, lastReadNow = null, bbIntro = false, readFlow = false;
   // 성경읽기 페이지에 들어왔을 때만 붙는 안내 문구
   function bbHintHTML(){ return bbIntro ? ' <span class="bb-resume-hint">(읽고있는곳과 다르면 통독표로 선택해주세요)</span>' : ''; }
   // 읽고 있지 않을 때도 박스에 지금 본문 위치나 지난번 읽은 절을 보여 줍니다
@@ -5647,7 +5649,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     return sel ? (vs[Number(sel.value)] || null) : null;
   }
   function chapterFinished(bi, c){
-    readingNow = null;
+    readingNow = null; readFlow = true; bbRefresh();   // 로그인하지 않은 경우에도 박스를 지금 상태로 바꿉니다
     ttsState.run++; ttsState.paused = false;
     wantAwake = false;
     if(hasTTS()) speechSynthesis.cancel();
@@ -5731,7 +5733,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     speechSynthesis.pause(); ttsState.paused = true; bbNote('일시정지');
   }
   function ttsStop(){
-    wantAwake = false;
+    wantAwake = false; readFlow = false;
     // 멈춘 절은 끝까지 읽지 못했으므로, 그 앞 절까지 읽은 것으로 기록해 다시 읽을 때 멈춘 절부터 이어지게 합니다
     if(readingNow && readingNow.k > 0) markVerseDone(readingNow.bi, readingNow.c, readingNow.k - 1);
     readingNow = null; bbRefresh();
