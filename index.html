@@ -1003,11 +1003,19 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 .login-guide{flex:0 0 100%;display:block;font-size:.98rem;font-weight:800;color:#7a3b00;background:#fff3c4;border:1px dashed #c98a1b;border-radius:12px;padding:8px 12px;line-height:1.5}
 .login-box.login-spot{animation:loginSpot 1.2s ease-in-out infinite}
 @keyframes loginSpot{0%,100%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(215,38,30,.15)}50%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 6px rgba(215,38,30,.75)}}
-.bb-login-guide{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:#fff3c4;border:2px solid #c98a1b;color:#7a3b00;font-size:1rem;font-weight:800;line-height:1.6}
-.bb-login-guide[hidden]{display:none}
-.bb-login-guide .lg-m{display:none}
-@media(max-width:640px){.bb-login-guide .lg-m{display:block;margin-top:6px}}
 @media(max-width:640px){.login-box{width:100%;justify-content:center}.login-box input{width:calc(50% - 16px);min-width:110px}}
+/* 성경읽기 안의 로그인 자리 (노란 글박스 바로 위) */
+.bb-login-slot{margin:0 0 10px;max-width:100%;overflow:hidden}
+.bb-login-slot[hidden]{display:none}
+.bb-login-slot .login-box{display:flex;width:100%;max-width:100%;box-sizing:border-box;margin:0;justify-content:center}
+@media(max-width:640px){
+  .login-box{width:100%;max-width:100%;box-sizing:border-box;padding:6px 8px;gap:5px;margin-left:0;justify-content:center}
+  .login-box .login-guide{font-size:.8rem;padding:4px 8px;line-height:1.35}
+  .login-box select{font-size:.85rem;padding:5px 4px;width:auto}
+  .login-box input{font-size:.9rem;padding:6px 8px;width:auto;flex:1 1 0;min-width:0;max-width:100%}
+  .login-box .login-btn{font-size:.85rem;padding:6px 12px}
+  .login-box .login-state{font-size:.85rem}
+}
 </style>
 </head>
 <body>
@@ -1045,7 +1053,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식을 사진, 자료, 위치와 함께 볼 수 있습니다.</span></a></li>
       </ul>
       <span class="visit-today" id="visit-today" hidden></span>
-      <div class="login-box" id="login-box"></div>
+      <div class="login-box" id="login-box"></div><span id="login-home-mark" hidden></span>
       
     </nav>
   </div>
@@ -1242,6 +1250,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <h2>성경읽기 <button type="button" class="bb-help-btn" id="bb-help-btn">📖 설명보기</button> <span class="voice-read-badge" id="bb-voice-badge" hidden>🎤 음성명령 실행중</span> <a class="bible-lib-btn" href="#library">📚 성경각권자료실</a> <button type="button" class="celeb-test" id="celeb-test">🎺 팡파레 테스트</button> <button type="button" class="celeb-test" id="song-test">🎶 신구약 읽은 후 팡파레</button></h2>
       <div class="bb-memo" id="bb-memo" hidden role="dialog" aria-modal="true" aria-labelledby="bb-memo-title"><div class="bb-memo-box"><div class="bb-memo-head"><b id="bb-memo-title">📝 성경읽기 설명</b><button type="button" class="bb-memo-x" id="bb-memo-close" aria-label="닫기">✕</button></div><div class="bb-memo-body"><p>ㅇ 눈으로 성경읽기: 본문 위의 동그란 <b>눈으로 성경읽기</b> 버튼을 누르면 시작됩니다. 버튼을 누르지 않으면 화면을 움직여도 기록되지 않습니다.</p><p>ㅇ 컴퓨터: 마우스를 절 위로 지나가면 그 절이 회색으로 바뀝니다.</p><p>ㅇ 스마트폰: 화면을 손가락으로 위로 밀어 올리면 지나간 절이 회색으로 바뀝니다.</p><p>모든 절을 지나 화면 끝까지 내려가면 다음 버튼이 깜박입니다. 다시 누르면 꺼집니다.</p><p>ㅇ 절 복사: 컴퓨터는 절을 클릭하고 Shift+클릭으로 범위를 넓힌 뒤 오른쪽 버튼을 누르면 복사됩니다. 휴대폰은 절을 길게 누르면 복사 선택 모드가 되고, 절을 눌러 범위를 정한 뒤 📋 복사를 누릅니다.</p><p>ㅇ 음성으로 성경읽기: 🎤 음성명령을 켜고 "읽기시작", "이어읽기", "정지"라고 말하면 소리로 읽고 멈춥니다. 장을 끝까지 읽으면 각장 통독표에 자동으로 체크됩니다.</p></div></div></div>
     </div>
+    <div class="bb-login-slot" id="bb-login-slot" hidden></div>
     <div class="resume-box" id="bb-resume" hidden></div>
     <div class="bible-tabs">
       <button class="btn on" type="button" data-btab="read">📖 성경 읽기</button>
@@ -1250,7 +1259,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <button class="eye-btn eye-top" type="button" id="eye-btn" aria-pressed="false">눈으로<br>성경읽기</button>
     </div>
     <div class="bible-pane" data-pane="read">
-      <div class="bb-login-guide" id="bb-login-guide" hidden>🔐 <b>로그인하면 읽은 곳이 저장됩니다.</b> 위쪽 로그인 칸에 <b>비밀번호(휴대폰 뒷자리 네 자리)</b>를 넣고, 이어서 <b>이름을 쓰세요</b>.<span class="lg-m">📱 휴대폰은 위쪽 메뉴를 손가락으로 오른쪽으로 밀면 로그인 칸이 나옵니다.</span></div>
       <p class="bb-login-hint" id="bb-login-hint"></p>
       <div class="bb-bar-slot" data-bb-bar="top"></div>
       <div class="bb-wrap">
@@ -1526,6 +1534,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       heroLiveOn();   // 홈(구미은혜로교회 버튼)으로 돌아오면 실시간 방송을 가운데 창에 다시 보여 줍니다.
     }
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
+    if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.querySelectorAll('nav a').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
     document.querySelectorAll('.cal-top').forEach(a => a.classList.toggle('current', name === 'calendar'));
     if(name === 'about') showAb(abPane);
@@ -4477,7 +4486,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const box = document.getElementById('login-box');
     if(!box) return;
     const cur = loginGet();
-    if(cur){ const g = document.getElementById('bb-login-guide'); if(g) g.hidden = true; box.classList.remove('login-spot'); }
+    if(cur){ box.classList.remove('login-spot'); }
+    if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.body.classList.toggle('logged-in', !!cur);
     document.body.classList.toggle('admin-login', !!cur && cur.kind === 'adm');
     loadVisitCount();
@@ -4893,6 +4903,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         else renderChapter();
         if(pendingContinue){ pendingContinue = false; continueReading(); }
         bbRefresh();
+        if(typeof placeBibleLogin === 'function') placeBibleLogin();
       })
       .catch(err => {
         console.error(err); bibleLoading = null; bibleLoadFailed = true;
@@ -4968,6 +4979,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     setTimeout(() => { updateBbProgress(); bbCheckEnd(); }, 50);
     // 다음 장·이전 장·장 선택으로 자리를 옮기면 노란 박스도 그 장을 가리키도록 바로 바꿉니다
     if(!quiet && !readingNow){ const box = document.getElementById('bb-resume'); if(box && BIBLE) paintIdleBox(box); }
+    if(typeof placeBibleLogin === 'function') placeBibleLogin();
     if(play) ttsPlayFrom(0);
   }
   const FZ_STEPS = [0.9, 1, 1.05, 1.2, 1.35, 1.5, 1.7, 1.9, 2.1, 2.3];   // 성경 본문 글자 크기(rem)
@@ -5779,17 +5791,26 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       speechSynthesis.speak(u);
     }
   }
-  // 로그인하지 않은 상태에서 창세기 1장을 읽기 시작하면 로그인 안내를 보여 줍니다
-  function bibleLoginGuide(){
-    if(loginGet()) return;
-    const g = document.getElementById('bb-login-guide');
-    const lb = document.getElementById('login-box');
-    if(g){ g.hidden = false; clearTimeout(g._t); g._t = setTimeout(() => { g.hidden = true; }, 30000); }
-    if(lb){ lb.classList.add('login-spot'); clearTimeout(lb._t); lb._t = setTimeout(() => lb.classList.remove('login-spot'), 30000); }
+  // 성경읽기 화면에서 창세기 1장이고 로그인하지 않았으면 로그인 창을 노란 글박스 바로 위로 옮깁니다.
+  // 로그인했거나 다른 화면·다른 장이면 원래 있던 위치(윗메뉴)로 되돌립니다.
+  function placeBibleLogin(){
+    const lb = document.getElementById('login-box'), mark = document.getElementById('login-home-mark'), slot = document.getElementById('bb-login-slot');
+    if(!lb || !mark || !slot) return;
+    const onBible = !!document.querySelector('[data-view="bible"].active');
+    let want = false;
+    if(onBible && BIBLE && !loginGet()){ const [bi, c] = bbPos(); want = bi === 0 && c === 1; }
+    if(want){
+      if(lb.parentNode !== slot) slot.appendChild(lb);
+      slot.hidden = false;
+      lb.classList.add('login-spot');
+    } else {
+      if(lb.parentNode !== mark.parentNode || lb.nextSibling !== mark) mark.parentNode.insertBefore(lb, mark);
+      slot.hidden = true;
+      lb.classList.remove('login-spot');
+    }
   }
   function ttsPlayFrom(i){
     audioUnlock();
-    { const [gbi, gc] = bbPos(); if(gbi === 0 && gc === 1) bibleLoginGuide(); }
     bbAll('play').forEach(b => b.classList.remove('bb-start-ready'));
     bbIntro = false;   // 소리 읽기가 시작되면 들어왔을 때의 안내 문구는 숨깁니다
     // 실제로 읽기를 시작하는 장이 예전 '지난번' 자리와 다르면 그 예전 자리는 지웁니다 (둘러보기만 한 경우에는 지우지 않습니다)
