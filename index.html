@@ -353,6 +353,14 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 @keyframes navSheen{0%{background-position:150% 0}55%,100%{background-position:-150% 0}}
 @keyframes navGlow{0%,100%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,215,120,.45),0 0 10px rgba(255,215,120,.35)}50%{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(255,215,120,1),0 0 22px rgba(255,230,150,.95)}}
 @media (prefers-reduced-motion:reduce){nav a.nav-btn.nav-big,nav a.nav-btn.nav-big::after{animation:none}}
+/* 성경읽기 버튼: 맨 왼쪽 교회 이름 상자 오른쪽에 두고, 같은 두께(높이)로 맞춥니다 */
+.brand a.bible-top{position:relative;display:inline-flex;align-items:center;align-self:stretch;gap:8px;padding:8px 18px;border-radius:18px;text-decoration:none;color:#fff;flex:0 0 auto;white-space:nowrap;font-size:1.1rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 8px 22px rgba(40,30,10,.22)}
+.brand a.bible-top .ic{font-size:1.3rem;line-height:1}
+.brand a.bible-top::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%) -150% 0/250% 100% no-repeat;animation:navSheen 2.8s ease-in-out infinite}
+.brand a.bible-top:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(40,30,10,.30);color:#fff}
+.brand a.bible-top .nav-tip{z-index:60;left:0;transform:translate(0,10px) scale(.96);transform-origin:top left;white-space:normal;letter-spacing:0;font-size:.86rem;font-weight:400;line-height:1.7}
+.brand a.bible-top:hover .nav-tip,.brand a.bible-top:focus-visible .nav-tip{opacity:1;transform:translate(0,0) scale(1)}
+@media (prefers-reduced-motion:reduce){.brand a.bible-top::after{animation:none}}
 /* 넓은 화면: 왼쪽은 교회 이름·유투브·최근예배, 오른쪽은 메뉴와 로그인이 나뉘어 떨어져 보입니다 */
 @media (min-width:901px){.brand .brand-left{flex:0 0 auto}.brand nav{margin-left:auto;flex:0 1 auto}}
 .login-box{display:inline-flex;align-items:center;gap:6px;margin-left:14px;padding:5px 8px 5px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(40,30,10,.10);font-size:.8rem;flex:0 0 auto;white-space:nowrap}
@@ -1003,6 +1011,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <span class="mark"><img src="images/hapdong-logo.png" alt="합동교단 로고" onerror="this.parentNode.classList.add('nofile')"><span class="mark-fb">✝</span></span>
         <strong>구미은혜로교회</strong>
       </a>
+      <a class="nav-btn bible-top" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 통독표로 읽은 장을 확인하고 이어읽기를 할 수 있습니다. 구약·신약을 다 읽으면 축하 노래가 나옵니다.</span></a>
       <a class="yt-top" href="https://www.youtube.com/@%EA%B5%AC%EB%AF%B8%EC%9D%80%ED%98%9C%EB%A1%9C%EA%B5%90%ED%9A%8C" target="_blank" rel="noopener">▶ <span class="yt-lbl"><span class="yt-lbl-a">유투브방송전체</span><span class="yt-lbl-b">실시간 예배</span></span><span class="live-tip">실시간 예배 방송중입니다</span></a>
       <button class="yt-last" id="yt-last" type="button">🎬 최근예배영상보기</button>
     </div>
@@ -1010,7 +1019,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <ul>
         <li><a class="nav-btn" href="#about" style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span>교회소개<span class="nav-tip"><b>교회소개</b>교회 비전과 섬기는 분들을 소개하고, 예배안내 · 주보 · 말씀카드를 한곳에서 볼 수 있습니다.</span></a></li>
         <li><a class="nav-btn nav-big" id="praise-nav" href="#music" style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span>찬양<span class="nav-tip"><b>찬양</b>찬양 게시판의 곡들을 가운데 창에서 차례대로 이어서 들을 수 있습니다.</span></a></li>
-        <li><a class="nav-btn nav-big" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 통독표로 읽은 장을 확인하고 이어읽기를 할 수 있습니다. 구약·신약을 다 읽으면 축하 노래가 나옵니다.</span></a></li>
         <li><a class="nav-btn" href="#photo" style="--c1:#6a4f8c;--c2:#9177b8"><span class="ic">📷</span>사진<span class="nav-tip"><b>사진</b>교회 행사 사진과 말씀 이미지를 모아 볼 수 있습니다.</span></a></li>
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글을 모아 읽을 수 있습니다.</span></a></li>
         <li><a class="nav-btn" href="#news" style="--c1:#4a5a78;--c2:#6f80a6"><span class="ic">🌏</span>선교소식<span class="nav-tip"><b>선교소식</b>선교지 소식을 사진, 자료, 위치와 함께 볼 수 있습니다.</span></a></li>
