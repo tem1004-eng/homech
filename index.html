@@ -1022,9 +1022,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   .brand nav .login-box{width:100%;max-width:100%;box-sizing:border-box;margin:4px 0 0;justify-content:center}
   .brand nav .login-box .login-hint{display:none}
 }
+/* 처음 들어온 분: 홈 화면 가운데 로그인 창 (그냥 둘러보기 버튼 포함) */
+#login-gate{position:fixed;inset:0;z-index:700;background:rgba(40,30,10,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#login-gate[hidden]{display:none}
+.lg-card{background:#fbf9f4;border-radius:18px;padding:18px 16px;max-width:460px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;align-items:stretch;box-shadow:0 18px 40px rgba(40,30,10,.35);text-align:center}
+.lg-title{margin:0;font-size:1.05rem;font-weight:800;color:#5a4426}
+.lg-card .login-box{width:100%;max-width:100%;box-sizing:border-box;margin:0;justify-content:center}
+.lg-browse{align-self:center;font-size:.95rem;padding:10px 22px}
 </style>
 </head>
 <body>
+<div id="login-gate" hidden><div class="lg-card" role="dialog" aria-modal="true" aria-label="로그인"><p class="lg-title">🙏 구미은혜로교회에 오신 것을 환영합니다</p><div class="lg-slot" id="login-gate-slot"></div><button type="button" class="btn lg-browse" id="login-browse">그냥 둘러보겠습니다</button></div></div>
 <div id="intro" aria-hidden="true"><div class="intro-swirl"></div></div>
 <script>
   // 끝나는 방향을 매번 무작위로 고릅니다: 가운데, 왼쪽, 오른쪽, 위, 아래
@@ -5797,6 +5805,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       speechSynthesis.speak(u);
     }
   }
+  // '그냥 둘러보겠습니다'를 누르면 이 창에서는 더 묻지 않고, 로그인 창은 윗메뉴 오른쪽 끝으로 돌아갑니다.
+  document.addEventListener('click', e => {
+    if(!e.target.closest || !e.target.closest('#login-browse')) return;
+    try { sessionStorage.setItem('chBrowse', '1'); } catch(err){}
+    placeBibleLogin();
+  });
   // 성경읽기 화면에서 창세기 1장이고 로그인하지 않았으면 로그인 창을 노란 글박스 바로 위로 옮깁니다.
   // 로그인했거나 다른 화면·다른 장이면 원래 있던 위치(윗메뉴)로 되돌립니다.
   function placeBibleLogin(){
@@ -5805,10 +5819,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const onBible = !!document.querySelector('[data-view="bible"].active');
     let want = false;
     if(onBible && BIBLE && !loginGet()){ const [bi, c] = bbPos(); want = bi === 0 && c === 1; }
+    const gate = document.getElementById('login-gate'), gslot = document.getElementById('login-gate-slot');
+    let gateOn = false;
+    if(gate && gslot && !want && !loginGet() && !onBible && !!document.querySelector('[data-view="home"].active')){
+      try { gateOn = sessionStorage.getItem('chBrowse') !== '1'; } catch(e){ gateOn = true; }
+    }
+    if(gate) gate.hidden = !gateOn;
     if(want){
       if(lb.parentNode !== slot) slot.appendChild(lb);
       slot.hidden = false;
       lb.classList.add('login-spot');
+    } else if(gateOn){
+      if(lb.parentNode !== gslot) gslot.appendChild(lb);
+      slot.hidden = true;
+      lb.classList.remove('login-spot');
     } else {
       if(lb.parentNode !== mark.parentNode || lb.nextSibling !== mark) mark.parentNode.insertBefore(lb, mark);
       slot.hidden = true;
