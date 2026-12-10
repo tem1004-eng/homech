@@ -5142,21 +5142,32 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     fitRaf = 0;
     const t = bbTextEl(), wrap = document.querySelector('.bb-wrap');
     const pane = wrap && wrap.closest('.bible-pane');
+    const res = document.getElementById('bb-resume');
+    const brand = document.querySelector('.brand');
+    const navBottom = brand ? brand.getBoundingClientRect().bottom : 0;
     if(!t || !wrap || !pane || pane.hidden || !pane.offsetParent){
       if(t){ t.classList.remove('bb-pinned'); t.style.cssText = ''; }
       if(wrap) wrap.style.minHeight = '';
+      if(res) res.style.cssText = '';
       return;
     }
-    const res = document.getElementById('bb-resume');
     const bar = document.querySelector('[data-bb-fixed]');
     const wr = wrap.getBoundingClientRect();
-    const yb = (res && !res.hidden) ? res.getBoundingClientRect().bottom : 0;
     const barTop = bar ? bar.getBoundingClientRect().top : innerHeight;
-    // 본문 창은 노란 글박스 아래로 올라가되, 그 위의 메뉴(탭·읽기 줄)는 가리지 않습니다.
-    // 처음에는 메뉴 아래에서 시작하고, 아래로 스크롤하면 노란 글박스 바로 아래까지 넓어집니다.
-    const brand = document.querySelector('.brand');
-    const navBottom = brand ? brand.getBoundingClientRect().bottom : 0;
-    const top = bbReading ? navBottom + 4 : Math.max(Math.max(0, yb) + 8, wr.top);
+    let top, resH = 0;
+    if(bbReading){
+      // 소리 읽기 중: 노란 글박스를 메인메뉴 바로 아래에 붙이고, 본문 창은 그 아래부터 메뉴바 위까지 씁니다.
+      if(res && !res.hidden){
+        res.style.cssText = `position:fixed;top:${navBottom + 4}px;left:${wr.left}px;width:${wr.width}px;z-index:4;margin:0`;
+        resH = res.offsetHeight;
+      }
+      top = navBottom + 4 + resH + 8;
+    } else {
+      if(res) res.style.cssText = '';
+      const yb = (res && !res.hidden) ? res.getBoundingClientRect().bottom : 0;
+      // 본문 창은 노란 글박스 아래로 올라가되, 그 위의 메뉴(탭·읽기 줄)는 가리지 않습니다.
+      top = Math.max(Math.max(0, yb) + 8, wr.top);
+    }
     const h = Math.max(160, barTop - 8 - top);
     t.classList.add('bb-pinned');
     t.style.top = top + 'px';
