@@ -5136,6 +5136,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   // 본문 창을 노란 글박스 바로 아래부터 아래 메뉴바 바로 위까지 고정합니다.
   let fitRaf = 0;
+  // 소리 읽기 중에는 본문 창을 메인메뉴 아래부터 아래 메뉴바 위까지 넓게 펼칩니다 (정지하면 원래대로 돌아갑니다)
+  let bbReading = false;
   function fitBibleText(){
     fitRaf = 0;
     const t = bbTextEl(), wrap = document.querySelector('.bb-wrap');
@@ -5152,7 +5154,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const barTop = bar ? bar.getBoundingClientRect().top : innerHeight;
     // 본문 창은 노란 글박스 아래로 올라가되, 그 위의 메뉴(탭·읽기 줄)는 가리지 않습니다.
     // 처음에는 메뉴 아래에서 시작하고, 아래로 스크롤하면 노란 글박스 바로 아래까지 넓어집니다.
-    const top = Math.max(Math.max(0, yb) + 8, wr.top);
+    const brand = document.querySelector('.brand');
+    const navBottom = brand ? brand.getBoundingClientRect().bottom : 0;
+    const top = bbReading ? navBottom + 4 : Math.max(Math.max(0, yb) + 8, wr.top);
     const h = Math.max(160, barTop - 8 - top);
     t.classList.add('bb-pinned');
     t.style.top = top + 'px';
@@ -6009,6 +6013,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(speechSynthesis.paused) speechSynthesis.resume();
     ttsState.run++; ttsState.paused = false;
     wantAwake = true; awakeSync();
+    bbReading = true; fitBibleTextSoon();
     const run = ttsState.run;
     setTimeout(() => ttsSpeakAt(run, i), 60);
   }
@@ -6029,6 +6034,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   function ttsStop(){
     wantAwake = false; readFlow = false;
+    bbReading = false; fitBibleTextSoon();
     // 멈춘 절은 끝까지 읽지 못했으므로, 그 앞 절까지 읽은 것으로 기록해 다시 읽을 때 멈춘 절부터 이어지게 합니다
     if(readingNow && readingNow.k > 0) markVerseDone(readingNow.bi, readingNow.c, readingNow.k - 1);
     readingNow = null; bbRefresh();
