@@ -4602,7 +4602,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!out.ok) throw new Error(out.error || 'failed');
       bsMemberKey = key; bsMemberName = out.name || '이름 없음';
       const g = planGridHTML((out.data && out.data.read) || {}, true);
-      body.innerHTML = back + `<h4>${esc(bsMemberName)} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="ch-plan-view">${g.html}</div><div class="bs-backups" id="bs-backups"></div>`;
+      body.innerHTML = back + `<h4>${esc(bsMemberName)} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="ch-plan-view">${g.html}</div><div class="bs-backups" id="bs-backups"></div>${copyBoxHTML(key)}`;
       loadMemberBackups(key);
     }catch(e){
       body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
@@ -4635,6 +4635,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       body.innerHTML = back + `<h4>${esc(bsMemberName)} 저장 기록 <small>${esc(fmtBk(at))} · ${g.done} / ${g.total}장</small></h4><div class="ch-plan-view">${g.html}</div><p class="info-foot bs-restore"><button type="button" class="mini primary" data-bsrestore="${at}">⏪ 이대로 복원하기</button></p>`;
     }catch(e){ body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`; }
   }
+  // 같은 사람이 새 이름으로 들어온 경우: 다른 회원의 통독 기록을 이 회원에게 복사합니다 (관리자 전용)
+  function copyBoxHTML(key){
+    const others = ((typeof bstatData !== 'undefined' && bstatData && bstatData.people) || []).filter(p => p.key !== key);
+    if(!others.length) return '';
+    return `<div class="bs-copy"><p class="bs-note">👥 같은 사람이 새 이름으로 들어왔다면, 이전 이름의 통독 기록을 이 회원에게 복사할 수 있습니다 (지금 기록은 먼저 백업됩니다)</p><select id="bs-copy-from" class="bs-copy-sel"><option value="">이전 회원 선택</option>${others.map(p => `<option value="${esc(p.key)}">${esc(p.name)} · ${p.total}장</option>`).join('')}</select> <button type="button" class="mini primary" data-bscopy="1">기록 복사하기</button><span id="bs-copy-msg" class="bs-note"></span></div>`;
+  }
   document.addEventListener('click', async e => {
     const bk = e.target.closest('[data-bsbk]');
     if(bk){ showMemberBackup(Number(bk.dataset.bsbk)); return; }
@@ -4643,6 +4649,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(rs){
       const at = rs.dataset.bsrestore, wrap = rs.parentElement;
       wrap.innerHTML = `<span class="bs-note">이 기록으로 되돌릴까요? 지금 기록은 먼저 백업됩니다.</span> <button type="button" class="mini primary" data-bsrestore-go="${at}">예, 복원합니다</button> <button type="button" class="mini" data-bsmemberback="1">취소</button>`;
+      return;
+    }
+    const cp = e.target.closest('[data-bscopy]');
+    if(cp){
+      const cur = loginGet(); const sel = document.getElementById('bs-copy-from'); const msg = document.getElementById('bs-copy-msg');
+      const from = sel ? sel.value : '';
+      if(!from){ if(msg) msg.textContent = '복사할 회원을 골라 주세요.'; return; }
+      const fromName = sel.options[sel.selectedIndex].textContent.split(' · ')[0];
+      if(!confirm(`${fromName} 회원의 통독 기록을 ${bsMemberName} 회원에게 복사할까요? 현재 기록은 먼저 백업됩니다.`)) return;
+      try{
+        const out = await postJSON({ action:'bibleCopy', adminPassword: cur.pw, key: bsMemberKey, from });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        openMemberPlan(bsMemberKey);
+      }catch(err){ if(msg) msg.textContent = errText(err.message) || '복사하지 못했습니다.'; }
       return;
     }
     const go = e.target.closest('[data-bsrestore-go]');
@@ -5130,7 +5150,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const wr = wrap.getBoundingClientRect();
     const yb = (res && !res.hidden) ? res.getBoundingClientRect().bottom : 0;
     const barTop = bar ? bar.getBoundingClientRect().top : innerHeight;
-    const top = Math.max(0, yb) + 8;
+    // 본문 창은 노란 글박스 아래로 올라가되, 그 위의 메뉴(탭·읽기 줄)는 가리지 않습니다.
+    // 처음에는 메뉴 아래에서 시작하고, 아래로 스크롤하면 노란 글박스 바로 아래까지 넓어집니다.
+    const top = Math.max(Math.max(0, yb) + 8, wr.top);
     const h = Math.max(160, barTop - 8 - top);
     t.classList.add('bb-pinned');
     t.style.top = top + 'px';
