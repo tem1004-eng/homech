@@ -204,6 +204,8 @@ a.nav-btn{position:relative}
 .bible-text .sec{display:block;font-weight:700;color:var(--accent);margin:14px 0 4px}
 .bible-text .vs{display:block;padding:2px 6px;border-radius:6px;cursor:pointer}
 .bible-text.bold,.bible-text.bold .vs{font-weight:700}
+/* 본문 창: 노란 글박스 바로 아래 ~ 아래 메뉴바 바로 위에 고정됩니다 (스크롤해도 같은 자리) */
+.bible-text.bb-pinned{position:fixed;z-index:3;margin:0;max-height:none;box-sizing:border-box;box-shadow:0 6px 18px rgba(40,30,10,.10)}
 /* 오른쪽 가장자리의 읽은 정도 막대 (성경읽기 화면에서만 보입니다) */
 .bb-wrap{position:relative}
 #bb-progress{position:fixed;right:6px;top:70px;height:300px;width:14px;border-radius:8px;background:rgba(90,70,40,.16);z-index:5;pointer-events:none}
@@ -1017,6 +1019,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   .login-box .login-btn{font-size:.85rem;padding:6px 12px}
   .login-box .login-state{font-size:.85rem}
   .brand nav .login-box{width:auto;max-width:none;margin-left:10px;flex:0 0 auto}
+}
+/* 설명 말풍선: 마우스를 올리면 나타나고, 마우스가 떠나면 같이 사라집니다.
+   손가락으로 누르는 기기(터치 화면)에서는 누른 뒤에 말풍선이 남아 버리므로 보이지 않게 합니다. */
+@media (hover:none), (pointer:coarse){
+  .nav-tip, .brand a.bible-top .nav-tip, .voice-badge .nav-tip{display:none!important}
 }
 /* 처음 들어온 분: 홈 화면 가운데 로그인 창 (그냥 둘러보기 버튼 포함) */
 #login-gate{position:fixed;inset:0;z-index:700;background:rgba(40,30,10,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
@@ -5045,6 +5052,42 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     document.addEventListener('click', bbClick);
     document.addEventListener('change', bbChange);
   }
+  // 본문 창을 노란 글박스 바로 아래부터 아래 메뉴바 바로 위까지 고정합니다.
+  let fitRaf = 0;
+  function fitBibleText(){
+    fitRaf = 0;
+    const t = bbTextEl(), wrap = document.querySelector('.bb-wrap');
+    const pane = wrap && wrap.closest('.bible-pane');
+    if(!t || !wrap || !pane || pane.hidden || !pane.offsetParent){
+      if(t){ t.classList.remove('bb-pinned'); t.style.cssText = ''; }
+      if(wrap) wrap.style.minHeight = '';
+      return;
+    }
+    const res = document.getElementById('bb-resume');
+    const bar = document.querySelector('[data-bb-fixed]');
+    const wr = wrap.getBoundingClientRect();
+    const yb = (res && !res.hidden) ? res.getBoundingClientRect().bottom : 0;
+    const barTop = bar ? bar.getBoundingClientRect().top : innerHeight;
+    const top = Math.max(0, yb) + 8;
+    const h = Math.max(160, barTop - 8 - top);
+    t.classList.add('bb-pinned');
+    t.style.top = top + 'px';
+    t.style.left = wr.left + 'px';
+    t.style.width = wr.width + 'px';
+    t.style.height = h + 'px';
+    wrap.style.minHeight = (h + 4) + 'px';   // 고정된 창이 빠진 만큼 페이지 길이를 유지합니다
+  }
+  function fitBibleTextSoon(){ if(!fitRaf) fitRaf = requestAnimationFrame(fitBibleText); }
+  window.addEventListener('scroll', fitBibleTextSoon, {passive: true});
+  window.addEventListener('resize', fitBibleTextSoon);
+  window.addEventListener('hashchange', () => setTimeout(fitBibleTextSoon, 50));
+  document.addEventListener('click', () => setTimeout(fitBibleTextSoon, 60));
+  { const mo = new MutationObserver(fitBibleTextSoon);
+    const ob = () => { const a = document.getElementById('bb-text'), b = document.getElementById('bb-resume'), c = document.querySelector('[data-bb-fixed]');
+      [a, b, c].forEach(n => n && mo.observe(n, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden']}));
+      if(window.ResizeObserver && c) new ResizeObserver(fitBibleTextSoon).observe(c);
+    };
+    setTimeout(ob, 0); }
   function renderLoginHint(){
     const h = document.getElementById('bb-login-hint');
     if(h) h.textContent = REC_KEY() ? '로그인 중이라 통독 기록이 저장됩니다.' : '로그인하면 통독 기록이 저장되고, 읽던 곳을 이어서 읽을 수 있습니다.';
