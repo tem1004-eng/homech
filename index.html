@@ -4600,12 +4600,62 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     try{
       const out = await postJSON({ action:'bibleMemberGet', adminPassword: cur.pw, key });
       if(!out.ok) throw new Error(out.error || 'failed');
+      bsMemberKey = key; bsMemberName = out.name || '이름 없음';
       const g = planGridHTML((out.data && out.data.read) || {}, true);
-      body.innerHTML = back + `<h4>${esc(out.name || '이름 없음')} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="ch-plan-view">${g.html}</div>`;
+      body.innerHTML = back + `<h4>${esc(bsMemberName)} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="ch-plan-view">${g.html}</div><div class="bs-backups" id="bs-backups"></div>`;
+      loadMemberBackups(key);
     }catch(e){
       body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
     }
   }
+  // 회원 통독표: 저장된 이전 기록 목록과 복원
+  let bsMemberKey = '', bsMemberName = '';
+  const fmtBk = at => new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  async function loadMemberBackups(key){
+    const box = document.getElementById('bs-backups'); const cur = loginGet();
+    if(!box || !cur) return;
+    box.innerHTML = '<p class="info-foot">저장된 기록을 불러오는 중…</p>';
+    try{
+      const out = await postJSON({ action:'bibleBackups', adminPassword: cur.pw, key });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      box.innerHTML = out.items.length
+        ? `<p class="bs-note">🕘 저장된 이전 기록 (30분 간격, 최근 ${out.items.length}개) — 눌러서 보고 복원할 수 있습니다</p><p class="bs-bk-list">${out.items.map(it => `<button type="button" class="mini" data-bsbk="${it.at}">${esc(fmtBk(it.at))} · ${it.count}장</button>`).join(' ')}</p>`
+        : '<p class="info-foot">저장된 이전 기록이 아직 없습니다. 회원이 읽은 뒤 30분이 지나면 자동으로 저장됩니다.</p>';
+    }catch(e){ box.innerHTML = `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`; }
+  }
+  async function showMemberBackup(at){
+    const body = document.getElementById('bstat-body'); const cur = loginGet();
+    if(!body || !cur) return;
+    body.innerHTML = '<p class="info-foot">불러오는 중…</p>';
+    const back = '<p class="info-foot"><button type="button" class="mini" data-bsmemberback="1">◀ 현재 통독표로</button></p>';
+    try{
+      const out = await postJSON({ action:'bibleBackupGet', adminPassword: cur.pw, key: bsMemberKey, at });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      const g = planGridHTML(out.read || {}, true);
+      body.innerHTML = back + `<h4>${esc(bsMemberName)} 저장 기록 <small>${esc(fmtBk(at))} · ${g.done} / ${g.total}장</small></h4><div class="ch-plan-view">${g.html}</div><p class="info-foot bs-restore"><button type="button" class="mini primary" data-bsrestore="${at}">⏪ 이대로 복원하기</button></p>`;
+    }catch(e){ body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`; }
+  }
+  document.addEventListener('click', async e => {
+    const bk = e.target.closest('[data-bsbk]');
+    if(bk){ showMemberBackup(Number(bk.dataset.bsbk)); return; }
+    if(e.target.closest('[data-bsmemberback]')){ openMemberPlan(bsMemberKey); return; }
+    const rs = e.target.closest('[data-bsrestore]');
+    if(rs){
+      const at = rs.dataset.bsrestore, wrap = rs.parentElement;
+      wrap.innerHTML = `<span class="bs-note">이 기록으로 되돌릴까요? 지금 기록은 먼저 백업됩니다.</span> <button type="button" class="mini primary" data-bsrestore-go="${at}">예, 복원합니다</button> <button type="button" class="mini" data-bsmemberback="1">취소</button>`;
+      return;
+    }
+    const go = e.target.closest('[data-bsrestore-go]');
+    if(go){
+      const cur = loginGet(); const wrap = go.parentElement;
+      wrap.innerHTML = '<span class="bs-note">복원하는 중…</span>';
+      try{
+        const out = await postJSON({ action:'bibleRestore', adminPassword: cur.pw, key: bsMemberKey, at: Number(go.dataset.bsrestoreGo) });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        openMemberPlan(bsMemberKey);
+      }catch(err){ wrap.innerHTML = `<span class="bs-note">${esc(errText(err.message) || '복원하지 못했습니다.')}</span>`; }
+    }
+  });
   function renderBstat(){
     const body = document.getElementById('bstat-body');
     if(!bstatData || !body) return;
@@ -4898,10 +4948,18 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         if(rt > off[k]) delete off[k];
         else delete read[k];
       });
-      const merged = { read, resume: pickResume(local.resume, srv.resume), off, pos: mergePos(local.pos, srv.pos), v: BIBLE_ORDER_V };
+      // 관리자가 기록을 되돌렸으면(rv가 새로우면) 이 기기의 기록은 버리고 서버 기록을 그대로 따릅니다
+      const srvRv = Number(srv.rv) || 0, locRv = Number(local.rv) || 0;
+      if(srvRv > locRv){
+        const adopt = { read: Object.assign({}, srv.read || {}), resume: srv.resume || null, off: Object.assign({}, srv.off || {}), pos: Object.assign({}, srv.pos || {}), v: BIBLE_ORDER_V, rv: srvRv };
+        lsSet(REC_KEY(), JSON.stringify(adopt));
+        bbRefresh();
+        return;
+      }
+      const merged = { read, resume: pickResume(local.resume, srv.resume), off, pos: mergePos(local.pos, srv.pos), v: BIBLE_ORDER_V, rv: Math.max(srvRv, locRv) };
       if(merged.resume && merged.read[merged.resume.bi + '-' + merged.resume.c]) merged.resume = null;
       lsSet(REC_KEY(), JSON.stringify(merged));
-      if(JSON.stringify(merged) !== JSON.stringify({ read: srvRaw.read, resume: srvRaw.resume, off: srvRaw.off || {}, pos: srvRaw.pos || {}, v: srvRaw.v || 0 })) scheduleRecPush();
+      if(JSON.stringify(merged) !== JSON.stringify({ read: srvRaw.read, resume: srvRaw.resume, off: srvRaw.off || {}, pos: srvRaw.pos || {}, v: srvRaw.v || 0, rv: srvRv })) scheduleRecPush();
       bbRefresh();
     }catch(e){ /* 연결이 안 되면 이 기기의 기록을 그대로 씁니다 */ }
   }
