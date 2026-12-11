@@ -5575,14 +5575,24 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!e.target.closest) return;
     if(e.target.closest('#bb-voice-badge')) voiceToast('성경읽기 음성명령: "읽기시작" 소리로 읽기 시작 · "이어읽기" 저장된 자리부터 이어서 읽기 · "정지" 소리 읽기 멈춤 · "다음" 장을 다 읽어 다음이 깜박일 때 다음 장으로 넘어감.', 12000);
   });
+  // 음성 '이어읽기': 멈춘 자리(저장된 자리)부터 읽습니다. 일시정지 중이면 다시 읽고, 읽는 중이면 그대로 둡니다.
+  function voiceResume(){
+    if(hasTTS() && speechSynthesis.paused){ ttsPlay(); return; }
+    if(hasTTS() && speechSynthesis.speaking) return;
+    const rec = recGet();
+    const rs = (rec && rec.resume) || lastPosGet();
+    if(!rs){ ttsPlay(); return; }   // 저장된 자리가 없으면 지금 장의 처음부터 읽습니다
+    const box = document.getElementById('bb-resume');
+    if(box) box.hidden = true;
+    planNext = null;   // 통독표의 다음 장 안내보다 멈춘 자리를 우선합니다
+    bbSetPos(rs.bi, rs.c, false);
+    ttsPlayFrom(rs.v + 1);
+  }
   function micCommand(said, speaking){
     // 성경읽기 화면에서만: 읽기시작 · 이어읽기 · 정지 · 다음
     if(route_current !== 'bible') return false;
     if(/읽기시작/.test(said)) return micRunCmd('읽기 시작', () => ttsPlay());
-    if(/이어서?읽기/.test(said)) return micRunCmd('이어읽기', () => {
-      const saved = recGet();
-      if(saved && saved.resume) bbResumeChoice(true); else ttsPlay();
-    });
+    if(/(이어|계속)서?읽/.test(said)) return micRunCmd('이어읽기', () => voiceResume());
     // 읽어 주는 소리가 같이 인식되어 말이 길게 붙어도 끝에 '정지'가 있으면 멈춥니다
     if(/정지|멈춰|그만/.test(said) && (said.length <= 8 || /(정지|멈춰|그만)[^]{0,3}$/.test(said))) return micRunCmd('정지', () => ttsStop());
     // 소리로 읽는 중에는 '다음'을 듣지 않습니다 (읽어 주는 소리를 잘못 듣는 것을 막기 위해)
