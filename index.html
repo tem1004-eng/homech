@@ -345,12 +345,17 @@ body.admin-login .vh-toggle{display:inline-flex}
 }
 .bible-bottom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .read-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:.75rem;vertical-align:middle}
-.event-board{position:relative;z-index:1;max-width:1100px;margin:16px auto 4px;padding:0 16px;text-align:left}
-.event-board-label{margin:0 0 6px;color:#fff;font-weight:800;font-size:1.05rem;text-shadow:0 1px 6px rgba(0,0,0,.35)}
-.event-board .sched-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.event-board .sched-head .sub{color:#fff;margin:0;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.event-board{position:relative;z-index:1;max-width:1100px;margin:26px auto 6px;padding:12px 16px 10px;text-align:left;background:linear-gradient(180deg,#fffaf0,#f6ecd6);border:2px solid #c9a45c;border-radius:18px;box-shadow:0 12px 28px rgba(20,14,4,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+.event-board::before{content:"";position:absolute;left:24px;right:24px;top:-12px;height:6px;border-radius:6px;background:linear-gradient(90deg,#7a5c2e,#c9a45c,#7a5c2e)}
+.event-board-label{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#4a3a22,#7a5c2e);color:#fff;font-weight:900;font-size:1.35rem;letter-spacing:.02em;box-shadow:0 6px 14px rgba(74,58,34,.35)}
+.event-board .sched-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #c9a45c}
+#sched-title{display:none!important}
+.event-board .sched-head{margin-top:0}
+.event-board .sched-head .sub{color:#4a3a22;margin:0;font-size:1.05rem;font-weight:800}
 .event-board .grid3{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.event-board .grid3 > .card{flex:0 0 230px;scroll-snap-align:start;margin:0}
+.event-board .grid3 > .card{flex:0 0 200px;scroll-snap-align:start;margin:0;padding:10px 12px}
+.event-board .grid3 > .card h3{font-size:.95rem;margin:4px 0}
+.event-board .grid3 > .card p{font-size:.85rem;margin:2px 0}
 .hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px;position:relative;z-index:2}
 nav{display:flex;align-items:center;gap:12px}
 nav ul{flex:0 1 auto}
@@ -1102,9 +1107,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <div class="pre-notice" id="pre-notice" hidden></div>
     </div>
     <div class="event-board">
-      <p class="event-board-label">📢 교회 행사 알림보드</p>
       <div class="sched-head">
-      <h3 class="sub" id="sched-title"></h3>
+        <p class="event-board-label">📢 교회 행사 알림보드</p>
+        <h3 class="sub" id="sched-title" hidden></h3>
       <a class="btn cal-worship" href="#calendar"><span aria-hidden="true">📅</span> 목회달력 보기 ›</a>
     </div>
       <div class="grid3" id="schedule"><div class="empty">불러오는 중…</div></div>
