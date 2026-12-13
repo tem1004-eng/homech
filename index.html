@@ -623,6 +623,7 @@ body:not(.logged-in) .write-open,
 body:not(.logged-in) .write-box,
 body:not(.logged-in) .news-new,
 body:not(.logged-in) [data-shop-new],
+body:not(.admin-login) .cal-write,
 body:not(.logged-in) .cal-write form,
 body:not(.logged-in) [data-act="reply"],
 body:not(.logged-in) [data-act="rreply"],
@@ -3400,9 +3401,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     let tail = '';
     if(ev.seed) tail = '';
     else if(isAdminLogin()) tail = evEditHTML(ev, cat, imgs);
-    else tail = '<p class="info-foot">수정과 사진 추가는 관리자만 할 수 있습니다.</p>';
+    else if(loginGet()) tail = evPhotoAddHTML();
+    else tail = '<p class="info-foot">로그인하면 이 행사에 사진을 올릴 수 있습니다.</p>';
     box.innerHTML = head + tail;
     if(!ev.seed && isAdminLogin()) wireEventEdit(ev);
+    else if(!ev.seed && loginGet()) wirePhotoAdd(ev);
   }
   function evEditHTML(ev, cat, imgs){
     return `<div class="ev-edit">
@@ -3419,6 +3422,46 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <label>사진 추가 (여러 장 가능)<input name="photos" type="file" accept="image/*" multiple></label>
       <div class="row"><button class="mini primary" type="button" data-act="evsave">저장하기</button><span class="perr" data-role="err"></span></div>
     </div>`;
+  }
+  // 회원용: 행사 내용은 그대로 두고 사진만 올립니다
+  function evPhotoAddHTML(){
+    return `<div class="ev-edit ev-photo-add">
+      <h3>📷 이 행사에 사진 올리기</h3>
+      <label>사진 (여러 장 가능)<input name="photos" type="file" accept="image/*" multiple></label>
+      <div class="row"><button class="mini primary" type="button" data-act="photoadd">사진 올리기</button><span class="perr" data-role="err"></span></div>
+    </div>`;
+  }
+  function wirePhotoAdd(ev){
+    const wrap = document.querySelector('#event-page .ev-photo-add');
+    if(!wrap) return;
+    wrap.addEventListener('click', e => {
+      if(e.target.closest('[data-act="photoadd"]')) savePhotoAdd(ev, wrap);
+    });
+  }
+  async function savePhotoAdd(ev, wrap){
+    const err = wrap.querySelector('[data-role="err"]');
+    const cur = loginGet();
+    const files = [...(wrap.querySelector('[name="photos"]').files || [])].slice(0, Math.max(0, 10 - (ev.images || []).length));
+    if(!cur){ err.textContent = '로그인한 뒤 올려 주세요.'; return; }
+    if(!files.length){ err.textContent = '올릴 사진을 골라 주세요.'; return; }
+    try{
+      const urls = [];
+      for(let i = 0; i < files.length; i++){
+        const f = files[i];
+        if(f.size > 10 * 1024 * 1024) throw new Error('사진은 한 장당 10MB까지 올릴 수 있습니다.');
+        err.textContent = `사진 올리는 중… (${i + 1}/${files.length})`;
+        const up = await postJSON({ action:'upload', board:'calendar', password: cur.pw, fileName: f.name, fileType: f.type || 'image/jpeg', fileData: await readFileBase64(f) });
+        if(!up.ok) throw new Error(up.error || 'failed');
+        urls.push(up.url);
+      }
+      err.textContent = '저장 중…';
+      const out = await postJSON({ action:'eventPhotos', id: ev.id, password: cur.pw, images: urls });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      await loadCalendar();
+      renderEventPage(ev.id);
+    }catch(e){
+      err.textContent = errText(e.message);
+    }
   }
   function evKeepThumb(u, i){
     return `<span><img src="${esc(shotUrl(u))}" alt=""><button type="button" data-act="rmimg" data-i="${i}" aria-label="사진 빼기">✕</button></span>`;
