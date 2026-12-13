@@ -4002,7 +4002,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   let praiseToken = 0;
   let praiseIds = null;          // 찬양 게시판의 영상 아이디 목록 (한 번 가져오면 재사용)
   let praiseQueue = [], praiseIdx = 0, praisePlaying = false;
-  let praiseStarted = false, praiseWatch = null;
+  let praiseStarted = false, praiseWatch = null, praiseMenuTimer = null;
   async function praiseLoadIds(){
     if(praiseIds) return praiseIds;
     if(!configured) return [];
@@ -4030,8 +4030,14 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <button type="button" class="hlm-btn" data-praise-order="seq">▶ 순차적 플레이</button>
           <button type="button" class="hlm-btn" data-praise-order="rand">🔀 랜덤 플레이</button>
         </div>`, true);
+    // 5초 동안 고르지 않으면 순차적 플레이로 자동 시작합니다
+    clearTimeout(praiseMenuTimer);
+    praiseMenuTimer = setTimeout(() => {
+      if(heroMode === 'music' && !praisePlaying && document.querySelector('[data-praise-order="seq"]')) praisePlay('seq');
+    }, 5000);
   }
   function praisePlay(order){
+    clearTimeout(praiseMenuTimer);
     const token = ++praiseToken;
     praiseLoadIds().then(ids => {
       if(token !== praiseToken) return;
@@ -5847,8 +5853,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function micCommand(said, speaking){
     // 성경읽기 화면에서만: 읽기시작 · 이어읽기 · 정지 · 다음
     if(route_current !== 'bible') return false;
-    if(/읽기시작/.test(said)) return micRunCmd('읽기 시작', () => ttsPlay());
-    if(/(이어|계속)서?읽/.test(said)) return micRunCmd('이어읽기', () => voiceResume());
+    // 인식이 조금씩 달라도 알아듣도록: 읽기시작 · 일기시작 · 읽기 스타트 등
+    if(/[읽일익잃]기?(시작|시자|스타트|스타)/.test(said)) return micRunCmd('읽기 시작', () => ttsPlay());
+    // 이어읽기 · 이어서읽기 · 이어 읽기 · 계속읽기 · 이여읽기 · 이어서 일기 등
+    if(/(이어|이여|계속)서?(읽|일|익|잃)/.test(said)) return micRunCmd('이어읽기', () => voiceResume());
     // 읽어 주는 소리가 같이 인식되어 말이 길게 붙어도 끝에 '정지'가 있으면 멈춥니다
     if(/정지|멈춰|그만/.test(said) && (said.length <= 8 || /(정지|멈춰|그만)[^]{0,3}$/.test(said))) return micRunCmd('정지', () => ttsStop());
     // 소리로 읽는 중에는 '다음'을 듣지 않습니다 (읽어 주는 소리를 잘못 듣는 것을 막기 위해)
@@ -6308,6 +6316,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function ttsPause(){
     if(!hasTTS() || ttsState.paused) return;
     speechSynthesis.pause(); ttsState.paused = true; bbNote('일시정지');
+    // 소리가 멈춘 동안에는 음성명령을 듣습니다 (이어읽기로 다시 읽을 수 있도록)
+    if(route_current === 'bible' && SR && !micOn) micStart();
   }
   function ttsStop(){
     wantAwake = false; readFlow = false;
@@ -6321,6 +6331,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(speechSynthesis.paused) speechSynthesis.resume();
     clearNow();
     bbNote('정지했습니다.');
+    // 멈춘 뒤에는 바로 음성명령(이어읽기 · 읽기시작 · 다음)을 다시 듣습니다
+    if(route_current === 'bible' && SR && !micOn) micStart();
   }
   /* 성경 사전: 본문의 낱말을 누르거나(손가락) 마우스를 올리면 뜻이 메모창으로 열립니다.
      낱말을 더 넣으려면 아래 BIBLE_DICT 에 '낱말': '뜻' 형식으로 한 줄씩 추가하세요. */
