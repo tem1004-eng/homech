@@ -2906,9 +2906,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const list = el.querySelector('[data-role="list"]');
     if(!list) return;
     if(!configured){ list.innerHTML = '<div class="empty">표시할 글이 없습니다.</div>'; return; }
+    // 선교소식은 로그인한 분만 볼 수 있습니다
+    if(!loginGet()){ list.innerHTML = '<div class="empty">로그인하면 선교소식을 볼 수 있습니다.</div>'; el._news = []; return; }
     try{
-      const res = await fetch(`${API_URL}?board=news`);
-      const all = await res.json();
+      const all = await postJSON({ action:'list', board:'news', password: loginPw() });
       if(all.error) throw new Error(all.error);
       el._news = all.filter(r => !r.parentId).map(parseNews);
       if(el._sel && !el._news.some(n => n.id === el._sel)) el._sel = null;
@@ -3656,8 +3657,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(!out.ok) throw new Error(out.error || 'failed');
       await loadCalendar();
       renderEventPage(ev.id);
+      const done = document.querySelector('#event-page [data-role="err"]');
+      if(done) done.textContent = '저장되었습니다.';
     }catch(e){
-      err.textContent = errText(e.message);
+      console.error('event update failed', e);
+      err.textContent = '저장되지 않았습니다: ' + errText(e.message);
     }
   }
   function wireCalForm(){
