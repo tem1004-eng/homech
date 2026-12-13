@@ -350,6 +350,38 @@ body.admin-login .vh-toggle{display:inline-flex}
 .event-board-label{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#4a3a22,#7a5c2e);color:#fff;font-weight:900;font-size:1.35rem;letter-spacing:.02em;box-shadow:0 6px 14px rgba(74,58,34,.35)}
 .event-board .sched-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #c9a45c}
 #sched-title{display:none!important}
+.event-board #schedule{display:block;overflow:visible;padding:0}
+.event-board .ev-row{margin:0 0 10px}
+.event-board .ev-row-label{margin:0 0 4px;font-weight:900;font-size:1rem;color:#4a3a22}
+.event-board .ev-scroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.event-board .ev-scroll > .card{flex:0 0 300px;scroll-snap-align:start;margin:0;padding:10px 12px}
+.event-board .ev-empty{flex:0 0 auto;padding:10px 4px;color:#7a6a4f}
+a.ev-card{color:inherit;text-decoration:none;display:flex;gap:10px;align-items:flex-start}
+.ev-card .ev-text{flex:1;min-width:0}
+.ev-card .ev-text h3{font-size:.95rem;margin:4px 0}
+.ev-card .ev-text p{font-size:.85rem;margin:2px 0}
+.ev-thumbs{display:flex;flex-direction:column;gap:4px;flex:0 0 56px}
+.ev-thumbs img{width:56px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #e0d2b0}
+.ev-cat{display:inline-block;margin:0 0 6px;padding:4px 12px;border-radius:999px;color:#fff;font-weight:800;font-size:.85rem}
+.ev-cat.ch{background:#7a5c2e}
+.ev-cat.un{background:#3d6b8c}
+.ev-page-title{margin:4px 0 6px}
+.ev-page-when{color:#6b5a3e;font-weight:700;margin:0 0 10px}
+.ev-page-memo{white-space:normal;line-height:1.7;margin:0 0 16px}
+.ev-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:8px 0 16px}
+.ev-gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+.ev-edit{margin-top:20px;padding:16px;border:2px dashed #c9a45c;border-radius:14px;background:#fffaf0}
+.ev-edit h3{margin:0 0 8px}
+.ev-edit label{display:block;margin:8px 0;font-weight:600}
+.ev-edit input,.ev-edit select,.ev-edit textarea{width:100%;box-sizing:border-box;padding:8px;border:1px solid #d8c9a3;border-radius:8px;font:inherit;margin-top:4px}
+.ev-edit textarea{min-height:90px}
+.ev-edit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ev-edit-sub{margin:10px 0 4px;font-weight:700;color:#6b5a3e}
+.ev-edit-imgs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ev-edit-imgs span{position:relative;display:inline-block}
+.ev-edit-imgs img{width:96px;height:72px;object-fit:cover;border-radius:8px;display:block}
+.ev-edit-imgs button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:24px;height:24px;background:#b04a4a;color:#fff;cursor:pointer;font-weight:700}
+@media (max-width:640px){.ev-edit-grid{grid-template-columns:1fr}}
 .event-board .sched-head{margin-top:0}
 .event-board .sched-head .sub{color:#4a3a22;margin:0;font-size:1.05rem;font-weight:800}
 .event-board .grid3{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
@@ -1367,12 +1399,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <div class="split-title">일정 올리기</div>
           <div class="status" data-role="status"></div>
           <form class="post" data-role="form">
+            <div class="full"><label>구분</label><select name="category" required><option value="교회">교회 행사</option><option value="연합회">연합회 행사</option></select></div>
             <div class="full"><label>날짜</label><input name="date" type="date" required></div>
             <div class="full"><label>시간 (선택)</label><input name="time" type="time"></div>
             <div class="full"><label>행사 이름</label><input name="title" maxlength="120" required></div>
             <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
             <div class="full"><label>메모 (장소 등)</label><textarea name="memo" maxlength="2000"></textarea></div>
-            <div class="full"><label>사진 (선택, 1장)</label><input name="file" type="file" accept="image/*"></div>
+            <div class="full"><label>사진 (선택, 여러 장 가능, 최대 10장)</label><input name="files" type="file" accept="image/*" multiple></div>
             <div class="full"><label>비밀번호 (수정·삭제할 때 필요, 4자 이상)</label><input name="pw" type="password" required minlength="4" maxlength="30"></div>
             <div class="full"><button class="btn" type="submit">등록하기</button></div>
             <div class="full note">광고·음란·이단·타종교·폭력·비방 성격의 내용은 등록되지 않습니다.</div>
@@ -1407,6 +1440,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   </div>
 </section>
 
+  <section class="view page alt" data-view="event"><div class="wrap" id="event-page"></div></section>
 </main>
 
 <footer>
@@ -1544,9 +1578,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const b = e.target.closest('[data-ab]');
     if(b) showAb(b.dataset.ab);
   });
-  const VIEWS = ['home','about','service','photo','music','bible','articles','news','library','calendar','visit'];
+  const VIEWS = ['home','about','service','photo','music','bible','articles','news','library','calendar','visit','event'];
   function route(){
     let name = (location.hash || '').slice(1);
+    let evId = '';
+    if(name.indexOf('event/') === 0){ evId = decodeURIComponent(name.slice(6)); name = 'event'; }
     // 예배안내는 교회소개 아래에, 주보·말씀카드는 교회소개 페이지의 버튼으로 들어갑니다
     let abPane = 'intro';
     if(name === 'worship') name = 'about';
@@ -1569,6 +1605,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       heroLiveOn();   // 홈(구미은혜로교회 버튼)으로 돌아오면 실시간 방송을 가운데 창에 다시 보여 줍니다.
     }
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
+    if(name === 'event') renderEventPage(evId);
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.querySelectorAll('nav a').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
     document.querySelectorAll('.cal-top').forEach(a => a.classList.toggle('current', name === 'calendar'));
@@ -2271,7 +2308,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         title: title,
         link: date,
         body: (time ? `⏰ ${time}\n` : '') + memo,
-        password: pw
+        password: pw,
+        adminPassword: adminKeyFor()
       });
       if(!out.ok) throw new Error(out.error || 'failed');
       // 날짜를 바꾸었다면 그 날짜로 이동해서 보여줍니다.
@@ -3145,7 +3183,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   let calRows = [];   // 목회달력 게시판 글 (link = 날짜, body = [⏰ 시간 줄] + 메모)
 
   function userEvents(){
-    const seeds = SCHEDULE.map(([date, title, memo]) => ({date, title, memo, time:'', seed:true}));
+    const seeds = SCHEDULE.map(([date, title, memo]) => ({date, title, memo, time:'', seed:true, category:'교회', images:[]}));
     return [...seeds, ...calRows];
   }
 
@@ -3185,32 +3223,34 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   /* 예배 안내의 일정 목록: 오늘 기준 지난 행사 1개 + 앞으로의 행사 7개 */
   function renderWorshipSchedule(){
     const today = kstToday();
-    const [ty, tm] = today.split('-').map(Number);
-    const q = Math.floor((tm - 1) / 3) + 1;
-    document.getElementById('sched-title').textContent = `${ty}년 ${q}/4분기 일정`;
-
+    document.getElementById('sched-title').textContent = '';
     const all = userEvents().slice().sort((a, b) =>
       a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
-    let idx = all.findIndex(ev => ev.date >= today);
-    if(idx < 0) idx = all.length;
-    const start = Math.max(0, idx - 1);
-    const list = all.slice(start, start + 8);
-
-    document.getElementById('schedule').innerHTML = list.length ? list.map(ev => {
-      const [y, m, d] = ev.date.split('-').map(Number);
-      const isPast = ev.date < today, isToday = ev.date === today;
-      const state = isPast ? 'past' : (isToday ? 'today' : '');
-      const badge = isPast ? '지난 행사' : (isToday ? '오늘' : '');
-      const timeTxt = ev.time ? ` · ${ev.time}` : '';
-      const photo = ev.fileUrl && isImage(ev.fileType)
-        ? `<img class="ev-img" src="${esc(shotUrl(ev.fileUrl))}" alt="${esc(ev.title)}" loading="lazy">` : '';
-      return `<div class="card ev-card ${state}">
-        <div class="ev-date">${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${timeTxt}${badge ? `<span class="badge">${badge}</span>` : ''}</div>
-        <h3>${esc(ev.title)}</h3>
-        ${ev.memo ? `<p>${esc(ev.memo)}</p>` : ''}
-        ${photo}
-      </div>`;
-    }).join('') : '<div class="empty">등록된 일정이 없습니다.</div>';
+    // 행사 한 줄: 지난 행사 1개 + 앞으로의 행사 8개 (구분별로 따로)
+    const row = cat => {
+      const mine = all.filter(ev => (ev.category || '교회') === cat);
+      let idx = mine.findIndex(ev => ev.date >= today);
+      if(idx < 0) idx = mine.length;
+      const list = mine.slice(Math.max(0, idx - 1), Math.max(0, idx - 1) + 8);
+      const label = cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사';
+      const cards = list.length ? list.map(ev => evCardHTML(ev, today)).join('') : '<div class="empty ev-empty">등록된 행사가 없습니다.</div>';
+      return `<div class="ev-row" data-cat="${cat}"><p class="ev-row-label">${label}</p><div class="grid3 ev-scroll">${cards}</div></div>`;
+    };
+    document.getElementById('schedule').innerHTML = row('교회') + row('연합회');
+  }
+  // 알림 카드 한 장: 글은 왼쪽, 사진 두 장은 오른쪽에 작게 세로로 보입니다. 누르면 행사 페이지로 갑니다.
+  function evCardHTML(ev, today){
+    const [y, m, d] = ev.date.split('-').map(Number);
+    const isPast = ev.date < today, isToday = ev.date === today;
+    const state = isPast ? 'past' : (isToday ? 'today' : '');
+    const badge = isPast ? '지난 행사' : (isToday ? '오늘' : '');
+    const timeTxt = ev.time ? ` · ${ev.time}` : '';
+    const imgs = (Array.isArray(ev.images) ? ev.images : []).slice(0, 2);
+    const thumbs = imgs.length ? `<div class="ev-thumbs">${imgs.map(u => `<img src="${esc(shotUrl(u))}" alt="" loading="lazy">`).join('')}</div>` : '';
+    const inner = `<div class="ev-text"><div class="ev-date">${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${timeTxt}${badge ? `<span class="badge">${badge}</span>` : ''}</div><h3>${esc(ev.title)}</h3>${ev.memo ? `<p>${esc(ev.memo)}</p>` : ''}</div>${thumbs}`;
+    return ev.id && !ev.seed
+      ? `<a class="card ev-card ${state}" href="#event/${esc(ev.id)}">${inner}</a>`
+      : `<div class="card ev-card ${state}">${inner}</div>`;
   }
 
   /* ---------- 목회달력 ---------- */
@@ -3299,6 +3339,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
     renderCalendar();
     renderWorshipSchedule();
+    // 행사 페이지를 직접 열었다면 행사 목록을 받은 뒤에 다시 그립니다
+    if((location.hash || '').indexOf('#event/') === 0) renderEventPage(decodeURIComponent(location.hash.slice(7)));
   }
 
   function wireCalendarUI(){
@@ -3337,6 +3379,99 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     });
   }
 
+  /* ---------- 행사 페이지: 알림 카드를 누르면 열립니다. 수정과 사진 추가는 관리자만 할 수 있습니다. ---------- */
+  function renderEventPage(id){
+    const box = document.getElementById('event-page');
+    if(!box) return;
+    const ev = userEvents().find(x => String(x.id) === String(id));
+    if(!ev){ box.innerHTML = '<p class="info-foot">행사를 찾지 못했습니다.</p><p><a class="btn" href="#home">◀ 홈으로</a></p>'; return; }
+    const [y, m, d] = ev.date.split('-').map(Number);
+    const cat = ev.category || '교회';
+    const imgs = Array.isArray(ev.images) ? ev.images : [];
+    const gallery = imgs.length
+      ? `<div class="ev-gallery">${imgs.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(ev.title)}" loading="lazy"></a>`).join('')}</div>`
+      : '<p class="info-foot">등록된 사진이 없습니다.</p>';
+    const head = `<p><a class="btn" href="#home">◀ 홈으로</a></p>
+      <p class="ev-cat ${cat === '연합회' ? 'un' : 'ch'}">${cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사'}</p>
+      <h2 class="ev-page-title">${esc(ev.title)}</h2>
+      <p class="ev-page-when">${y}년 ${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${ev.time ? ' · ' + esc(ev.time) : ''}</p>
+      ${ev.memo ? `<p class="ev-page-memo">${esc(ev.memo).replace(/\n/g, '<br>')}</p>` : ''}
+      ${gallery}`;
+    let tail = '';
+    if(ev.seed) tail = '';
+    else if(isAdminLogin()) tail = evEditHTML(ev, cat, imgs);
+    else tail = '<p class="info-foot">수정과 사진 추가는 관리자만 할 수 있습니다.</p>';
+    box.innerHTML = head + tail;
+    if(!ev.seed && isAdminLogin()) wireEventEdit(ev);
+  }
+  function evEditHTML(ev, cat, imgs){
+    return `<div class="ev-edit">
+      <h3>✏️ 행사 수정 (관리자)</h3>
+      <div class="ev-edit-grid">
+        <label>구분<select name="category"><option value="교회"${cat !== '연합회' ? ' selected' : ''}>교회 행사</option><option value="연합회"${cat === '연합회' ? ' selected' : ''}>연합회 행사</option></select></label>
+        <label>날짜<input name="date" type="date" value="${esc(ev.date)}"></label>
+        <label>시간 (선택)<input name="time" type="time" value="${esc(ev.time || '')}"></label>
+      </div>
+      <label>행사 이름<input name="title" maxlength="120" value="${esc(ev.title)}"></label>
+      <label>메모 (장소 등)<textarea name="memo" maxlength="2000">${esc(ev.memo || '')}</textarea></label>
+      <p class="ev-edit-sub">지금 사진 (✕ 를 누르면 빠집니다)</p>
+      <div class="ev-edit-imgs" data-role="keep">${imgs.map((u, i) => evKeepThumb(u, i)).join('')}</div>
+      <label>사진 추가 (여러 장 가능)<input name="photos" type="file" accept="image/*" multiple></label>
+      <div class="row"><button class="mini primary" type="button" data-act="evsave">저장하기</button><span class="perr" data-role="err"></span></div>
+    </div>`;
+  }
+  function evKeepThumb(u, i){
+    return `<span><img src="${esc(shotUrl(u))}" alt=""><button type="button" data-act="rmimg" data-i="${i}" aria-label="사진 빼기">✕</button></span>`;
+  }
+  function wireEventEdit(ev){
+    const wrap = document.querySelector('#event-page .ev-edit');
+    if(!wrap) return;
+    const keep = (Array.isArray(ev.images) ? ev.images : []).slice();
+    const keepBox = wrap.querySelector('[data-role="keep"]');
+    wrap.addEventListener('click', e => {
+      const rm = e.target.closest('[data-act="rmimg"]');
+      if(rm){
+        keep.splice(Number(rm.dataset.i), 1);
+        keepBox.innerHTML = keep.map((u, i) => evKeepThumb(u, i)).join('');
+        return;
+      }
+      if(e.target.closest('[data-act="evsave"]')) saveEventEdit(ev, wrap, keep);
+    });
+  }
+  async function saveEventEdit(ev, wrap, keep){
+    const err = wrap.querySelector('[data-role="err"]');
+    const g = n => { const x = wrap.querySelector(`[name="${n}"]`); return x ? x.value.trim() : ''; };
+    const category = g('category') === '연합회' ? '연합회' : '교회';
+    const date = g('date'), time = g('time'), title = g('title'), memo = g('memo');
+    if(!DATE_RE.test(date)){ err.textContent = '날짜를 선택해 주세요.'; return; }
+    if(!title){ err.textContent = '행사 이름을 입력해 주세요.'; return; }
+    const bad = censorCheck([title, memo]);
+    if(bad){ err.textContent = censorMsg(bad); return; }
+    const key = adminKeyFor();
+    const files = [...(wrap.querySelector('[name="photos"]').files || [])].slice(0, Math.max(0, 10 - keep.length));
+    err.textContent = '저장 중…';
+    try{
+      const urls = keep.slice();
+      for(let i = 0; i < files.length; i++){
+        const f = files[i];
+        if(f.size > 10 * 1024 * 1024) throw new Error('사진은 한 장당 10MB까지 올릴 수 있습니다.');
+        err.textContent = `사진 올리는 중… (${i + 1}/${files.length})`;
+        const up = await postJSON({ action:'upload', board:'calendar', adminPassword: key, password: key, fileName: f.name, fileType: f.type || 'image/jpeg', fileData: await readFileBase64(f) });
+        if(!up.ok) throw new Error(up.error || 'failed');
+        urls.push(up.url);
+      }
+      err.textContent = '저장 중…';
+      const out = await postJSON({
+        action:'update', board:'calendar', id: ev.id, adminPassword: key,
+        category, title, link: date, body: (time ? `⏰ ${time}\n` : '') + memo, images: urls
+      });
+      if(!out.ok) throw new Error(out.error || 'failed');
+      await loadCalendar();
+      renderEventPage(ev.id);
+    }catch(e){
+      err.textContent = errText(e.message);
+    }
+  }
   function wireCalForm(){
     const form = calRoot.querySelector('[data-role="form"]');
     const status = calRoot.querySelector('[data-role="status"]');
@@ -3352,28 +3487,30 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const title = (fd.get('title') || '').toString().trim();
       const memo = (fd.get('memo') || '').toString().trim();
       const author = (fd.get('author') || '').toString().trim() || loginName();
-      const file = fd.get('file');
+      const category = (fd.get('category') || '교회').toString();
+      const files = fd.getAll('files').filter(f => f && f.size).slice(0, 10);
+      const pw = (fd.get('pw') || '').toString();
       if(!DATE_RE.test(date)){ status.textContent = '날짜를 선택해 주세요.'; return; }
       if(!title){ status.textContent = '행사 이름을 입력해 주세요.'; return; }
       // 마지막 확인: 금지된 내용이 있으면 서버로 보내지 않습니다.
-      const bad = censorCheck([title, memo, author, file && file.name ? file.name : '']);
+      const bad = censorCheck([title, memo, author].concat(files.map(f => f.name)));
       if(bad){ status.textContent = censorMsg(bad); return; }
       // 시간은 메모 맨 앞줄에 저장합니다 (예: ⏰ 15:00)
       const body = (time ? `⏰ ${time}\n` : '') + memo;
-      const payload = {
-        action:'create', board:'calendar', title, link: date,
-        author: author,
-        body: body,
-        password: (fd.get('pw') || '').toString()
-      };
       try{
         status.textContent = '등록 중…';
-        if(file && file.size){
-          if(file.size > 10 * 1024 * 1024) throw new Error('file too large');
-          payload.fileName = file.name;
-          payload.fileType = file.type || 'application/octet-stream';
-          payload.fileData = await readFileBase64(file);
+        // 사진은 먼저 한 장씩 올리고, 그 주소를 행사에 함께 저장합니다
+        const images = [];
+        for(let i = 0; i < files.length; i++){
+          const f = files[i];
+          if(f.size > 10 * 1024 * 1024) throw new Error('사진은 한 장당 10MB까지 올릴 수 있습니다.');
+          status.textContent = `사진 올리는 중… (${i + 1}/${files.length})`;
+          const up = await postJSON({ action:'upload', board:'calendar', password: pw, fileName: f.name, fileType: f.type || 'image/jpeg', fileData: await readFileBase64(f) });
+          if(!up.ok) throw new Error(up.error || 'failed');
+          images.push(up.url);
         }
+        status.textContent = '등록 중…';
+        const payload = { action:'create', board:'calendar', title, link: date, author, body, category, images, password: pw };
         const out = await postJSON(payload);
         if(!out.ok) throw new Error(out.error || 'failed');
         form.reset();
