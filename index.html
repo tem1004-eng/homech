@@ -3185,7 +3185,37 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   function userEvents(){
     const seeds = SCHEDULE.map(([date, title, memo]) => ({date, title, memo, time:'', seed:true, category:'교회', images:[]}));
-    return [...seeds, ...calRows];
+    return [...seeds, ...calRows, ...unionRows];
+  }
+
+  /* 구미시기독교총연합회 행사 목록 (공개 목록을 읽기만 합니다. 행사 카드를 누르면 연합회 홈페이지로 갑니다) */
+  const UNION_API = 'https://script.google.com/macros/s/AKfycbz_k4mKbc7YnPlDi4vENWjOxPES26_gjGmCc-eLohPRUoSSBwx7e4h2RgMWGT0NUZGcZg/exec';
+  const UNION_PAGE = 'https://tem1004-eng.github.io/gmc/';
+  let unionRows = [];
+  async function loadUnionEvents(){
+    try{
+      const res = await fetch(UNION_API + '?board=service');
+      const rows = await res.json();
+      if(!Array.isArray(rows)) return;
+      const toDay = v => {
+        v = String(v == null ? '' : v).trim();
+        if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+        const t = Date.parse(v);
+        return (/^\d{4}-\d{2}-\d{2}T/.test(v) && !isNaN(t)) ? ymdFromDate(new Date(t)) : '';
+      };
+      unionRows = rows.map(r => {
+        const date = toDay(r.eventDate);
+        if(!date) return null;
+        const time = /^\d{2}:\d{2}$/.test(String(r.eventTime || '')) ? String(r.eventTime) : '';
+        return {
+          date, time, memo: '', category: '연합회', images: [], seed: true, id: '', external: UNION_PAGE,
+          title: (r.eventStatus === 'plan' ? '(예정) ' : '') + (r.dept ? '[' + r.dept + '] ' : '') + String(r.title || '')
+        };
+      }).filter(Boolean);
+      renderWorshipSchedule();
+    }catch(err){
+      console.warn('union events', err);
+    }
   }
 
   /* 절기: 부활절 날짜 계산 (Meeus/Jones/Butcher 방식) */
@@ -3249,6 +3279,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const imgs = (Array.isArray(ev.images) ? ev.images : []).slice(0, 2);
     const thumbs = imgs.length ? `<div class="ev-thumbs">${imgs.map(u => `<img src="${esc(shotUrl(u))}" alt="" loading="lazy">`).join('')}</div>` : '';
     const inner = `<div class="ev-text"><div class="ev-date">${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${timeTxt}${badge ? `<span class="badge">${badge}</span>` : ''}</div><h3>${esc(ev.title)}</h3>${ev.memo ? `<p>${esc(ev.memo)}</p>` : ''}</div>${thumbs}`;
+    if(ev.external) return `<a class="card ev-card ${state}" href="${esc(ev.external)}" target="_blank" rel="noopener">${inner}</a>`;
     return ev.id && !ev.seed
       ? `<a class="card ev-card ${state}" href="#event/${esc(ev.id)}">${inner}</a>`
       : `<div class="card ev-card ${state}">${inner}</div>`;
@@ -6661,6 +6692,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   route();
   renderCalendar();
   renderWorshipSchedule();
+  loadUnionEvents();
   loadCalendar();
   wireStaffZoom();
   loadStaff();
