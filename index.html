@@ -352,6 +352,13 @@ body.admin-login .vh-toggle{display:inline-flex}
 #sched-title{display:none!important}
 .event-board #schedule{display:block;overflow:visible;padding:0}
 .event-board .ev-row{margin:0 0 10px}
+.event-board .ev-add{margin-left:8px;vertical-align:middle}
+.ua-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.ua-overlay[hidden]{display:none}
+.ua-box{position:relative;background:#fffdf7;border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.ua-x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:1.2rem;cursor:pointer}
+.ua-note{color:#7a5c2e;font-weight:700;margin:6px 0}
+.ua-box form[hidden]{display:none}
 .event-board .ev-row-label{margin:0 0 4px;font-weight:900;font-size:1rem;color:#4a3a22}
 .event-board .ev-scroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .event-board .ev-scroll > .card{flex:0 0 300px;scroll-snap-align:start;margin:0;padding:10px 12px}
@@ -3263,11 +3270,97 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(idx < 0) idx = mine.length;
       const list = mine.slice(Math.max(0, idx - 1), Math.max(0, idx - 1) + 8);
       const label = cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사';
+      const addBtn = cat === '연합회' ? ' <button type="button" class="mini ev-add" data-ev-add="연합회">＋ 연합회 행사 올리기</button>' : '';
       const cards = list.length ? list.map(ev => evCardHTML(ev, today)).join('') : '<div class="empty ev-empty">등록된 행사가 없습니다.</div>';
-      return `<div class="ev-row" data-cat="${cat}"><p class="ev-row-label">${label}</p><div class="grid3 ev-scroll">${cards}</div></div>`;
+      return `<div class="ev-row" data-cat="${cat}"><p class="ev-row-label">${label}${addBtn}</p><div class="grid3 ev-scroll">${cards}</div></div>`;
     };
     document.getElementById('schedule').innerHTML = row('교회') + row('연합회');
   }
+  /* ---------- 홈 알림보드 연합회 줄: 연합회 행사 올리기 창 (목회달력의 일정 올리기와 같은 방식, 관리자만 올릴 수 있습니다) ---------- */
+  let unionAddBox = null;
+  function unionAddBuild(){
+    const box = document.createElement('div');
+    box.className = 'ua-overlay';
+    box.hidden = true;
+    box.innerHTML = `<div class="ua-box" role="dialog" aria-modal="true" aria-label="연합회 행사 올리기">
+      <button type="button" class="ua-x" data-ua="close" aria-label="닫기">✕</button>
+      <div class="split-title">🤝 연합회 행사 올리기</div>
+      <p class="ua-note" data-role="ua-login">✋ 행사를 올리려면 위 로그인 칸에서 관리자 비밀번호로 로그인해 주세요.</p>
+      <div class="status" data-role="status"></div>
+      <form class="post" data-role="form">
+        <div class="full"><label>날짜</label><input name="date" type="date" required></div>
+        <div class="full"><label>시간 (선택)</label><input name="time" type="time"></div>
+        <div class="full"><label>행사 이름</label><input name="title" maxlength="120" required></div>
+        <div class="full author-row"><label>작성자 이름 (선택)</label><input name="author" maxlength="40"></div>
+        <div class="full"><label>메모 (장소 등)</label><textarea name="memo" maxlength="2000"></textarea></div>
+        <div class="full"><label>사진 (선택, 여러 장 가능, 최대 10장)</label><input name="files" type="file" accept="image/*" multiple></div>
+        <div class="full"><button class="btn" type="submit">등록하기</button></div>
+        <div class="full note">광고·음란·이단·타종교·폭력·비방 성격의 내용은 등록되지 않습니다.</div>
+      </form>
+    </div>`;
+    document.body.appendChild(box);
+    const form = box.querySelector('form'), status = box.querySelector('[data-role="status"]');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if(!isAdminLogin()){ status.textContent = '관리자 로그인이 필요합니다.'; return; }
+      const fd = new FormData(form);
+      const date = (fd.get('date') || '').toString();
+      const time = (fd.get('time') || '').toString();
+      const title = (fd.get('title') || '').toString().trim();
+      const memo = (fd.get('memo') || '').toString().trim();
+      const author = (fd.get('author') || '').toString().trim() || loginName();
+      const files = fd.getAll('files').filter(f => f && f.size).slice(0, 10);
+      const pw = loginPw();
+      if(!DATE_RE.test(date)){ status.textContent = '날짜를 선택해 주세요.'; return; }
+      if(!title){ status.textContent = '행사 이름을 입력해 주세요.'; return; }
+      const bad = censorCheck([title, memo, author].concat(files.map(f => f.name)));
+      if(bad){ status.textContent = censorMsg(bad); return; }
+      const body = (time ? `⏰ ${time}\n` : '') + memo;
+      try{
+        status.textContent = '등록 중…';
+        const images = [];
+        for(let i = 0; i < files.length; i++){
+          const f = files[i];
+          if(f.size > 10 * 1024 * 1024) throw new Error('사진은 한 장당 10MB까지 올릴 수 있습니다.');
+          status.textContent = `사진 올리는 중… (${i + 1}/${files.length})`;
+          const up = await postJSON({ action:'upload', board:'calendar', password: pw, fileName: f.name, fileType: f.type || 'image/jpeg', fileData: await readFileBase64(f) });
+          if(!up.ok) throw new Error(up.error || 'failed');
+          images.push(up.url);
+        }
+        status.textContent = '등록 중…';
+        const out = await postJSON({ action:'create', board:'calendar', title, link: date, author, body, category: '연합회', images, password: pw });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        form.reset();
+        status.textContent = '등록되었습니다.';
+        await loadCalendar();
+        setTimeout(() => { box.hidden = true; }, 800);
+      }catch(err){
+        console.error(err);
+        status.textContent = errText(err.message);
+      }
+    });
+    box.addEventListener('click', e => {
+      if(e.target === box || e.target.closest('[data-ua="close"]')) box.hidden = true;
+    });
+    return box;
+  }
+  function unionAddOpen(){
+    if(!unionAddBox) unionAddBox = unionAddBuild();
+    const admin = isAdminLogin();
+    unionAddBox.querySelector('[data-role="ua-login"]').hidden = admin;
+    unionAddBox.querySelector('form').hidden = !admin;
+    unionAddBox.querySelector('[data-role="status"]').textContent = '';
+    const dateInput = unionAddBox.querySelector('input[name="date"]');
+    if(!dateInput.value) dateInput.value = kstToday();
+    unionAddBox.hidden = false;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ev-add]');
+    if(!b) return;
+    e.preventDefault();
+    unionAddOpen();
+  });
+
   // 알림 카드 한 장: 글은 왼쪽, 사진 두 장은 오른쪽에 작게 세로로 보입니다. 누르면 행사 페이지로 갑니다.
   function evCardHTML(ev, today){
     const [y, m, d] = ev.date.split('-').map(Number);
