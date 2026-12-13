@@ -359,7 +359,8 @@ body.admin-login .vh-toggle{display:inline-flex}
 .nv-orig{color:#f1d48a;margin-left:auto}
 .nv-close{background:none;border:0;color:#fff;font-size:1.4rem;cursor:pointer;padding:4px 8px}
 .nv-stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.nv-stage.zoomed{overflow:auto;align-items:flex-start;justify-content:flex-start}
+.nv-stage.zoomed{overflow:auto;align-items:flex-start;justify-content:flex-start;cursor:grab}
+.nv-stage.dragging{cursor:grabbing;user-select:none}
 .nv-zoom{color:#f1d48a;font-size:.9rem;margin-right:auto;margin-left:10px}
 .nv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 .nv-pdf{width:100%;height:100%;border:0;background:#fff;border-radius:6px}
@@ -368,6 +369,11 @@ body.admin-login .vh-toggle{display:inline-flex}
 .nv-prev{left:6px}
 .nv-next{right:6px}
 .nv-count{color:#fff}
+/* 휴대폰(손가락으로 쓰는 화면)에서는 좌우 화살표 대신 옆으로 밀어서 넘깁니다 */
+@media (hover:none), (max-width:700px){
+  .nv-nav{display:none}
+  .nv-overlay{padding:56px 8px 16px}
+}
 .event-board .ev-more{margin-left:8px;font-weight:800;color:#7a5c2e;vertical-align:middle}
 .ev-board-title{margin:10px 0 12px}
 .ev-blist{border:1px solid #c9a45c;border-radius:12px;background:#fffdf7;overflow:hidden;margin-bottom:18px}
@@ -2931,49 +2937,105 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     box.addEventListener('wheel', e => {
       if(!nvIsImg()) return;
       e.preventDefault();
-      nvZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+      nvZoom(e.deltaY < 0 ? 1.04 : 1 / 1.04);
     }, { passive: false });
     box.addEventListener('dblclick', e => {
-      if(nvIsImg() && e.target.closest('.nv-stage')){ nvScale = 1; nvApplyZoom(); }
+      if(nvIsImg() && e.target.closest('.nv-stage')){ nvStopZoom(); nvTarget = 1; if(!nvRaf) nvRaf = requestAnimationFrame(nvTick); }
     });
     // 휴대폰: 두 손가락으로 벌리면 확대, 오므리면 축소 (최대 250%)
+    // 확대된 사진은 누르고 끌어서 위·아래·옆으로 옮겨 봅니다 (마우스 · 손가락 공통)
+    let drag = null;
+    box.addEventListener('mousedown', e => {
+      const stage = e.target.closest('.nv-stage.zoomed');
+      if(!stage || e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, el: stage };
+      stage.classList.add('dragging');
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', e => {
+      if(!drag) return;
+      drag.el.scrollLeft = drag.sl - (e.clientX - drag.x);
+      drag.el.scrollTop = drag.st - (e.clientY - drag.y);
+    });
+    window.addEventListener('mouseup', () => {
+      if(!drag) return;
+      drag.el.classList.remove('dragging');
+      drag = null;
+    });
     let pinch = null;
     const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    let sx = null;
+    let sx = null, sy = null;
     box.addEventListener('touchstart', e => {
       if(e.touches.length === 2 && nvIsImg()){
+        nvStopZoom();
         pinch = { d: tdist(e.touches), s: nvScale };
         sx = null;
+        const pimg = box.querySelector('.nv-img');
+        if(pimg) pimg.classList.add('pinching');   // 손가락을 따라 바로 커지도록 부드럽게 옮기는 효과를 끕니다
         return;
       }
       pinch = null;
       sx = e.touches.length === 1 ? e.touches[0].clientX : null;
+      sy = e.touches.length === 1 ? e.touches[0].clientY : null;
+      if(nvScale > 1 && e.touches.length === 1){
+        const stage = box.querySelector('.nv-stage');
+        drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, sl: stage.scrollLeft, st: stage.scrollTop, el: stage };
+      }
     }, { passive: true });
     box.addEventListener('touchmove', e => {
+      if(drag && e.touches.length === 1){
+        drag.el.scrollLeft = drag.sl - (e.touches[0].clientX - drag.x);
+        drag.el.scrollTop = drag.st - (e.touches[0].clientY - drag.y);
+        return;
+      }
       if(!pinch || e.touches.length !== 2) return;
       e.preventDefault();
       const next = Math.min(NV_MAX, Math.max(1, pinch.s * (tdist(e.touches) / pinch.d)));
       if(Math.abs(next - nvScale) < 0.01){ return; }
       nvScale = next;
+      nvTarget = next;
       nvApplyZoom();
     }, { passive: false });
     box.addEventListener('touchend', e => {
-      if(e.touches.length === 0) pinch = null;
-      if(sx == null || pinch) return;
+      if(e.touches.length === 0){
+        pinch = null; drag = null;
+        const pimg = box.querySelector('.nv-img');
+        if(pimg) pimg.classList.remove('pinching');
+      }
+      if(sx == null || sy == null || pinch || nvScale > 1){ sx = null; sy = null; return; }   // 확대된 상태에서는 밀기가 옮겨 보기이므로 넘기지 않습니다
       const dx = e.changedTouches[0].clientX - sx;
-      sx = null;
-      if(Math.abs(dx) > 40) nvStep(dx < 0 ? 1 : -1);
+      const dy = e.changedTouches[0].clientY - sy;
+      sx = null; sy = null;
+      // 좌우로 충분히 밀었을 때만 넘깁니다 (위아래 스크롤과 구분)
+      if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) nvStep(dx < 0 ? 1 : -1);
     }, { passive: true });
     return box;
   }
   let nvScale = 1;
   const NV_MAX = 2.5;   // 250%
   function nvIsImg(){ return !!nvBox && !nvBox.hidden && (nvItems[nvIdx] || {}).type === 'img'; }
+  // 확대·축소는 목표 배율을 정하고, 화면마다 조금씩 다가가서 천천히 커지거나 작아집니다
+  let nvTarget = 1, nvRaf = null;
   function nvZoom(f){
-    const next = Math.min(NV_MAX, Math.max(1, nvScale * f));
-    if(Math.abs(next - nvScale) < 0.001) return;
-    nvScale = next;
+    nvTarget = Math.min(NV_MAX, Math.max(1, nvTarget * f));
+    if(!nvRaf) nvRaf = requestAnimationFrame(nvTick);
+  }
+  function nvTick(){
+    const diff = nvTarget - nvScale;
+    if(Math.abs(diff) < 0.002){
+      nvScale = nvTarget;
+      nvApplyZoom();
+      nvRaf = null;
+      return;
+    }
+    nvScale += diff * 0.2;
     nvApplyZoom();
+    nvRaf = requestAnimationFrame(nvTick);
+  }
+  function nvStopZoom(){
+    if(nvRaf) cancelAnimationFrame(nvRaf);
+    nvRaf = null;
+    nvTarget = nvScale;
   }
   function nvApplyZoom(){
     const img = nvBox && nvBox.querySelector('.nv-img');
@@ -2984,6 +3046,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       img.style.maxHeight = 'none';
       img.style.width = (nvScale * 100) + '%';
       img.style.height = 'auto';
+      img.style.flexShrink = '0';   // 줄어들지 않고 실제로 커져서 옮겨 볼 수 있게 합니다
       stage.classList.add('zoomed');
     } else {
       img.style.cssText = '';
@@ -2995,7 +3058,9 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!nvBox) nvBox = nvBuild();
     const it = nvItems[nvIdx];
     if(!it) return;
+    nvStopZoom();
     nvScale = 1;
+    nvTarget = 1;
     nvBox.querySelector('.nv-count').textContent = `${nvIdx + 1} / ${nvItems.length}`;
     nvBox.querySelector('.nv-orig').href = it.url;
     nvBox.querySelector('.nv-stage').innerHTML = it.type === 'pdf'
