@@ -353,6 +353,15 @@ body.admin-login .vh-toggle{display:inline-flex}
 .event-board #schedule{display:block;overflow:visible;padding:0}
 .event-board .ev-row{margin:0 0 10px}
 .event-board .ev-add{margin-left:8px;vertical-align:middle}
+.event-board .ev-more{margin-left:8px;font-weight:800;color:#7a5c2e;vertical-align:middle}
+.ev-board-title{margin:10px 0 12px}
+.ev-blist{border:1px solid #c9a45c;border-radius:12px;background:#fffdf7;overflow:hidden;margin-bottom:18px}
+.ev-brow{display:flex;gap:12px;align-items:baseline;padding:11px 14px;border-bottom:1px dashed #c9a45c;color:inherit;text-decoration:none}
+.ev-brow:last-child{border-bottom:0}
+.ev-brow:hover{background:#f6ecd6}
+.ev-brow.on{background:#f1e2bd;font-weight:800}
+.ev-brow-date{min-width:92px;color:#7a5c2e;font-weight:700;white-space:nowrap}
+.ev-brow-title{flex:1;min-width:0;overflow-wrap:anywhere}
 .ua-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .ua-overlay[hidden]{display:none}
 .ua-box{position:relative;background:#fffdf7;border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
@@ -1449,7 +1458,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   </div>
 </section>
 
-  <section class="view page alt" data-view="event"><div class="wrap" id="event-page"></div></section>
+  <section class="view page alt" data-view="event"><div class="wrap" id="event-page"><div id="ev-board"></div><div id="ev-detail"></div></div></section>
 </main>
 
 <footer>
@@ -1590,8 +1599,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const VIEWS = ['home','about','service','photo','music','bible','articles','news','library','calendar','visit','event'];
   function route(){
     let name = (location.hash || '').slice(1);
-    let evId = '';
-    if(name.indexOf('event/') === 0){ evId = decodeURIComponent(name.slice(6)); name = 'event'; }
+    if(name.indexOf('event/') === 0){ evRoute = { slug: '', id: decodeURIComponent(name.slice(6)) }; name = 'event'; }
+    else if(name.indexOf('evboard/') === 0){
+      const pr = name.slice(8).split('/');
+      evRoute = { slug: pr[0] === 'union' ? 'union' : 'church', id: pr[1] ? decodeURIComponent(pr.slice(1).join('/')) : '' };
+      name = 'event';
+    }
     // 예배안내는 교회소개 아래에, 주보·말씀카드는 교회소개 페이지의 버튼으로 들어갑니다
     let abPane = 'intro';
     if(name === 'worship') name = 'about';
@@ -1614,7 +1627,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       heroLiveOn();   // 홈(구미은혜로교회 버튼)으로 돌아오면 실시간 방송을 가운데 창에 다시 보여 줍니다.
     }
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
-    if(name === 'event') renderEventPage(evId);
+    if(name === 'event') renderEventBoard();
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.querySelectorAll('nav a').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
     document.querySelectorAll('.cal-top').forEach(a => a.classList.toggle('current', name === 'calendar'));
@@ -3273,7 +3286,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(idx < 0) idx = mine.length;
       const list = mine.slice(Math.max(0, idx - 1));
       const label = cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사';
-      const addBtn = ` <button type="button" class="mini ev-add" data-ev-add="${cat}">＋ ${cat} 행사 올리기</button>`;
+      const addBtn = ` <button type="button" class="mini ev-add" data-ev-add="${cat}">＋ ${cat} 행사 올리기</button> <a class="ev-more" href="#evboard/${cat === '연합회' ? 'union' : 'church'}">전체 목록 ›</a>`;
       const cards = list.length ? list.map(ev => evCardHTML(ev, today)).join('') : '<div class="empty ev-empty">등록된 행사가 없습니다.</div>';
       return `<div class="ev-row" data-cat="${cat}"><p class="ev-row-label">${label}${addBtn}</p><div class="grid3 ev-scroll">${cards}</div></div>`;
     };
@@ -3381,7 +3394,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const inner = `<div class="ev-text"><div class="ev-date">${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${timeTxt}${badge ? `<span class="badge">${badge}</span>` : ''}</div><h3>${esc(ev.title)}</h3>${ev.memo ? `<p>${esc(ev.memo)}</p>` : ''}</div>${thumbs}`;
     if(ev.external) return `<div class="card ev-card ${state} ext">${inner}</div>`;
     return ev.id && !ev.seed
-      ? `<a class="card ev-card ${state}" href="#event/${esc(ev.id)}">${inner}</a>`
+      ? `<a class="card ev-card ${state}" href="#evboard/${evSlugOf(ev)}/${esc(ev.id)}">${inner}</a>`
       : `<div class="card ev-card ${state}">${inner}</div>`;
   }
 
@@ -3472,7 +3485,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     renderCalendar();
     renderWorshipSchedule();
     // 행사 페이지를 직접 열었다면 행사 목록을 받은 뒤에 다시 그립니다
-    if((location.hash || '').indexOf('#event/') === 0) renderEventPage(decodeURIComponent(location.hash.slice(7)));
+    if(route_current === 'event') renderEventBoard();
   }
 
   function wireCalendarUI(){
@@ -3512,9 +3525,35 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
 
   /* ---------- 행사 페이지: 알림 카드를 누르면 열립니다. 수정과 사진 추가는 관리자만 할 수 있습니다. ---------- */
-  function renderEventPage(id){
-    const box = document.getElementById('event-page');
+  // 행사 게시판: 구분별 전체 목록 + 누른 행사의 페이지
+  let evRoute = { slug: 'church', id: '' };
+  function evSlugOf(ev){ return ev.category === '연합회' ? 'union' : 'church'; }
+  function renderEventBoard(){
+    const box = document.getElementById('ev-board');
     if(!box) return;
+    const id = evRoute.id;
+    const cur = id ? userEvents().find(x => String(x.id) === String(id)) : null;
+    const slug = cur ? evSlugOf(cur) : (evRoute.slug || 'church');
+    const cat = slug === 'union' ? '연합회' : '교회';
+    const rows = userEvents()
+      .filter(e => !e.seed && e.id && (e.category || '교회') === cat)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const list = rows.length
+      ? rows.map(e => {
+          const [y, m, d] = String(e.date).split('-').map(Number);
+          const on = String(e.id) === String(id) ? ' on' : '';
+          return `<a class="ev-brow${on}" href="#evboard/${slug}/${esc(e.id)}"><span class="ev-brow-date">${y}.${m}.${d}</span><span class="ev-brow-title">${esc(e.title)}</span></a>`;
+        }).join('')
+      : '<p class="info-foot">등록된 행사가 없습니다.</p>';
+    box.innerHTML = `<p><a class="btn" href="#home">◀ 홈으로</a></p>
+      <h2 class="ev-board-title">${cat === '연합회' ? '🤝 연합회 행사 게시판' : '⛪ 교회 행사 게시판'}</h2>
+      <div class="ev-blist">${list}</div>`;
+    renderEventPage(cur ? cur.id : '');
+  }
+  function renderEventPage(id){
+    const box = document.getElementById('ev-detail');
+    if(!box) return;
+    if(!id){ box.innerHTML = ''; return; }
     const ev = userEvents().find(x => String(x.id) === String(id));
     if(!ev){ box.innerHTML = '<p class="info-foot">행사를 찾지 못했습니다.</p><p><a class="btn" href="#home">◀ 홈으로</a></p>'; return; }
     const [y, m, d] = ev.date.split('-').map(Number);
@@ -3563,7 +3602,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     </div>`;
   }
   function wirePhotoAdd(ev){
-    const wrap = document.querySelector('#event-page .ev-photo-add');
+    const wrap = document.querySelector('#ev-detail .ev-photo-add');
     if(!wrap) return;
     wrap.addEventListener('click', e => {
       if(e.target.closest('[data-act="photoadd"]')) savePhotoAdd(ev, wrap);
@@ -3589,7 +3628,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const out = await postJSON({ action:'eventPhotos', id: ev.id, password: cur.pw, images: urls });
       if(!out.ok) throw new Error(out.error || 'failed');
       await loadCalendar();
-      renderEventPage(ev.id);
+      renderEventBoard();
     }catch(e){
       err.textContent = errText(e.message);
     }
@@ -3613,7 +3652,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
   }
   function wireEventEdit(ev){
-    const wrap = document.querySelector('#event-page .ev-edit');
+    const wrap = document.querySelector('#ev-detail .ev-edit');
     if(!wrap) return;
     const keep = (Array.isArray(ev.images) ? ev.images : []).slice();
     const keepBox = wrap.querySelector('[data-role="keep"]');
@@ -3657,8 +3696,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       });
       if(!out.ok) throw new Error(out.error || 'failed');
       await loadCalendar();
-      renderEventPage(ev.id);
-      const done = document.querySelector('#event-page [data-role="err"]');
+      renderEventBoard();
+      const done = document.querySelector('#ev-detail [data-role="err"]');
       if(done) done.textContent = '저장되었습니다.';
     }catch(e){
       console.error('event update failed', e);
