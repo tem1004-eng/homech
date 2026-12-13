@@ -2887,9 +2887,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const src = locSrc(n);
     const link = n.mapLink || locLink(n);
     const pdfs = n.files.filter(f => /\.pdf$/i.test(String(f.name || '')) && driveId(f.url));
+    // 미리보기가 되는 자료: PDF · 워드(doc, docx) · 파워포인트 · 엑셀 (구글 드라이브 미리보기 사용)
+    const previewable = n.files.filter(f => PREVIEW_RE.test(String(f.name || '')) && driveId(f.url));
     const nvItems = [
       ...n.images.map((u, i) => ({ type:'img', src: shotUrl(u), raw: u, url: u, alt: `${n.title} 사진 ${i + 1}` })),
-      ...pdfs.map(f => ({ type:'pdf', id: driveId(f.url), name: String(f.name || 'PDF'), url: f.url }))
+      ...previewable.map(f => ({ type: /\.pdf$/i.test(String(f.name || '')) ? 'pdf' : 'doc', id: driveId(f.url), name: String(f.name || '자료'), url: f.url }))
     ];
     body.innerHTML = `
       <article class="news-detail">
@@ -2898,7 +2900,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <div class="news-meta">${n.author ? esc(n.author) + ' · ' : ''}${fmt(n.createdAt)}</div>
         ${n.desc ? `<div class="news-desc">${esc(n.desc)}</div>` : ''}
         ${n.images.length ? `<div class="news-imgs">${n.images.map((u, i) => `<a href="${esc(u)}" data-nv="${i}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(n.title)} 사진 ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>` : ''}
-        ${n.files.length ? `<div class="news-files"><b>첨부 자료</b>${n.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name || '첨부 파일')}</a>`).join('')}</div>` : ''}
+        ${n.files.length ? `<div class="news-files"><b>첨부 자료</b>${n.files.map(f => { const k = previewable.indexOf(f); return `<span class="nf-row"><a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name || '첨부 파일')}</a>${k >= 0 ? ` <button class="mini" type="button" data-nv="${n.images.length + k}">👁 미리보기</button>` : ''}</span>`; }).join('')}</div>` : ''}
         ${pdfs.map(f => `<div class="news-pdf"><a class="news-pdf-t" href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)} · 새 창에서 열기 ↗</a><iframe src="https://drive.google.com/file/d/${esc(driveId(f.url))}/preview" title="${esc(f.name)} 미리보기" loading="lazy"></iframe></div>`).join('')}
         ${(src || link) ? `<div class="news-loc"><b>📍 위치</b>${src ? `<iframe src="${esc(src)}" title="${esc(n.title)} 위치" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">구글 지도에서 크게 보기 ↗</a></div>` : ''}
         <div class="shop-del news-del" data-role="del" hidden>
@@ -2912,6 +2914,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   }
   // 선교소식 사진·PDF 뷰어: 첫 사진을 누르면 차례대로 넘겨 볼 수 있습니다
   let nvItems = [], nvIdx = 0, nvBox = null;
+  const PREVIEW_RE = /\.(pdf|docx?|pptx?|xlsx?)$/i;
   function nvBuild(){
     const box = document.createElement('div');
     box.className = 'nv-overlay';
@@ -3063,7 +3066,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     nvTarget = 1;
     nvBox.querySelector('.nv-count').textContent = `${nvIdx + 1} / ${nvItems.length}`;
     nvBox.querySelector('.nv-orig').href = it.url;
-    nvBox.querySelector('.nv-stage').innerHTML = it.type === 'pdf'
+    nvBox.querySelector('.nv-stage').innerHTML = it.type !== 'img'
       ? `<iframe class="nv-pdf" src="https://drive.google.com/file/d/${esc(it.id)}/preview" title="${esc(it.name)}"></iframe>`
       : `<img class="nv-img" src="${esc(it.src)}" alt="${esc(it.alt)}" data-raw="${esc(it.raw)}" onerror="this.onerror=null;this.src=this.dataset.raw">`;
     nvBox.querySelector('.nv-prev').disabled = nvIdx === 0;
