@@ -345,7 +345,7 @@ body.admin-login .vh-toggle{display:inline-flex}
 }
 .bible-bottom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .read-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:.75rem;vertical-align:middle}
-.event-board{position:relative;z-index:1;max-width:1100px;margin:26px auto 6px;padding:12px 16px 10px;text-align:left;background:linear-gradient(180deg,#fffaf0,#f6ecd6);border:2px solid #c9a45c;border-radius:18px;box-shadow:0 12px 28px rgba(20,14,4,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+.event-board{position:relative;z-index:1;width:100%;box-sizing:border-box;max-width:1100px;margin:26px auto 6px;padding:12px 16px 10px;text-align:left;background:linear-gradient(180deg,#fffaf0,#f6ecd6);border:2px solid #c9a45c;border-radius:18px;box-shadow:0 12px 28px rgba(20,14,4,.35),inset 0 1px 0 rgba(255,255,255,.8)}
 .event-board::before{content:"";position:absolute;left:24px;right:24px;top:-12px;height:6px;border-radius:6px;background:linear-gradient(90deg,#7a5c2e,#c9a45c,#7a5c2e)}
 .event-board-label{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#4a3a22,#7a5c2e);color:#fff;font-weight:900;font-size:1.35rem;letter-spacing:.02em;box-shadow:0 6px 14px rgba(74,58,34,.35)}
 .event-board .sched-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #c9a45c}
@@ -362,6 +362,7 @@ body.admin-login .vh-toggle{display:inline-flex}
 .event-board .ev-row-label{margin:0 0 4px;font-weight:900;font-size:1rem;color:#4a3a22}
 .event-board .ev-scroll{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .event-board .ev-scroll > .card{flex:0 0 300px;scroll-snap-align:start;margin:0;padding:10px 12px}
+.event-board .ev-row .ev-scroll > .card{flex:0 0 260px;min-width:0}
 .event-board .ev-empty{flex:0 0 auto;padding:10px 4px;color:#7a6a4f}
 a.ev-card{color:inherit;text-decoration:none;display:flex;gap:10px;align-items:flex-start}
 .ev-card .ev-text{flex:1;min-width:0}
@@ -3191,7 +3192,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   function userEvents(){
     const seeds = SCHEDULE.map(([date, title, memo]) => ({date, title, memo, time:'', seed:true, category:'교회', images:[]}));
-    return [...seeds, ...calRows, ...unionRows];
+    return [...seeds, ...calRows];
   }
 
   /* 구미시기독교총연합회 행사 목록 (공개 목록을 읽기만 합니다. 행사 카드를 누르면 연합회 홈페이지로 갑니다) */
@@ -3270,7 +3271,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(idx < 0) idx = mine.length;
       const list = mine.slice(Math.max(0, idx - 1));
       const label = cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사';
-      const addBtn = cat === '연합회' ? ' <button type="button" class="mini ev-add" data-ev-add="연합회">＋ 연합회 행사 올리기</button>' : '';
+      const addBtn = ` <button type="button" class="mini ev-add" data-ev-add="${cat}">＋ ${cat} 행사 올리기</button>`;
       const cards = list.length ? list.map(ev => evCardHTML(ev, today)).join('') : '<div class="empty ev-empty">등록된 행사가 없습니다.</div>';
       return `<div class="ev-row" data-cat="${cat}"><p class="ev-row-label">${label}${addBtn}</p><div class="grid3 ev-scroll">${cards}</div></div>`;
     };
@@ -3284,10 +3285,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     box.hidden = true;
     box.innerHTML = `<div class="ua-box" role="dialog" aria-modal="true" aria-label="연합회 행사 올리기">
       <button type="button" class="ua-x" data-ua="close" aria-label="닫기">✕</button>
-      <div class="split-title">🤝 연합회 행사 올리기</div>
+      <div class="split-title" data-role="ua-title">🤝 연합회 행사 올리기</div>
       <p class="ua-note" data-role="ua-login">✋ 행사를 올리려면 위 로그인 칸에서 관리자 비밀번호로 로그인해 주세요.</p>
       <div class="status" data-role="status"></div>
       <form class="post" data-role="form">
+        <input type="hidden" name="category" value="연합회">
         <div class="full"><label>날짜</label><input name="date" type="date" required></div>
         <div class="full"><label>시간 (선택)</label><input name="time" type="time"></div>
         <div class="full"><label>행사 이름</label><input name="title" maxlength="120" required></div>
@@ -3310,6 +3312,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       const memo = (fd.get('memo') || '').toString().trim();
       const author = (fd.get('author') || '').toString().trim() || loginName();
       const files = fd.getAll('files').filter(f => f && f.size).slice(0, 10);
+      const category = (fd.get('category') || '연합회').toString();
       const pw = loginPw();
       if(!DATE_RE.test(date)){ status.textContent = '날짜를 선택해 주세요.'; return; }
       if(!title){ status.textContent = '행사 이름을 입력해 주세요.'; return; }
@@ -3328,7 +3331,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           images.push(up.url);
         }
         status.textContent = '등록 중…';
-        const out = await postJSON({ action:'create', board:'calendar', title, link: date, author, body, category: '연합회', images, password: pw, adminPassword: pw });
+        const out = await postJSON({ action:'create', board:'calendar', title, link: date, author, body, category, images, password: pw, adminPassword: pw });
         if(!out.ok) throw new Error(out.error || 'failed');
         form.reset();
         status.textContent = '등록되었습니다.';
@@ -3344,8 +3347,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     });
     return box;
   }
-  function unionAddOpen(){
+  function unionAddOpen(cat){
     if(!unionAddBox) unionAddBox = unionAddBuild();
+    const kind = cat === '교회' ? '교회' : '연합회';
+    unionAddBox.querySelector('input[name="category"]').value = kind;
+    unionAddBox.querySelector('[data-role="ua-title"]').textContent = (kind === '교회' ? '⛪ 교회 행사 올리기' : '🤝 연합회 행사 올리기');
     const admin = isAdminLogin();
     unionAddBox.querySelector('[data-role="ua-login"]').hidden = admin;
     unionAddBox.querySelector('form').hidden = !admin;
@@ -3358,7 +3364,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const b = e.target.closest && e.target.closest('[data-ev-add]');
     if(!b) return;
     e.preventDefault();
-    unionAddOpen();
+    unionAddOpen(b.dataset.evAdd);
   });
 
   // 알림 카드 한 장: 글은 왼쪽, 사진 두 장은 오른쪽에 작게 세로로 보입니다. 누르면 행사 페이지로 갑니다.
@@ -3543,7 +3549,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       <p class="ev-edit-sub">지금 사진 (✕ 를 누르면 빠집니다)</p>
       <div class="ev-edit-imgs" data-role="keep">${imgs.map((u, i) => evKeepThumb(u, i)).join('')}</div>
       <label>사진 추가 (여러 장 가능)<input name="photos" type="file" accept="image/*" multiple></label>
-      <div class="row"><button class="mini primary" type="button" data-act="evsave">저장하기</button><span class="perr" data-role="err"></span></div>
+      <div class="row"><button class="mini primary" type="button" data-act="evsave">저장하기</button><button class="mini" type="button" data-act="evdel">삭제하기</button><span class="perr" data-role="err"></span></div>
     </div>`;
   }
   // 회원용: 행사 내용은 그대로 두고 사진만 올립니다
@@ -3589,6 +3595,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   function evKeepThumb(u, i){
     return `<span><img src="${esc(shotUrl(u))}" alt=""><button type="button" data-act="rmimg" data-i="${i}" aria-label="사진 빼기">✕</button></span>`;
   }
+  // 관리자: 행사를 지웁니다 (되돌릴 수 없으므로 한 번 더 확인합니다)
+  async function deleteEvent(ev, wrap){
+    const err = wrap.querySelector('[data-role="err"]');
+    if(!confirm(`"${ev.title}" 행사를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) return;
+    const key = adminKeyFor();
+    try{
+      const out = await postJSON({ action:'delete', board:'calendar', id: ev.id, password: key, adminPassword: key });
+      if(!out || !out.ok) throw new Error((out && out.error) || 'failed');
+      location.hash = '#home';
+      await loadCalendar();
+    }catch(e){
+      console.error(e);
+      err.textContent = errText(e.message);
+    }
+  }
   function wireEventEdit(ev){
     const wrap = document.querySelector('#event-page .ev-edit');
     if(!wrap) return;
@@ -3602,6 +3623,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         return;
       }
       if(e.target.closest('[data-act="evsave"]')) saveEventEdit(ev, wrap, keep);
+      if(e.target.closest('[data-act="evdel"]')) deleteEvent(ev, wrap);
     });
   }
   async function saveEventEdit(ev, wrap, keep){
@@ -6828,7 +6850,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   route();
   renderCalendar();
   renderWorshipSchedule();
-  loadUnionEvents();
   loadCalendar();
   wireStaffZoom();
   loadStaff();
