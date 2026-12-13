@@ -3263,12 +3263,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     document.getElementById('sched-title').textContent = '';
     const all = userEvents().slice().sort((a, b) =>
       a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
-    // 행사 한 줄: 지난 행사 1개 + 앞으로의 행사 8개 (구분별로 따로)
+    // 행사 한 줄: 지난 행사 1개 + 앞으로의 모든 행사 (2027년 행사도 뒤에 이어서 보입니다, 줄은 옆으로 넘겨 봅니다)
     const row = cat => {
       const mine = all.filter(ev => (ev.category || '교회') === cat);
       let idx = mine.findIndex(ev => ev.date >= today);
       if(idx < 0) idx = mine.length;
-      const list = mine.slice(Math.max(0, idx - 1), Math.max(0, idx - 1) + 8);
+      const list = mine.slice(Math.max(0, idx - 1));
       const label = cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사';
       const addBtn = cat === '연합회' ? ' <button type="button" class="mini ev-add" data-ev-add="연합회">＋ 연합회 행사 올리기</button>' : '';
       const cards = list.length ? list.map(ev => evCardHTML(ev, today)).join('') : '<div class="empty ev-empty">등록된 행사가 없습니다.</div>';
