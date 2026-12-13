@@ -2936,10 +2936,30 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     box.addEventListener('dblclick', e => {
       if(nvIsImg() && e.target.closest('.nv-stage')){ nvScale = 1; nvApplyZoom(); }
     });
+    // 휴대폰: 두 손가락으로 벌리면 확대, 오므리면 축소 (최대 250%)
+    let pinch = null;
+    const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     let sx = null;
-    box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchstart', e => {
+      if(e.touches.length === 2 && nvIsImg()){
+        pinch = { d: tdist(e.touches), s: nvScale };
+        sx = null;
+        return;
+      }
+      pinch = null;
+      sx = e.touches.length === 1 ? e.touches[0].clientX : null;
+    }, { passive: true });
+    box.addEventListener('touchmove', e => {
+      if(!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const next = Math.min(NV_MAX, Math.max(1, pinch.s * (tdist(e.touches) / pinch.d)));
+      if(Math.abs(next - nvScale) < 0.01){ return; }
+      nvScale = next;
+      nvApplyZoom();
+    }, { passive: false });
     box.addEventListener('touchend', e => {
-      if(sx == null) return;
+      if(e.touches.length === 0) pinch = null;
+      if(sx == null || pinch) return;
       const dx = e.changedTouches[0].clientX - sx;
       sx = null;
       if(Math.abs(dx) > 40) nvStep(dx < 0 ? 1 : -1);
