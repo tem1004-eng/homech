@@ -358,7 +358,9 @@ body.admin-login .vh-toggle{display:inline-flex}
 .nv-top{position:absolute;top:0;left:0;right:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;color:#fff;font-weight:700}
 .nv-orig{color:#f1d48a;margin-left:auto}
 .nv-close{background:none;border:0;color:#fff;font-size:1.4rem;cursor:pointer;padding:4px 8px}
-.nv-stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.nv-stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.nv-stage.zoomed{overflow:auto;align-items:flex-start;justify-content:flex-start}
+.nv-zoom{color:#f1d48a;font-size:.9rem;margin-right:auto;margin-left:10px}
 .nv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 .nv-pdf{width:100%;height:100%;border:0;background:#fff;border-radius:6px}
 .nv-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:2rem;cursor:pointer}
@@ -2911,7 +2913,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', '사진과 자료 보기');
-    box.innerHTML = `<div class="nv-top"><span class="nv-count"></span><a class="nv-orig" target="_blank" rel="noopener">원본 열기 ↗</a><button type="button" class="nv-close" data-nv-act="close" aria-label="닫기">✕</button></div>
+    box.innerHTML = `<div class="nv-top"><span class="nv-count"></span><span class="nv-zoom" aria-live="polite"></span><a class="nv-orig" target="_blank" rel="noopener">원본 열기 ↗</a><button type="button" class="nv-close" data-nv-act="close" aria-label="닫기">✕</button></div>
       <div class="nv-stage"></div>
       <button type="button" class="nv-nav nv-prev" data-nv-act="prev" aria-label="이전">‹</button>
       <button type="button" class="nv-nav nv-next" data-nv-act="next" aria-label="다음">›</button>`;
@@ -2925,6 +2927,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       }
       if(e.target === box) nvClose();
     });
+    // 마우스 휠: 위로 밀면 확대(최대 250%), 아래로 밀면 축소(100%까지)
+    box.addEventListener('wheel', e => {
+      if(!nvIsImg()) return;
+      e.preventDefault();
+      nvZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    }, { passive: false });
+    box.addEventListener('dblclick', e => {
+      if(nvIsImg() && e.target.closest('.nv-stage')){ nvScale = 1; nvApplyZoom(); }
+    });
     let sx = null;
     box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
     box.addEventListener('touchend', e => {
@@ -2935,10 +2946,36 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }, { passive: true });
     return box;
   }
+  let nvScale = 1;
+  const NV_MAX = 2.5;   // 250%
+  function nvIsImg(){ return !!nvBox && !nvBox.hidden && (nvItems[nvIdx] || {}).type === 'img'; }
+  function nvZoom(f){
+    const next = Math.min(NV_MAX, Math.max(1, nvScale * f));
+    if(Math.abs(next - nvScale) < 0.001) return;
+    nvScale = next;
+    nvApplyZoom();
+  }
+  function nvApplyZoom(){
+    const img = nvBox && nvBox.querySelector('.nv-img');
+    const stage = nvBox && nvBox.querySelector('.nv-stage');
+    if(!img || !stage) return;
+    if(nvScale > 1){
+      img.style.maxWidth = 'none';
+      img.style.maxHeight = 'none';
+      img.style.width = (nvScale * 100) + '%';
+      img.style.height = 'auto';
+      stage.classList.add('zoomed');
+    } else {
+      img.style.cssText = '';
+      stage.classList.remove('zoomed');
+    }
+    nvBox.querySelector('.nv-zoom').textContent = (nvIsImg() ? Math.round(nvScale * 100) + '%' : '');
+  }
   function nvShow(){
     if(!nvBox) nvBox = nvBuild();
     const it = nvItems[nvIdx];
     if(!it) return;
+    nvScale = 1;
     nvBox.querySelector('.nv-count').textContent = `${nvIdx + 1} / ${nvItems.length}`;
     nvBox.querySelector('.nv-orig').href = it.url;
     nvBox.querySelector('.nv-stage').innerHTML = it.type === 'pdf'
@@ -2946,6 +2983,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       : `<img class="nv-img" src="${esc(it.src)}" alt="${esc(it.alt)}" data-raw="${esc(it.raw)}" onerror="this.onerror=null;this.src=this.dataset.raw">`;
     nvBox.querySelector('.nv-prev').disabled = nvIdx === 0;
     nvBox.querySelector('.nv-next').disabled = nvIdx >= nvItems.length - 1;
+    nvApplyZoom();
     nvBox.hidden = false;
   }
   function nvStep(d){
