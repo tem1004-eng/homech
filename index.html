@@ -3958,13 +3958,13 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     lastRowCache = row;
     heroShow('last', lastMenuHTML(row), true);
     keepViewerInView();
-    // 4초 동안 고르지 않으면 가운데 '찬양부터 보기'로 자동 시작합니다
+    // 5초 동안 고르지 않으면 가운데 '찬양부터 보기'로 자동 시작합니다
     clearTimeout(lastAutoTimer);
     lastAutoTimer = setTimeout(() => {
       if(heroMode === 'last' && lastRowCache && document.querySelector('[data-last-play="praise"]')){
         heroShow('last', lastPlayHTML(lastRowCache, 'praise'), false);
       }
-    }, 4000);
+    }, 5000);
   }
   // 최근예배영상: 고르는 메뉴와, 고른 위치에서 재생하는 화면
   let lastRowCache = null, lastAutoTimer = null;
@@ -4003,6 +4003,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   let praiseToken = 0;
   let praiseIds = null;          // 찬양 게시판의 영상 아이디 목록 (한 번 가져오면 재사용)
   let praiseQueue = [], praiseIdx = 0, praisePlaying = false;
+  let praiseStarted = false, praiseWatch = null;
   async function praiseLoadIds(){
     if(praiseIds) return praiseIds;
     if(!configured) return [];
@@ -4022,23 +4023,16 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     return arr;
   }
   // 찬양을 누르면 먼저 재생 방식을 고릅니다.
-  // 메뉴에서 4초 동안 고르지 않으면 순차적 플레이를 자동으로 시작합니다
-  let praiseAutoTimer = null;
   function heroPraiseOn(){
     praisePlaying = false;
-    clearTimeout(praiseAutoTimer);
     heroShow('music', `
         <div class="hero-last-menu">
           <div class="hlm-title">🎵 찬양 듣기 방식을 골라 주세요</div>
           <button type="button" class="hlm-btn" data-praise-order="seq">▶ 순차적 플레이</button>
           <button type="button" class="hlm-btn" data-praise-order="rand">🔀 랜덤 플레이</button>
         </div>`, true);
-    praiseAutoTimer = setTimeout(() => {
-      if(heroMode === 'music' && document.querySelector('[data-praise-order="seq"]')) praisePlay('seq');
-    }, 4000);
   }
   function praisePlay(order){
-    clearTimeout(praiseAutoTimer);
     const token = ++praiseToken;
     praiseLoadIds().then(ids => {
       if(token !== praiseToken) return;
@@ -4056,6 +4050,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const cur = praiseQueue[praiseIdx];
     const rot = [...praiseQueue.slice(praiseIdx), ...praiseQueue.slice(0, praiseIdx)];
     praisePlaying = true;
+    praiseStarted = false;
+    clearTimeout(praiseWatch);
+    // 20초 안에 재생이 시작되지 않으면(멈춘 곡) 다음 곡으로 넘어갑니다
+    praiseWatch = setTimeout(() => {
+      if(praisePlaying && heroMode === 'music' && !praiseStarted) praiseNext();
+    }, 20000);
     heroShow('music', `
         <button type="button" class="hlm-back praise-back" data-praise-order="menu">◀ 재생 방식 다시 고르기</button>
         <iframe id="praise-frame" src="https://www.youtube.com/embed/${cur}?rel=0&autoplay=1&playsinline=1&loop=1&playlist=${rot.join(',')}&enablejsapi=1" title="찬양 듣기" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
@@ -4064,7 +4064,35 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <a class="live-hover" href="#music">찬양 게시판 보기 ↗</a>`);
     document.querySelector('#hero-live .hero-live-center')?.classList.add('plain');
     praiseHintShow();
+    // 유튜브 플레이어에 말을 걸어 오류 소식을 받을 준비를 합니다
+    const fr = document.getElementById('praise-frame');
+    if(fr) fr.addEventListener('load', () => { try{ fr.contentWindow.postMessage(JSON.stringify({ event:'listening', id:'praise-frame' }), '*'); }catch(_){} });
   }
+  // 재생할 수 없는 곡(삭제됨, 비공개, 퍼가기 금지, 설정 제한 등)은 목록에서 빼고 다음 곡으로 넘어갑니다
+  const PRAISE_BAD_CODES = [2, 5, 100, 101, 150];
+  function praiseSkipBad(){
+    if(!praisePlaying || !praiseQueue.length) return;
+    const bad = praiseQueue[praiseIdx];
+    praiseQueue = praiseQueue.filter(x => x !== bad);
+    if(!praiseQueue.length){
+      praisePlaying = false;
+      heroShow('music', '<div class="hero-last-empty">지금 틀 수 있는 찬양이 없습니다.</div>');
+      return;
+    }
+    praiseIdx = praiseIdx % praiseQueue.length;
+    praiseRender();
+  }
+  window.addEventListener('message', e => {
+    const f = document.getElementById('praise-frame');
+    if(!f || e.source !== f.contentWindow || !praisePlaying) return;
+    let d = e.data;
+    if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch(_){ return; } }
+    // 재생 오류(삭제·비공개·재생 제한 등)가 나면 그 곡을 빼고 바로 다음 곡으로 넘어갑니다
+    if(d && d.event === 'onError'){ praiseSkipBad(); return; }
+    // 재생 상태를 받아 실제로 재생이 시작되었는지 확인합니다
+    const st = d && (d.event === 'onStateChange' ? Number(d.info) : (d.event === 'infoDelivery' && d.info ? Number(d.info.playerState) : NaN));
+    if(st === 1){ praiseStarted = true; clearTimeout(praiseWatch); }
+  });
   // 재생 방식 버튼은 3초만 보였다가 사라지고, 화면에 마우스가 올라가거나 터치하면 다시 나타납니다.
   let praiseHintTimer = null, praiseCtlTimer = null;
   function praiseHintShow(){
