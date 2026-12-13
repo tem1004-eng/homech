@@ -353,6 +353,19 @@ body.admin-login .vh-toggle{display:inline-flex}
 .event-board #schedule{display:block;overflow:visible;padding:0}
 .event-board .ev-row{margin:0 0 10px}
 .event-board .ev-add{margin-left:8px;vertical-align:middle}
+.nv-overlay{position:fixed;inset:0;z-index:300;background:rgba(10,10,10,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 56px 16px;box-sizing:border-box}
+.nv-overlay[hidden]{display:none}
+.nv-top{position:absolute;top:0;left:0;right:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;color:#fff;font-weight:700}
+.nv-orig{color:#f1d48a;margin-left:auto}
+.nv-close{background:none;border:0;color:#fff;font-size:1.4rem;cursor:pointer;padding:4px 8px}
+.nv-stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.nv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.nv-pdf{width:100%;height:100%;border:0;background:#fff;border-radius:6px}
+.nv-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:2rem;cursor:pointer}
+.nv-nav:disabled{opacity:.25;cursor:default}
+.nv-prev{left:6px}
+.nv-next{right:6px}
+.nv-count{color:#fff}
 .event-board .ev-more{margin-left:8px;font-weight:800;color:#7a5c2e;vertical-align:middle}
 .ev-board-title{margin:10px 0 12px}
 .ev-blist{border:1px solid #c9a45c;border-radius:12px;background:#fffdf7;overflow:hidden;margin-bottom:18px}
@@ -2866,13 +2879,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const src = locSrc(n);
     const link = n.mapLink || locLink(n);
     const pdfs = n.files.filter(f => /\.pdf$/i.test(String(f.name || '')) && driveId(f.url));
+    const nvItems = [
+      ...n.images.map((u, i) => ({ type:'img', src: shotUrl(u), raw: u, url: u, alt: `${n.title} 사진 ${i + 1}` })),
+      ...pdfs.map(f => ({ type:'pdf', id: driveId(f.url), name: String(f.name || 'PDF'), url: f.url }))
+    ];
     body.innerHTML = `
       <article class="news-detail">
         <div class="news-acts"><button class="mini" type="button" data-news="edit">✏️ 수정</button><button class="mini danger" type="button" data-news="del">삭제</button></div>
         <h3 class="news-title">${esc(n.title)}</h3>
         <div class="news-meta">${n.author ? esc(n.author) + ' · ' : ''}${fmt(n.createdAt)}</div>
         ${n.desc ? `<div class="news-desc">${esc(n.desc)}</div>` : ''}
-        ${n.images.length ? `<div class="news-imgs">${n.images.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(n.title)} 사진 ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>` : ''}
+        ${n.images.length ? `<div class="news-imgs">${n.images.map((u, i) => `<a href="${esc(u)}" data-nv="${i}" target="_blank" rel="noopener"><img src="${esc(shotUrl(u))}" alt="${esc(n.title)} 사진 ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src='${esc(u)}'"></a>`).join('')}</div>` : ''}
         ${n.files.length ? `<div class="news-files"><b>첨부 자료</b>${n.files.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name || '첨부 파일')}</a>`).join('')}</div>` : ''}
         ${pdfs.map(f => `<div class="news-pdf"><a class="news-pdf-t" href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)} · 새 창에서 열기 ↗</a><iframe src="https://drive.google.com/file/d/${esc(driveId(f.url))}/preview" title="${esc(f.name)} 미리보기" loading="lazy"></iframe></div>`).join('')}
         ${(src || link) ? `<div class="news-loc"><b>📍 위치</b>${src ? `<iframe src="${esc(src)}" title="${esc(n.title)} 위치" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">구글 지도에서 크게 보기 ↗</a></div>` : ''}
@@ -2882,7 +2899,82 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           <span class="perr" data-role="delerr"></span>
         </div>
       </article>`;
+    const art = body.querySelector('.news-detail');
+    if(art) art._nv = nvItems;
   }
+  // 선교소식 사진·PDF 뷰어: 첫 사진을 누르면 차례대로 넘겨 볼 수 있습니다
+  let nvItems = [], nvIdx = 0, nvBox = null;
+  function nvBuild(){
+    const box = document.createElement('div');
+    box.className = 'nv-overlay';
+    box.hidden = true;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', '사진과 자료 보기');
+    box.innerHTML = `<div class="nv-top"><span class="nv-count"></span><a class="nv-orig" target="_blank" rel="noopener">원본 열기 ↗</a><button type="button" class="nv-close" data-nv-act="close" aria-label="닫기">✕</button></div>
+      <div class="nv-stage"></div>
+      <button type="button" class="nv-nav nv-prev" data-nv-act="prev" aria-label="이전">‹</button>
+      <button type="button" class="nv-nav nv-next" data-nv-act="next" aria-label="다음">›</button>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e => {
+      const act = e.target.closest('[data-nv-act]');
+      if(act){
+        if(act.dataset.nvAct === 'close') nvClose();
+        else nvStep(act.dataset.nvAct === 'next' ? 1 : -1);
+        return;
+      }
+      if(e.target === box) nvClose();
+    });
+    let sx = null;
+    box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', e => {
+      if(sx == null) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      sx = null;
+      if(Math.abs(dx) > 40) nvStep(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    return box;
+  }
+  function nvShow(){
+    if(!nvBox) nvBox = nvBuild();
+    const it = nvItems[nvIdx];
+    if(!it) return;
+    nvBox.querySelector('.nv-count').textContent = `${nvIdx + 1} / ${nvItems.length}`;
+    nvBox.querySelector('.nv-orig').href = it.url;
+    nvBox.querySelector('.nv-stage').innerHTML = it.type === 'pdf'
+      ? `<iframe class="nv-pdf" src="https://drive.google.com/file/d/${esc(it.id)}/preview" title="${esc(it.name)}"></iframe>`
+      : `<img class="nv-img" src="${esc(it.src)}" alt="${esc(it.alt)}" data-raw="${esc(it.raw)}" onerror="this.onerror=null;this.src=this.dataset.raw">`;
+    nvBox.querySelector('.nv-prev').disabled = nvIdx === 0;
+    nvBox.querySelector('.nv-next').disabled = nvIdx >= nvItems.length - 1;
+    nvBox.hidden = false;
+  }
+  function nvStep(d){
+    const next = Math.min(nvItems.length - 1, Math.max(0, nvIdx + d));
+    if(next === nvIdx) return;
+    nvIdx = next;
+    nvShow();
+  }
+  function nvClose(){
+    if(!nvBox) return;
+    nvBox.hidden = true;
+    nvBox.querySelector('.nv-stage').innerHTML = '';   // 자료 창을 닫으면 PDF 미리보기도 멈춥니다
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('[data-nv]');
+    if(!a) return;
+    const art = a.closest('.news-detail');
+    if(!art || !art._nv || !art._nv.length) return;
+    e.preventDefault();
+    nvItems = art._nv;
+    nvIdx = Math.min(nvItems.length - 1, Number(a.dataset.nv) || 0);
+    nvShow();
+  });
+  document.addEventListener('keydown', e => {
+    if(!nvBox || nvBox.hidden) return;
+    if(e.key === 'Escape') nvClose();
+    else if(e.key === 'ArrowRight') nvStep(1);
+    else if(e.key === 'ArrowLeft') nvStep(-1);
+  });
   function renderNewsForm(el, body){
     const e = el._editing;
     const s = e || { title:'', author:'', desc:'', address:'', lat:'', lng:'', images:[], files:[] };
