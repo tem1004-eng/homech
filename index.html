@@ -6247,6 +6247,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!SR){ bbNote('이 브라우저는 음성 인식을 지원하지 않습니다.'); return; }
     if(route_current !== 'bible') return;   // 음성명령은 성경읽기 페이지 안에서만 듣습니다
     if(micOn) return;
+    micWanted = true;
     rec = new SR();
     rec.lang = 'ko-KR';
     rec.continuous = true;
@@ -6264,25 +6265,39 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     };
     rec.onerror = (e) => {
       if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
-        micOn = false; rec = null; micLabel();
+        micOn = false; rec = null; micWanted = false; micLabel();
         bbNote('마이크 사용이 허용되지 않았습니다. 브라우저에서 마이크를 허락해 주세요.');
       } else if(e.error === 'network' || e.error === 'audio-capture' || e.error === 'language-not-supported'){
-        micOn = false; rec = null; micLabel();
+        micOn = false; rec = null; micWanted = false; micLabel();
         bbNote(`음성 인식을 시작하지 못했습니다 (${e.error}). 구글 음성 입력이 켜져 있는지, 인터넷이 연결되어 있는지 확인해 주세요.`);
       }
       // no-speech 등 말이 없을 때의 오류는 자동으로 다시 듣습니다
     };
     // 인식이 저절로 끝나면(말이 잠깐 없을 때 등) 바로 다시 듣습니다
-    rec.onend = () => { if(micOn && rec){ setTimeout(() => { if(micOn && rec){ try{ rec.start(); }catch(_){} } }, 150); } };
+    // 인식이 끝나면 바로 다시 듣습니다. 다시 켜지지 않으면 새로 만들어 켭니다
+    rec.onend = () => { if(micOn && rec){ setTimeout(() => { if(micOn && rec){ try{ rec.start(); }catch(_){ micOn = false; rec = null; micStart(); } } }, 150); } };
     micOn = true;
     try{ rec.start(); }catch(err){ micOn = false; rec = null; bbNote('마이크를 켜지 못했습니다: ' + (err && err.message || err)); }
     micLabel();
     awakeSync();
   }
   // 소리로 성경을 읽기 시작하면 음성명령 듣기를 멈춥니다 (다음 장이 끝나 '다음' 버튼이 깜박일 때 chapterFinished 에서 다시 켭니다)
-  function micPauseForReading(){ if(micOn) micStop(); }
+  function micPauseForReading(){ if(micOn){ const w = micWanted; micStop(); micWanted = w; } }
+  // 사용자가 음성명령을 켜 둔 상태인지 기억합니다 (대기·백그라운드에서 돌아오면 다시 켜기 위해)
+  let micWanted = false;
+  function micWatch(){
+    if(!micWanted || micOn || !SR || route_current !== 'bible') return;
+    if(hasTTS() && speechSynthesis.speaking) return;      // 소리로 읽는 중에는 듣지 않습니다
+    if(bbReading && !chapterDone) return;
+    micStart();
+  }
+  setInterval(micWatch, 4000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(micWatch, 300); });
+  window.addEventListener('focus', () => setTimeout(micWatch, 300));
+  window.addEventListener('pageshow', () => setTimeout(micWatch, 300));
   function micStop(){
     micOn = false;
+    micWanted = false;
     if(rec){ const r = rec; rec = null; try{ r.onend = null; r.stop(); }catch(_){} }
     micLabel();
     awakeSync();
