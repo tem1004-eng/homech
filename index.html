@@ -3782,8 +3782,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       : '<p class="info-foot">등록된 사진이 없습니다.</p>';
     const head = `<p><a class="btn" href="#home">◀ 홈으로</a></p>
       <p class="ev-cat ${cat === '연합회' ? 'un' : 'ch'}">${cat === '연합회' ? '🤝 연합회 행사' : '⛪ 교회 행사'}</p>
-      <h2 class="ev-page-title">${esc(ev.title)}</h2>
       <p class="ev-page-when">${y}년 ${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${ev.time ? ' · ' + esc(ev.time) : ''}</p>
+      <h2 class="ev-page-title">${esc(ev.title)}</h2>
       ${ev.memo ? `<p class="ev-page-memo">${esc(ev.memo).replace(/\n/g, '<br>')}</p>` : ''}
       ${gallery}`;
     let tail = '';
