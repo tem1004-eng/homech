@@ -6254,7 +6254,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     rec.interimResults = true;
     rec.maxAlternatives = 5;
     rec.onresult = (e) => {
-      const speaking = hasTTS() && speechSynthesis.speaking;
+      const speaking = hasTTS() && speechSynthesis.speaking && !chapterDone;
       for(let k = e.resultIndex; k < e.results.length; k++){
         for(let a = 0; a < e.results[k].length; a++){
           const said = String(e.results[k][a].transcript || '').replace(/\s+/g, '');
@@ -6524,7 +6524,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const sel = bbFirst('voice');
     return sel ? (vs[Number(sel.value)] || null) : null;
   }
+  // 장을 다 읽은 뒤에는 소리가 끝났으므로 '다음'을 바로 듣습니다 (브라우저의 말하기 상태가 늦게 풀려도 기다리지 않도록)
+  let chapterDone = false;
   function chapterFinished(bi, c){
+    chapterDone = true;
     readingNow = null; readFlow = true; bbRefresh();   // 로그인하지 않은 경우에도 박스를 지금 상태로 바꿉니다
     ttsState.run++; ttsState.paused = false;
     wantAwake = false;
@@ -6661,6 +6664,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     }
   }
   function ttsPlayFrom(i){
+    chapterDone = false;
     audioUnlock();
     bbAll('play').forEach(b => b.classList.remove('bb-start-ready'));
     bbIntro = false;   // 소리 읽기가 시작되면 들어왔을 때의 안내 문구는 숨깁니다
