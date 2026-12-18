@@ -565,6 +565,17 @@ body.info-window #info-overlay{background:#f4f1ea}
 .hero-title-row .hero-title{margin:0}
 .guide-hero{margin-top:.25em}
 @media(max-width:640px){.guide-hero{font-size:.8rem;padding:7px 14px}}
+/* 실시간 예배 중: 사용안내 버튼 자리에 빨간 글상자를 보여 줍니다 */
+.live-notice{display:none;position:relative;margin-top:.25em;padding:10px 22px;border-radius:14px;background:linear-gradient(135deg,#9a1f1f,#cc3b3b);color:#fff;text-align:center;line-height:1.45;box-shadow:0 6px 18px rgba(154,31,31,.45);overflow:hidden;animation:liveNoticeGlow 2.4s ease-in-out infinite}
+.live-notice strong{display:block;font-size:1.05rem;letter-spacing:.01em}
+.live-notice small{display:block;margin-top:2px;font-size:.88rem;font-weight:600;opacity:.95}
+.live-notice::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:liveNoticeShine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes liveNoticeGlow{0%,100%{box-shadow:0 6px 18px rgba(154,31,31,.45),0 0 0 0 rgba(255,214,102,0)}50%{box-shadow:0 6px 18px rgba(154,31,31,.45),0 0 0 4px rgba(255,214,102,.7)}}
+@keyframes liveNoticeShine{0%{left:-60%}60%,100%{left:120%}}
+.hero.is-live .guide-hero{display:none}
+.hero.is-live .live-notice{display:block}
+@media(max-width:640px){.live-notice{padding:8px 14px}.live-notice strong{font-size:.95rem}.live-notice small{font-size:.8rem}}
+@media (prefers-reduced-motion:reduce){.live-notice,.live-notice::after{animation:none}}
 #guide-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:210;padding:16px}
 #guide-overlay.show{display:flex}
 #guide-box{position:relative;width:100%;max-width:640px;max-height:88vh;overflow:auto;background:#fffdf5;border-radius:16px;border-top:6px solid var(--accent);padding:20px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.75}
@@ -1146,7 +1157,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <strong>구미은혜로교회</strong>
       </a>
       <a class="nav-btn bible-top" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 통독표로 읽은 장을 확인하고 이어읽기를 할 수 있습니다. 구약·신약을 다 읽으면 축하 노래가 나옵니다.</span></a>
-      <button class="yt-last" id="yt-last" type="button"><span class="yl-lbl"><span class="yl-a">🎬 최근예배영상보기</span><span class="yl-b">⛪ 예배시간입니다~</span></span></button>
+      <button class="yt-last" id="yt-last" type="button"><span class="yl-lbl"><span class="yl-a">🎬 최근예배영상보기</span></span></button>
     </div>
     <nav>
       <ul>
@@ -1169,7 +1180,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   <div class="hero">
     <div class="wrap">
       <p class="hero-kicker">Welcome</p>
-      <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><button type="button" class="guide-btn guide-hero" id="guide-open" aria-haspopup="dialog">📘 홈페이지 사용안내</button></div>
+      <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><button type="button" class="guide-btn guide-hero" id="guide-open" aria-haspopup="dialog">📘 홈페이지 사용안내</button><div class="live-notice" aria-live="polite"><strong>📢 실시간 예배중입니다</strong><small>(소리켜기를 눌러주세요)</small></div></div>
     </div>
     <div class="hero-window" id="hero-window">
       <div class="hero-track" id="hero-track">
@@ -5046,16 +5057,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const live = isLiveWorship();
     btn.classList.toggle('live', live);
     if(!live) btn.classList.remove('alt');
+    document.querySelector('.hero')?.classList.toggle('is-live', live);
     heroSetLive(live);
   }
-  // 방송 중에는 글자가 '유투브방송전체'와 '실시간 예배'로 번갈아 바뀌고, 테두리가 한 번 반짝일 때마다 바뀝니다.
-  function wireLiveLabel(){
-    const btn = document.getElementById('yt-last');
-    if(!btn) return;
-    btn.addEventListener('animationiteration', () => {
-      if(btn.classList.contains('live')) btn.classList.toggle('alt');
-    });
-  }
+  // 방송 중에도 최근예배영상보기 글자는 바뀌지 않고 그대로 보입니다.
+  function wireLiveLabel(){ /* 글자 바꿈 효과 삭제 */ }
 
   /* ---------- 로그인: 비밀번호를 이 방문(탭) 동안 기억해 글쓰기에 자동으로 씁니다 ---------- */
   const LOGIN_KEY = 'chLogin', REMEMBER_KEY = 'chLoginRemember', DEVICE_KEY = 'chDevice';
