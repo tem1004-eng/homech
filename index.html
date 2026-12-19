@@ -5353,10 +5353,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const rows = bstatData.people.map(p => {
       const pct = (p.total / chapters * 100).toFixed(1);
       const lastTxt = p.last ? new Date(p.last).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }) : '-';
-      return `<tr><td><button type="button" class="bs-name" data-bsmember="${esc(p.key)}">${esc(p.name)}</button></td><td>${p.total}장</td><td>${pct}%</td><td>${p[isNow]}장</td><td>${esc(lastTxt)}</td></tr>`;
+      return `<tr><td><button type="button" class="bs-name" data-bsmember="${esc(p.key)}">${esc(p.name)}</button></td><td>${p[isNow]}장</td><td>${p.total}장</td><td>${pct}%</td><td>${esc(lastTxt)}</td></tr>`;
     }).join('');
     const table = bstatData.people.length
-      ? `<table class="bs-table"><tr><th>이름</th><th>누적</th><th>진도</th><th>${nowName}</th><th>마지막 독서</th></tr>${rows}</table>`
+      ? `<table class="bs-table"><tr><th>이름</th><th>${nowName}</th><th>누적</th><th>진도</th><th>마지막 독서</th></tr>${rows}</table>`
       : '<p class="info-foot">아직 성경통독 기록이 없습니다.</p>';
     const note = bstatData.undated ? `<p class="bs-note">※ 날짜 기록이 없는 ${bstatData.undated}장은 누적에만 들어가고 기간 그래프에는 들어가지 않습니다.</p>` : '';
     body.innerHTML = sum + chart + table + note;
