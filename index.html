@@ -5397,11 +5397,25 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     postJSON({ action:'adminMembers', adminPassword: cur.pw }).then(out => {
       if(!out.ok){ body.innerHTML = `<p class="info-foot">${esc(out.error || '불러오지 못했습니다.')}</p>`; return; }
       const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '방문 기록 없음';
-      const rows = out.members.map((m, i) => `<tr><td>${i + 1}</td><td><button type="button" class="bs-name" data-mact="${esc(m.key)}">${esc(m.name)}</button></td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td>${m.visits || 0}번</td><td><button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
-      body.innerHTML = `<h4>회원 ${out.members.length}명 <small>(마지막 방문 순)</small></h4>
-        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>방문 횟수</th><th>삭제</th></tr>${rows || '<tr><td colspan="6">아직 회원이 없습니다.</td></tr>'}</table>
+      const shown = out.members.filter(m => !m.hidden);
+      const hiddenList = out.members.filter(m => m.hidden);
+      const rows = shown.map((m, i) => `<tr><td>${i + 1}</td><td><button type="button" class="bs-name" data-mact="${esc(m.key)}">${esc(m.name)}</button></td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td>${m.visits || 0}번</td><td><button type="button" class="mini" data-mhide="${esc(m.key)}" data-mname="${esc(m.name)}" data-hide="1">숨기기</button> <button type="button" class="mini" data-mdel="${esc(m.key)}" data-mname="${esc(m.name)}">삭제</button></td></tr>`).join('');
+      const hRows = hiddenList.map(m => `<tr><td>-</td><td>${esc(m.name)}</td><td>${esc(fmt(m.joinedAt))}</td><td>${esc(fmt(m.lastVisit))}</td><td>${m.visits || 0}번</td><td><button type="button" class="mini" data-mhide="${esc(m.key)}" data-mname="${esc(m.name)}" data-hide="0">숨김 해제</button></td></tr>`).join('');
+      body.innerHTML = `<h4>회원 ${shown.length}명 <small>(마지막 방문 순)</small></h4>
+        <table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>방문 횟수</th><th>관리</th></tr>${rows || '<tr><td colspan="6">아직 회원이 없습니다.</td></tr>'}</table>
+        ${hiddenList.length ? `<h4>숨긴 회원 ${hiddenList.length}명 <small>(목록에서만 안 보임, 로그인·기록은 그대로)</small></h4><table><tr><th>#</th><th>이름</th><th>가입</th><th>마지막 방문</th><th>방문 횟수</th><th>관리</th></tr>${hRows}</table>` : ''}
         <p class="info-foot"><button type="button" class="mini" data-info="back">◀ 통계로 돌아가기</button></p>`;
     }).catch(() => { body.innerHTML = '<p class="info-foot">불러오지 못했습니다.</p>'; });
+  }
+  async function memberHide(key, name, hide){
+    const cur = loginGet();
+    if(!cur || cur.kind !== 'adm') return;
+    if(hide && !confirm(`'${name}' 회원을 회원 목록에서 숨길까요?\n숨겨도 로그인과 성경통독 기록은 그대로 남고, 목록에서만 안 보입니다.`)) return;
+    try{
+      const out = await postJSON({ action:'memberHide', adminPassword: cur.pw, key, hide: !!hide });
+      if(!out.ok){ alert(out.error || '처리하지 못했습니다.'); return; }
+      openMembers();
+    }catch(e){ alert('처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
   }
   // 회원 활동 보기 (관리자): 회원 이름을 누르면 방문, 글, 답글, 성경읽기, 메세지 활동을 보여 줍니다
   async function openMemberActivity(key){
@@ -5453,6 +5467,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(ma){ openMemberActivity(ma.dataset.mact); return; }
     const md = e.target.closest('[data-mdel]');
     if(md){ memberDelete(md.dataset.mdel, md.dataset.mname); return; }
+    const mh = e.target.closest('[data-mhide]');
+    if(mh){ memberHide(mh.dataset.mhide, mh.dataset.mname, mh.dataset.hide === '1'); return; }
     const mb = e.target.closest('[data-info="members"],[data-info="back"]');
     if(mb){ if(mb.dataset.info === 'members') openMembers(); else openAdminInfo(); return; }
     if(e.target === infoOverlay || e.target.closest('[data-info="close"]')) infoClose();
