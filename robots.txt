@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://gmgc.kr/sitemap.xml
+
+#DaumWebMasterTool:16d85bba4711a47ef3f00908356e907e62df90a669ac8fcd2d2da8bf114d5516:dh67FadfobRs5bb1vxGG+A==
