@@ -127,6 +127,7 @@ nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px r
 .hero-kicker{display:flex;align-items:center;justify-content:center;gap:14px;font-size:.76rem;font-weight:500;letter-spacing:.42em;text-transform:uppercase;color:rgba(255,241,214,.9);margin:0 0 18px;animation:heroRise 1s ease both}
 .hero-kicker::before,.hero-kicker::after{content:'';width:48px;height:1px;background:linear-gradient(90deg,transparent,#e7c98a)}
 .hero-kicker::after{background:linear-gradient(90deg,#e7c98a,transparent)}
+.hero-denom{margin:10px 0 0;text-align:center;font-size:.9rem;color:rgba(255,241,214,.85);letter-spacing:.02em}
 /* 메인 제목: 흰색, 가운데 정렬, 아래 금빛 장식선, 마우스를 올리면 물결이 칩니다 */
 .hero-title{position:relative;font-size:clamp(1.7rem,3.6vw,2.9rem);font-weight:700;line-height:1.35;margin:0 0 42px;letter-spacing:-.03em;text-align:center;word-break:keep-all;text-shadow:0 2px 24px rgba(0,0,0,.45);animation:heroRise 1.2s .15s ease both;cursor:default}
 .hero-title::after{content:'';display:block;width:72px;height:2px;margin:22px auto 0;border-radius:2px;background:linear-gradient(90deg,transparent,#e7c98a,transparent)}
@@ -1184,6 +1185,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     <div class="wrap">
       <p class="hero-kicker">Welcome</p>
       <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><button type="button" class="guide-btn guide-hero" id="guide-open" aria-haspopup="dialog">📘 홈페이지 사용안내</button><div class="live-notice" aria-live="polite"><strong>📢 실시간 예배중입니다</strong><small>(소리켜기를 눌러주세요)</small></div></div>
+      <p class="hero-denom">대한예수교장로회(합동) · 구미 장로교회</p>
     </div>
     <div class="hero-window" id="hero-window">
       <div class="hero-track" id="hero-track">
@@ -1239,7 +1241,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     </div>
     <div class="about-top">
       <img class="about-img" src="images/church.png" alt="구미은혜로교회 조감도">
-      <div class="about-intro">구미은혜로교회는 대한예수교장로회 합동교단의 교회입니다. 예배와 전도, 선교와 교육의 4대목표를 복음을 중심으로 실천하는 교회입니다.</div>
+      <div class="about-intro">구미은혜로교회는 경상북도 구미시에 있는 대한예수교장로회 합동교단의 장로교회입니다. 예배와 전도, 선교와 교육의 4대목표를 복음을 중심으로 실천하는 교회입니다.</div>
       <div class="about-qr"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbwAAAG8AQAAAACNyy1yAAADJUlEQVR4Xu2ca27kIBCEYbX/mRvk/sfaG5gT9Kq7oG1vvPFrHAWoUmQ5yowA87ldtJtECZeUf136WgiBX/xCvDi8ONdEckjONZEcknNNJIfkXNNdcqLrFULWX3DEryGsP0DbuaO703FeI7WYBCpXKYlSGozbDzv/5wNDXZzTGomc03rDxSlR1JVEf0wy6XH9gTe0eFJscXDX8Xtz/MpojhL0RB3AhkjO4OT8GAByFBF42P9MyY/p6r7Y1T5uqzmu+ksB0BnTJPkV0oQAq05gNWIC0AcADc1jZdUW+0Vpikmi4lqPRux6bhoaI7vax21VWF3GzGJWEU5zFKP006tYAtAHAA3NYyipqiQy2Xrf1/5ieQCkquxPJasFTQ2NkV3t47aaWQWlQNTh1EHW5BVwrfQSgD4AaGgeFzkrvJ9azIDa1OpUJb/Uwc5moKExsqt93FarPIDCaR4VY4NTjUnUtVrUXZBMAPoAoKF5nF0oHv14xJfnPlxBNbFuaOlX99QQAA11tbKK1ROWV/Wl6tK4cm11Rg0B0FBXV3G1rKSWrK5jLD7AuLqnhgBoqKs1DwDVDBUSAiXGWvFVOXrminkA+tWLun13IDGVrWDVhEoAmezE01mzbrd4Wmxx8NXcwgPUWOopVkd0GVTpAQ6It9UTt1XJWWmlCsJpEpyjGEDLV2qqypJXNexyOh6ZDkK+D7k+6227inrUrBtYYFZVSLcio0UPcEhEbh+5C/J6gFIJgBoAJFr9CHl5AOsBdkRWn2B1rrPCLoAZy2oDjFINqRpec8Q5PcCXIqtPsLrOWS2f9b4ZECmCGm9ZZ3VAZPUJVms9QImWGjzx0h87rTzSopbVKwYZVxlXD9yzm3rDF32bqq+hkFzFagtZVvnjCdg3tHhSbPGJYNXQVd3YxzqHU9Rd5xcyV0gI1Ejb0BjZ1W4h9/zVPEIUX5mbrS+2CEC3ABzT9wOwsY+1mFV7KeB7WkuwrXta6VfpV48h/Vm3v4j/XmU1APFDCwPw0C/Fq3bipQKm2y2eFlscPJKXvf+nxf8VPDo5DB2Dhw4CQACuieSQnGsiOYOT8xdhS9FqSHFLoQAAAABJRU5ErkJggg==" alt="구미은혜로교회 홈페이지 QR코드"><p>홈페이지 QR코드<br><small>카메라로 비추면 바로 열려요</small></p></div>
     </div>
 
