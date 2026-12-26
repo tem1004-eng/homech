@@ -1106,6 +1106,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 .login-box .login-state{font-size:1rem;font-weight:800;color:#5a4426}
 .login-guide{flex:0 0 100%;display:block;font-size:.98rem;font-weight:800;color:#7a3b00;background:#fff3c4;border:1px dashed #c98a1b;border-radius:12px;padding:8px 12px;line-height:1.5}
 .login-box.login-spot{animation:loginSpot 1.2s ease-in-out infinite}
+/* 목회홈페이지 동그란 버튼: 백성현 이름으로 로그인했을 때만 로그인 박스 아래에 보입니다 */
+#pastor-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f4a3f;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.92rem;font-weight:800;line-height:1.25;text-align:center}
+#pastor-link:hover,#pastor-link:focus-visible{background:#3d6152;color:#fff}
+#pastor-link[hidden]{display:none}
+@media print{#pastor-link{display:none}}
 .brand nav .login-box .login-guide{display:none}
 @keyframes loginSpot{0%,100%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(215,38,30,.15)}50%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 6px rgba(215,38,30,.75)}}
 @media(max-width:640px){.login-box{width:100%;justify-content:center}.login-box input{width:calc(50% - 16px);min-width:110px}}
@@ -1502,6 +1507,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   <div class="wrap">대한예수교장로회(합동) 구미은혜로교회 · 39229 구미시 금오시장로8길 20 · 070-7138-0691<br>© 구미은혜로교회. All rights reserved.</div>
 </footer>
 
+<a id="pastor-link" href="https://tem1004-eng.github.io/piltong/" target="_blank" rel="noopener" hidden>목회<br>홈페이지</a>
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
 <div class="bb-memo" id="mgmt-overlay" hidden><div class="bb-memo-box" style="width:min(92vw,360px)"><div class="bb-memo-head"><b>관리</b><button type="button" class="bb-memo-x" data-mg="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="mgmt-body"></div></div></div>
@@ -5157,10 +5163,26 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     });
   }
   setupInstall();
+  /* 목회홈페이지 버튼: 여기서는 보일지만 정합니다. 들어갈 때 그쪽에서 비밀번호를 한 번 더 확인합니다.
+     글을 읽을 때 가리지 않도록, 화면을 아래로 내리면 숨깁니다. */
+  function placePastorLink(){
+    const a = document.getElementById('pastor-link'), box = document.getElementById('login-box');
+    if(!a || !box) return;
+    const cur = loginGet();
+    a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || window.scrollY > 160;
+    if(a.hidden) return;
+    const r = box.getBoundingClientRect(), w = a.offsetWidth;
+    const head = document.querySelector('header.site').getBoundingClientRect();
+    a.style.top = Math.max(r.bottom, head.bottom) + 10 + 'px';
+    a.style.left = Math.max(10, Math.min(r.right - w, document.documentElement.clientWidth - w - 10)) + 'px';
+  }
+  ['resize','scroll','load'].forEach(ev => window.addEventListener(ev, placePastorLink, { passive:true }));
+  if(window.ResizeObserver) new ResizeObserver(placePastorLink).observe(document.getElementById('login-box'));
   function renderLogin(){
     const box = document.getElementById('login-box');
     if(!box) return;
     const cur = loginGet();
+    setTimeout(placePastorLink, 0);
     if(cur){ box.classList.remove('login-spot'); }
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.body.classList.toggle('logged-in', !!cur);
