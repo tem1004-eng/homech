@@ -5218,6 +5218,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const box = document.getElementById('login-box');
     if(!box) return;
     const cur = loginGet();
+    if(typeof syncPastorRate === 'function') syncPastorRate();
     if(cur){ box.classList.remove('login-spot'); }
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.body.classList.toggle('logged-in', !!cur);
@@ -5745,6 +5746,17 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   const bbTextEl = () => document.getElementById('bb-text');
   const hasTTS = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   function bbNote(t){ bbAll('note').forEach(n => { n.textContent = t; }); }
+  /* 백성현 이름으로 로그인했을 때만 속도에 '아주 빠르게'(1.6배)를 하나 더 보여 줍니다. 로그아웃하거나 다른 이름이면 빠지고, 골라 두었던 경우 '빠르게'로 돌아갑니다 */
+  const FAST_RATE = '1.6';
+  function isPastorLogin(){ const cur = loginGet(); return !!(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현'); }
+  function syncPastorRate(){
+    const on = isPastorLogin();
+    bbAll('rate').forEach(sel => {
+      const opt = sel.querySelector(`option[value="${FAST_RATE}"]`);
+      if(on && !opt) sel.insertAdjacentHTML('beforeend', `<option value="${FAST_RATE}">아주 빠르게</option>`);
+      if(!on && opt){ const was = sel.value === FAST_RATE; opt.remove(); if(was) sel.value = '1.3'; }
+    });
+  }
   function barHTML(compact){
     if(compact) return `
       <div class="bb-fixed" data-bb-fixed>
@@ -5852,6 +5864,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!slots.length) return;
     bbReady = true;
     slots.forEach(s => { s.innerHTML = barHTML(s.dataset.bbBar === 'bottom'); });
+    syncPastorRate();
     setNavH();
     const opts = BOOK_NAMES.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
     bbAll('book').forEach(s => { s.innerHTML = opts; });
