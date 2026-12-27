@@ -248,16 +248,22 @@ a.nav-btn{position:relative}
 .ch-cell{position:relative;padding:9px 0;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
 .ch-cell.done{background:var(--accent);color:#fff;border-color:var(--accent)}
 .plan-rounds{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--accent-soft)}
-.pr-title{font-weight:700;margin-bottom:10px}
-.pr-title small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
-.pr-row{display:flex;flex-wrap:wrap;gap:10px}
-.pr-cell{flex:1 1 90px;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border:2px dashed var(--line);border-radius:12px;background:#fff;color:var(--muted)}
-.pr-cell b{font-size:1rem;color:var(--ink)}
-.pr-cell .pr-mark{font-size:1.4rem;line-height:1.2}
-.pr-cell small{font-size:.75rem}
-.pr-cell.ok{border:2px solid var(--accent);background:var(--accent);color:#fff}
-.pr-cell.ok b{color:#fff}
-.pr-cell.now{border:2px solid var(--accent);color:var(--accent)}
+.pr-title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-weight:700}
+.pr-total{font-weight:400;color:var(--muted);font-size:.9rem}
+.pr-total b{color:var(--accent);font-size:1.15rem}
+.pr-bar{height:8px;margin:8px 0 6px;border-radius:99px;background:#fff;overflow:hidden}
+.pr-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.pr-now{margin:0 0 10px;font-size:.88rem;color:var(--ink)}
+.pr-got{display:inline-block;margin-left:6px;color:var(--accent)}
+.pr-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:520px}
+@media (max-width:480px){.pr-grid{gap:4px}.pr-dot{border-radius:7px;font-size:.8rem}.pr-dot small,.pr-dot b{font-size:.55rem}}
+.pr-dot{position:relative;min-width:0;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px dashed #cdbf9f;border-radius:10px;background:#fff;color:#b5a888;font-size:.95rem;line-height:1}
+.pr-dot small{font-size:.62rem;margin-top:2px}
+.pr-dot b{font-size:.62rem}
+.pr-dot em{position:absolute;top:-7px;right:-5px;font-style:normal;font-size:.8rem}
+.pr-dot.ok{border:1.5px solid var(--accent);background:var(--accent);color:#fff}
+.pr-dot.now{border:2px solid var(--accent);color:var(--accent)}
+.pr-note{margin:10px 0 0;font-size:.76rem;color:var(--muted)}
 .ch-cell i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:.7rem;background:#fff;color:var(--accent);border-radius:999px;padding:0 3px;line-height:1.3}
 .resume-box{position:sticky;top:calc(var(--navH,64px) + 4px);z-index:4;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 14px;margin-bottom:6px;background:#fff8e1;border:1px solid #e8d48a;border-radius:12px}
 .resume-btns{display:flex;gap:8px}
@@ -7059,14 +7065,25 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!readonly){
       const rec0 = recGet(); const dl = rec0 && Array.isArray(rec0.done) ? rec0.done : []; const rr = dl.length;
       const pct = BIBLE_CHAPTERS.length ? Math.floor(done / BIBLE_CHAPTERS.length * 100) : 0;
-      const slots = Math.max(3, rr + 1);
+      // 30독 목표판: 작은 칸 30개(가로 10칸)에 마친 독은 ✔, 지금 읽는 독은 진행률을 보여 줍니다. 30독을 넘기면 10칸씩 늘어납니다
+      const GOAL = 30, MILE = { 3: '🥉', 10: '🥈', 20: '🥇', 30: '👑' };
+      const slots = Math.max(GOAL, Math.ceil((rr + 1) / 10) * 10);
       const ymd = t => { const d = new Date(Number(t)); return isNaN(d) ? '' : `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
       const cells = Array.from({ length: slots }, (_, i) => {
-        if(i < rr) return `<div class="pr-cell ok"><b>${i + 1}독</b><span class="pr-mark">✔</span><small>${ymd(dl[i]) || '완료'}</small></div>`;
-        if(i === rr) return `<div class="pr-cell now"><b>${i + 1}독</b><span class="pr-mark">${pct}%</span><small>${rec0 ? '통독 중' : '로그인하면 기록'}</small></div>`;
-        return `<div class="pr-cell"><b>${i + 1}독</b><span class="pr-mark">○</span><small>도전</small></div>`;
-      });
-      html += `<div class="plan-rounds" aria-label="성경 통독 횟수"><div class="pr-title">📖 나의 성경 통독 <small>요한계시록 22장까지 읽으면 한 독이 체크됩니다</small></div><div class="pr-row">${cells.join('')}</div></div>`;
+        const n = i + 1, m = MILE[n] ? `<em>${MILE[n]}</em>` : '';
+        if(i < rr) return `<span class="pr-dot ok" title="${n}독 완료 ${ymd(dl[i])}">${m}✔<small>${n}</small></span>`;
+        if(i === rr) return `<span class="pr-dot now" title="${n}독 통독 중 ${pct}%">${m}<b>${pct}%</b><small>${n}</small></span>`;
+        return `<span class="pr-dot" title="${n}독">${m}<small>${n}</small></span>`;
+      }).join('');
+      const got = Object.keys(MILE).filter(k => rr >= Number(k)).map(k => `${MILE[k]} ${k}독`).join(' · ');
+      const goalPct = Math.min(100, rr / GOAL * 100).toFixed(1);
+      html += `<div class="plan-rounds" aria-label="성경 통독 횟수">
+        <div class="pr-title">📖 나의 성경 통독 <span class="pr-total">총 <b>${rr}독</b> / 목표 ${GOAL}독</span></div>
+        <div class="pr-bar"><i style="width:${goalPct}%"></i></div>
+        <p class="pr-now">${rec0 ? `지금 <b>${rr + 1}독</b> 통독 중 · ${pct}%` : '로그인하면 통독 기록이 저장됩니다'}${got ? ` <span class="pr-got">달성: ${got}</span>` : ''}</p>
+        <div class="pr-grid">${cells}</div>
+        <p class="pr-note">요한계시록 22장까지 읽으면 한 독이 체크됩니다 · 🥉3독 🥈10독 🥇20독 👑30독</p>
+      </div>`;
     }
     for(let bi = 0; bi < BOOK_NAMES.length; bi++){
       const n = BOOK_CH[bi];
