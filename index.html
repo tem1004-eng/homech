@@ -247,6 +247,17 @@ a.nav-btn{position:relative}
 .ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
 .ch-cell{position:relative;padding:9px 0;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
 .ch-cell.done{background:var(--accent);color:#fff;border-color:var(--accent)}
+.plan-rounds{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--accent-soft)}
+.pr-title{font-weight:700;margin-bottom:10px}
+.pr-title small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+.pr-row{display:flex;flex-wrap:wrap;gap:10px}
+.pr-cell{flex:1 1 90px;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border:2px dashed var(--line);border-radius:12px;background:#fff;color:var(--muted)}
+.pr-cell b{font-size:1rem;color:var(--ink)}
+.pr-cell .pr-mark{font-size:1.4rem;line-height:1.2}
+.pr-cell small{font-size:.75rem}
+.pr-cell.ok{border:2px solid var(--accent);background:var(--accent);color:#fff}
+.pr-cell.ok b{color:#fff}
+.pr-cell.now{border:2px solid var(--accent);color:var(--accent)}
 .ch-cell i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:.7rem;background:#fff;color:var(--accent);border-radius:999px;padding:0 3px;line-height:1.3}
 .resume-box{position:sticky;top:calc(var(--navH,64px) + 4px);z-index:4;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:8px 14px;margin-bottom:6px;background:#fff8e1;border:1px solid #e8d48a;border-radius:12px}
 .resume-btns{display:flex;gap:8px}
@@ -7043,9 +7054,20 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   /* 통독표 칸 만들기: 읽은 장을 체크합니다 (readonly면 눌러도 바뀌지 않는 칸으로 그립니다) */
   function planGridHTML(read, readonly){
     let done = 0; let html = '';
-    { const rec0 = readonly ? null : recGet(); const rr = rec0 && Array.isArray(rec0.done) ? rec0.done.length : 0;
-      if(rr) html += `<p class="plan-rounds">${Array.from({ length: rr }, (_, i) => `${i + 1}독 ✔`).join(' · ')} · 지금은 ${rr + 1}독 통독 중</p>`; }
     BIBLE_CHAPTERS.forEach(([bi, c]) => { if(read[bi + '-' + c]) done++; });
+    // 몇 독 했는지 보여 주는 표: 아직 1독을 마치지 못한 분에게도 1독·2독·3독 칸이 보이고, 마친 독에는 ✔와 날짜가 찍힙니다
+    if(!readonly){
+      const rec0 = recGet(); const dl = rec0 && Array.isArray(rec0.done) ? rec0.done : []; const rr = dl.length;
+      const pct = BIBLE_CHAPTERS.length ? Math.floor(done / BIBLE_CHAPTERS.length * 100) : 0;
+      const slots = Math.max(3, rr + 1);
+      const ymd = t => { const d = new Date(Number(t)); return isNaN(d) ? '' : `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
+      const cells = Array.from({ length: slots }, (_, i) => {
+        if(i < rr) return `<div class="pr-cell ok"><b>${i + 1}독</b><span class="pr-mark">✔</span><small>${ymd(dl[i]) || '완료'}</small></div>`;
+        if(i === rr) return `<div class="pr-cell now"><b>${i + 1}독</b><span class="pr-mark">${pct}%</span><small>${rec0 ? '통독 중' : '로그인하면 기록'}</small></div>`;
+        return `<div class="pr-cell"><b>${i + 1}독</b><span class="pr-mark">○</span><small>도전</small></div>`;
+      });
+      html += `<div class="plan-rounds" aria-label="성경 통독 횟수"><div class="pr-title">📖 나의 성경 통독 <small>요한계시록 22장까지 읽으면 한 독이 체크됩니다</small></div><div class="pr-row">${cells.join('')}</div></div>`;
+    }
     for(let bi = 0; bi < BOOK_NAMES.length; bi++){
       const n = BOOK_CH[bi];
       let bd = 0; const cells = [];
