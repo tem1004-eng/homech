@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <meta name="theme-color" content="#3a6b5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="구미은혜로교회">
@@ -742,6 +744,49 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .bs-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
 .bs-name{border:0;background:none;padding:0;font:inherit;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer}
 .ch-plan-view .ch-cell{display:block;text-align:center;cursor:default}
+/* ===== 성경통독표: 필통목회홈 컨셉 (모눈 공책 · 굵은 남색 테두리 · 파스텔 색 · 형광펜 · 도장) — 통독표 안에서만 적용 ===== */
+.pt-stamp{display:none}
+.bible-pane[data-pane="plan"]{--pt-ink:#1f2b52;--pt-muted:#5a6486;--pt-line:#d5deef;--pt-yellow:#ffd257;color:var(--pt-ink);margin-top:10px;padding:18px 16px 20px;border:3px solid var(--pt-ink);border-radius:24px;background-color:#f5f9ff;background-image:linear-gradient(#e6eefb 1px,transparent 1px),linear-gradient(90deg,#e6eefb 1px,transparent 1px);background-size:28px 28px;word-break:keep-all}
+.bible-pane[data-pane="plan"] .plan-head{margin-bottom:4px}
+.bible-pane[data-pane="plan"] .plan-count{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:1.55rem;color:var(--pt-ink);padding:0 8px;background:linear-gradient(transparent 58%,var(--pt-yellow) 58%,var(--pt-yellow) 94%,transparent 94%)}
+.bible-pane[data-pane="plan"] .plan-help{color:var(--pt-muted);font-size:.9rem}
+.bible-pane[data-pane="plan"] .plan-bar{height:18px;border:2.5px solid var(--pt-ink);background:#fff;border-radius:999px;margin-bottom:18px}
+.bible-pane[data-pane="plan"] .plan-bar i{background:repeating-linear-gradient(-45deg,var(--pt-yellow) 0 10px,#ffc53a 10px 20px);border-right:2.5px solid var(--pt-ink)}
+.bible-pane[data-pane="plan"] .plan-table{max-height:none;overflow:visible;border:0;background:none}
+/* 30독 목표판 */
+.bible-pane[data-pane="plan"] .plan-rounds{background:#fff;border:3px solid var(--pt-ink);border-radius:22px;padding:16px 18px;margin-bottom:20px;box-shadow:5px 5px 0 var(--pt-ink)}
+.bible-pane[data-pane="plan"] .pr-title{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:1.3rem}
+.bible-pane[data-pane="plan"] .pr-total{font-family:"Noto Sans KR",sans-serif;color:var(--pt-muted)}
+.bible-pane[data-pane="plan"] .pr-total b{font-family:"Jua",sans-serif;font-weight:400;font-size:1.5rem;color:var(--pt-ink);padding:0 4px;background:linear-gradient(transparent 55%,var(--pt-yellow) 55%)}
+.bible-pane[data-pane="plan"] .pr-bar{height:14px;border:2.5px solid var(--pt-ink);background:#f5f9ff}
+.bible-pane[data-pane="plan"] .pr-bar i{background:#ff9d94;border-radius:0}
+.bible-pane[data-pane="plan"] .pr-now{color:var(--pt-ink)}
+.bible-pane[data-pane="plan"] .pr-now b{font-family:"Jua",sans-serif;font-weight:400}
+.bible-pane[data-pane="plan"] .pr-got{color:#c62f3b;font-weight:700}
+.bible-pane[data-pane="plan"] .pr-dot{border:2px dashed #b9c6e2;color:#9aa6c4;background:#fff;font-family:"Jua",sans-serif}
+.bible-pane[data-pane="plan"] .pr-dot.ok{border:2.5px solid var(--pt-ink);color:var(--pt-ink);background:var(--pt-yellow)}
+.bible-pane[data-pane="plan"] .pr-dot.ok:nth-child(5n+2){background:#ffa9b8}
+.bible-pane[data-pane="plan"] .pr-dot.ok:nth-child(5n+3){background:#8fd0f5}
+.bible-pane[data-pane="plan"] .pr-dot.ok:nth-child(5n+4){background:#92deb7}
+.bible-pane[data-pane="plan"] .pr-dot.ok:nth-child(5n){background:#c3b1f7}
+.bible-pane[data-pane="plan"] .pr-dot.now{border:2.5px solid var(--pt-ink);color:var(--pt-ink);background:repeating-linear-gradient(-45deg,#fff 0 6px,#fff3c4 6px 12px)}
+.bible-pane[data-pane="plan"] .pr-note{color:var(--pt-muted)}
+/* 책별 카드 */
+.bible-pane[data-pane="plan"] .ch-book{position:relative;margin-bottom:18px;padding:12px 14px 14px;background:#fff;border:2.5px solid var(--pt-ink);border-top:10px solid var(--k);border-radius:18px}
+.bible-pane[data-pane="plan"] .ch-book-head{border-bottom:2px dashed var(--pt-line);padding:2px 2px 8px;margin-bottom:10px}
+.bible-pane[data-pane="plan"] .ch-book-head b{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:1.25rem;padding:0 6px;background:linear-gradient(transparent 60%,var(--k) 60%,var(--k) 95%,transparent 95%)}
+.bible-pane[data-pane="plan"] .ch-book-head span{font-family:"Jua",sans-serif;color:var(--pt-muted);background:#f5f9ff;border:2px solid var(--pt-line);border-radius:999px;padding:0 10px}
+.bible-pane[data-pane="plan"] .ch-book.all .ch-book-head b::after{content:''}
+.bible-pane[data-pane="plan"] .ch-grid{gap:7px}
+.bible-pane[data-pane="plan"] .ch-cell{border:2px solid #c9d4ea;border-radius:12px;color:var(--pt-ink);font-family:"Jua","Noto Sans KR",sans-serif;font-size:1.02rem;transition:transform .12s ease,box-shadow .12s ease}
+.bible-pane[data-pane="plan"] .ch-cell:hover{transform:translateY(-2px);box-shadow:0 3px 0 var(--pt-ink)}
+.bible-pane[data-pane="plan"] .ch-cell.done{background:var(--k);border-color:var(--pt-ink);color:var(--pt-ink)}
+.bible-pane[data-pane="plan"] .ch-cell i{background:#fff;color:#c62f3b;border:1.5px solid var(--pt-ink);font-family:"Noto Sans KR",sans-serif;font-weight:700}
+.bible-pane[data-pane="plan"] .pt-stamp{display:block;position:absolute;top:-16px;right:118px;width:74px;height:74px;transform:rotate(-12deg);opacity:.9;pointer-events:none;animation:ptStamp .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes ptStamp{from{transform:rotate(-12deg) scale(1.8);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.bible-pane[data-pane="plan"] .pt-stamp{animation:none}}
+@media (max-width:480px){.bible-pane[data-pane="plan"]{padding:14px 10px;border-radius:18px}.bible-pane[data-pane="plan"] .ch-book{padding:10px}.bible-pane[data-pane="plan"] .pt-stamp{width:58px;height:58px;top:-12px;right:108px}.bible-pane[data-pane="plan"] .plan-rounds{padding:12px;box-shadow:3px 3px 0 var(--pt-ink)}}
+
 .bs-table th,.bs-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
 .bs-table th:first-child,.bs-table td:first-child{text-align:left}
 .bs-note{font-size:.8rem;color:#777;margin-top:8px}
@@ -7058,6 +7103,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 
   /* 각장 통독표: 성경 장마다 읽은 장에 체크합니다 */
   /* 통독표 칸 만들기: 읽은 장을 체크합니다 (readonly면 눌러도 바뀌지 않는 칸으로 그립니다) */
+  /* 필통 컨셉 도장: 한 권을 다 읽으면 '참 잘했어요' 도장이 찍힙니다 (통독표 안에서만 보입니다) */
+  const PT_STAMP = '<svg class="pt-stamp" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#d8323f"><circle cx="50" cy="50" r="46" stroke-width="4"/><circle cx="50" cy="50" r="39" stroke-width="2"/></g><g fill="#d8323f" text-anchor="middle" font-family="Jua,sans-serif" font-size="24"><text x="50" y="47">참</text><text x="50" y="71" font-size="20">잘했어요</text></g></svg>';
   function planGridHTML(read, readonly){
     let done = 0; let html = '';
     BIBLE_CHAPTERS.forEach(([bi, c]) => { if(read[bi + '-' + c]) done++; });
@@ -7096,7 +7143,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
           ? `<span class="ch-cell${ok ? ' done' : ''}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</span>`
           : `<button type="button" class="ch-cell${ok ? ' done' : ''}" data-readch="${bi}-${c}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</button>`);
       }
-      html += `<div class="ch-book${bd === n ? ' all' : ''}"><div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
+      const PT_COLORS = ['#ffd257','#ffa9b8','#8fd0f5','#92deb7','#c3b1f7','#ffb27a','#ff9d94'];
+      html += `<div class="ch-book${bd === n ? ' all' : ''}" style="--k:${PT_COLORS[bi % PT_COLORS.length]}">${bd === n ? PT_STAMP : ''}<div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
     }
     return { done, total: BIBLE_CHAPTERS.length, html };
   }
