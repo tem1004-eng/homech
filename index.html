@@ -1183,7 +1183,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #febc-radio input{touch-action:auto;cursor:pointer}
 .fr-tip{margin:0;font-size:.62rem;color:#ffd9b0;opacity:.85}
 .fr-pip{position:absolute;top:-12px;right:26px;height:26px;padding:0 9px;border-radius:999px;border:2px solid #6e2219;background:#fff8ea;color:#6e2219;font-size:.7rem;font-weight:800;cursor:pointer;white-space:nowrap}
-.fr-pip[hidden]{display:none}
+.fr-pip[hidden],.fr-tip[hidden]{display:none}
+#febc-radio.pip-ready .fr-body{outline:4px dashed #ffd257;outline-offset:4px}
 /* 크롬 밖 작은 창(PiP) 안에서는 창에 꼭 맞게 놓습니다 */
 body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidden;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #febc-radio.in-pip{position:relative!important;left:auto!important;top:auto!important;width:auto!important;margin:0 auto;max-width:330px;animation:none;cursor:default}
@@ -1627,7 +1628,7 @@ body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidd
         <button type="button" class="fr-play" data-fr="play" aria-label="방송 듣기">▶</button>
         <label class="fr-vol">🔈<input type="range" min="0" max="1" step="0.05" value="0.8" data-fr="vol" aria-label="소리 크기"></label>
       </div>
-      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p><p class="fr-tip">✋ 라디오를 끌어서 옮길 수 있어요</p>
+      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p><p class="fr-tip">✋ 라디오를 끌어서 옮길 수 있어요</p><p class="fr-tip fr-tip-pip" hidden>↗ 화면 끝까지 끌어 놓거나 ⧉ 밖으로를 누르면 크롬 밖으로 나가요</p>
     </div>
   </div>
   <a class="fr-more" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener">편성표 · 극동방송 홈페이지 ↗</a>
@@ -5399,7 +5400,7 @@ body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidd
     // 크롬 밖 작은 창: 컴퓨터의 크롬·엣지(Document Picture-in-Picture)에서만 됩니다. 창을 닫으면 라디오가 페이지로 돌아옵니다
     let pipWin = null;
     const pipBtn = box.querySelector('[data-fr="pip"]');
-    if('documentPictureInPicture' in window) pipBtn.hidden = false;
+    if('documentPictureInPicture' in window){ pipBtn.hidden = false; box.querySelector('.fr-tip-pip').hidden = false; }
     async function toPip(){
       if(pipWin) return;
       try{
@@ -5436,13 +5437,22 @@ body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidd
       drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
       box.setPointerCapture(e.pointerId); box.classList.add('dragging');
     });
+    // 크롬 창 끝까지 끌고 가서 놓으면 라디오가 크롬 밖 작은 창으로 나갑니다 (컴퓨터 크롬·엣지)
+    const atEdge = e => { const vw = document.documentElement.clientWidth, vh = window.innerHeight; return e.clientX <= 6 || e.clientY <= 6 || e.clientX >= vw - 6 || e.clientY >= vh - 6; };
     box.addEventListener('pointermove', e => {
       if(!drag || e.pointerId !== drag.id) return;
       const [x, y] = clampTo(e.clientX - drag.dx, e.clientY - drag.dy);
       box.style.left = x + 'px'; box.style.top = y + 'px'; drag.moved = true;
+      const out = !pipBtn.hidden && atEdge(e);
+      box.classList.toggle('pip-ready', out);
+      if(out) say('여기서 놓으면 크롬 밖으로 나갑니다'); else if(drag.said !== false && playing) say('대구 극동방송을 듣고 있습니다');
+      drag.said = out;
     });
     const endDrag = e => {
       if(!drag || e.pointerId !== drag.id) return;
+      const goOut = e.type === 'pointerup' && box.classList.contains('pip-ready');
+      box.classList.remove('pip-ready');
+      if(goOut){ drag = null; box.classList.remove('dragging'); toPip(); return; }
       if(drag.moved){ userPos = { x: parseFloat(box.style.left), y: parseFloat(box.style.top) }; try{ localStorage.setItem(POS_KEY, JSON.stringify(userPos)); }catch(err){} }
       drag = null; box.classList.remove('dragging');
     };
