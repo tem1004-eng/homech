@@ -554,6 +554,8 @@ body.admin-login .lib-form{display:grid}
 .login-notice.show-once,.login-box:hover .login-notice{display:block}
 .login-hint{top:auto;bottom:calc(100% + 8px);right:0;width:min(270px,92vw);text-align:center;font-weight:600;padding:10px 12px}
 .notice-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:1.1rem;line-height:1;cursor:pointer;color:#666}
+.info-card-btn{font:inherit;text-align:left;cursor:pointer;border:2px solid #c9a24a;background:#fff8e6}
+.info-card-btn:hover{background:#ffefc2}
 #info-overlay{position:fixed;inset:0;background:rgba(20,16,10,.45);display:none;align-items:center;justify-content:center;z-index:215;padding:16px}
 #info-overlay.show{display:flex}
 #info-box{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#fff;border-radius:16px;border-top:6px solid var(--accent);padding:20px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);color:var(--ink);font-size:.92rem;line-height:1.6}
@@ -5761,7 +5763,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
   document.addEventListener('click', e => {
     const bm = e.target.closest('[data-bsmember]');
     if(bm){ openMemberPlan(bm.dataset.bsmember); return; }
-    if(e.target.closest('[data-bsback]')){ renderBstat(); return; }
+    if(e.target.closest('[data-bsback]')){ bstatData ? renderBstat() : openBibleStats(); return; }
     const bs = e.target.closest('[data-bs]');
     if(bs){ bstatPeriod = bs.dataset.bs; renderBstat(); return; }
     const op = e.target.closest('[data-bstat]');
@@ -5835,6 +5837,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
           <div class="info-card"><b>${out.posts.count}개</b><span>쓴 글</span></div>
           <div class="info-card"><b>${out.replies.count}개</b><span>쓴 답글</span></div>
           <div class="info-card"><b>${out.bible.readCount}장</b><span>성경 읽은 장 (마지막 ${esc(fmt(out.bible.lastRead))})</span></div>
+          <button type="button" class="info-card info-card-btn" data-mplan="${esc(key)}"><b>📖 성경통독표</b><span>눌러서 보고 고치기 ✏️</span></button>
           <div class="info-card"><b>${out.messages.sent} / ${out.messages.received}</b><span>메세지 회원→관리자 / 관리자→회원</span></div>
         </div>
         <p class="info-foot">게시판별 글: ${esc(boards)}</p>
@@ -5860,6 +5863,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
   }
   infoOverlay.addEventListener('click', e => {
     if(window.infoDragJustEnded) return;   // 제목줄을 끌어서 놓은 뒤에는 창이 닫히지 않게 합니다
+    // 회원 활동의 '성경통독표' 상자: 그 회원의 통독표를 위에 띄우고, 거기서 '✏️ 통독표 고치기'로 고칩니다
+    const mp = e.target.closest('[data-mplan]');
+    if(mp){ const o = bstatEl(); o.classList.add('show'); o.setAttribute('aria-hidden', 'false'); openMemberPlan(mp.dataset.mplan); return; }
     const ma = e.target.closest('[data-mact]');
     if(ma){ openMemberActivity(ma.dataset.mact); return; }
     const md = e.target.closest('[data-mdel]');
