@@ -5419,7 +5419,7 @@ body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidd
         if(!playing) box.hidden = true; else place();   // 듣는 중이면 페이지 안 라디오로 돌아와 계속 들립니다
       });
     }
-    function open(){ box.hidden = false; place(); }
+    function open(){ box.hidden = false; place(); if(!playing) start(); }   // 버튼을 누르면 라디오 창이 뜨면서 바로 방송이 나옵니다
     function close(){ stop(); box.hidden = true; if(pipWin) pipWin.close(); }
     link.addEventListener('click', e => { e.preventDefault(); if(pipWin){ pipWin.focus(); return; } box.hidden ? open() : close(); });
     box.addEventListener('click', e => {
