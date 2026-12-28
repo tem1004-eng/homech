@@ -1168,7 +1168,12 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #pastor-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f4a3f;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.92rem;font-weight:800;line-height:1.25;text-align:center}
 #pastor-link:hover,#pastor-link:focus-visible{background:#3d6152;color:#fff}
 #pastor-link[hidden]{display:none}
-@media print{#pastor-link{display:none}}
+@media print{#pastor-link,#febc-link{display:none}}
+/* 대구 극동방송 동그란 버튼: 누구에게나 로그인 박스 아래에 보입니다 */
+#febc-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f4e8c;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.8rem;font-weight:800;line-height:1.2;text-align:center}
+#febc-link .ic{font-size:1.15rem;line-height:1}
+#febc-link:hover,#febc-link:focus-visible{background:#2b63ab;color:#fff}
+#febc-link[hidden]{display:none}
 .brand nav .login-box .login-guide{display:none}
 @keyframes loginSpot{0%,100%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(215,38,30,.15)}50%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 6px rgba(215,38,30,.75)}}
 @media(max-width:640px){.login-box{width:100%;justify-content:center}.login-box input{width:calc(50% - 16px);min-width:110px}}
@@ -1565,6 +1570,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 </footer>
 
 <a id="pastor-link" href="https://tem1004-eng.github.io/piltong/" target="_blank" rel="noopener" hidden>목회<br>홈페이지</a>
+<a id="febc-link" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener" title="대구 극동방송 라디오 듣기 (새 창)" hidden><span class="ic">📻</span>대구<br>극동방송</a>
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
 <div class="bb-memo" id="mgmt-overlay" hidden><div class="bb-memo-box" style="width:min(92vw,360px)"><div class="bb-memo-head"><b>관리</b><button type="button" class="bb-memo-x" data-mg="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="mgmt-body"></div></div></div>
@@ -5223,18 +5229,34 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   /* 목회홈페이지 버튼: 여기서는 보일지만 정합니다. 들어갈 때 그쪽에서 비밀번호를 한 번 더 확인합니다.
      글을 읽을 때 가리지 않도록, 화면을 아래로 내리면 숨깁니다. */
   function placePastorLink(){
-    const a = document.getElementById('pastor-link'), box = document.getElementById('login-box');
-    if(!a || !box) return;
-    const cur = loginGet();
-    a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || window.scrollY > 160;
-    if(a.hidden) return;
-    const r = box.getBoundingClientRect(), w = a.offsetWidth;
+    const a = document.getElementById('pastor-link'), f = document.getElementById('febc-link'), box = document.getElementById('login-box');
+    if(!box) return;
+    const cur = loginGet(), up = window.scrollY > 160;
+    const r = box.getBoundingClientRect();
     const head = document.querySelector('header.site').getBoundingClientRect();
-    a.style.top = Math.max(r.bottom, head.bottom) + 10 + 'px';
-    a.style.left = Math.max(10, Math.min(r.right - w, document.documentElement.clientWidth - w - 10)) + 'px';
+    const top = Math.max(r.bottom, head.bottom) + 10 + 'px', vw = document.documentElement.clientWidth;
+    let right = r.right;   // 버튼을 로그인 박스 오른쪽 끝부터 왼쪽으로 차례로 놓습니다
+    if(a){
+      a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || up;
+      if(!a.hidden){
+        const w = a.offsetWidth, left = Math.max(10, Math.min(right - w, vw - w - 10));
+        a.style.top = top; a.style.left = left + 'px'; right = left - 10;
+      }
+    }
+    // 대구 극동방송 버튼: 누구에게나 보입니다 (목회홈페이지 버튼이 있으면 그 왼쪽에)
+    if(f){
+      f.hidden = up;
+      if(!f.hidden){
+        const w = f.offsetWidth;
+        f.style.top = top; f.style.left = Math.max(10, Math.min(right - w, vw - w - 10)) + 'px';
+      }
+    }
   }
   ['resize','scroll','load'].forEach(ev => window.addEventListener(ev, placePastorLink, { passive:true }));
   if(window.ResizeObserver) new ResizeObserver(placePastorLink).observe(document.getElementById('login-box'));
+  // 첫 안내창을 닫으면 로그인 박스가 자리를 옮기므로, 누를 때마다 버튼 자리를 다시 맞춥니다
+  document.addEventListener('click', () => { setTimeout(placePastorLink, 60); setTimeout(placePastorLink, 600); }, { passive:true });
+  [500, 1500, 3000].forEach(t => setTimeout(placePastorLink, t));
   function renderLogin(){
     const box = document.getElementById('login-box');
     if(!box) return;
