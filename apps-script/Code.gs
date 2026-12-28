@@ -1216,3 +1216,63 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o))
     .setMimeType(ContentService.MimeType.JSON);
 }
+/* ================= 서버 코드 자동 업데이트 =================
+   GitHub(tem1004-eng/homech)의 apps-script/Code.gs 가 바뀌면 10분 안에 이 프로젝트 코드를 그 내용으로 바꾸고,
+   새 버전을 만들어 지금 쓰는 웹 앱 배포를 그 버전으로 올립니다. (배포 주소는 바뀌지 않습니다)
+   처음 한 번만: ① script.google.com/home/usersettings 에서 'Google Apps Script API' 사용 설정
+                 ② appsscript.json 에 oauthScopes 추가  ③ 편집기에서 자동업데이트_켜기 를 실행하고 권한 허용 */
+const SELF_UPDATE_URL = 'https://raw.githubusercontent.com/tem1004-eng/homech/main/apps-script/Code.gs';
+
+function 자동업데이트_켜기() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'selfUpdate').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('selfUpdate').timeBased().everyMinutes(10).create();
+  const r = selfUpdate();
+  Logger.log('자동 업데이트를 켰습니다. 지금 확인 결과: ' + r);
+  return r;
+}
+
+function 자동업데이트_끄기() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'selfUpdate').forEach(t => ScriptApp.deleteTrigger(t));
+  Logger.log('자동 업데이트를 껐습니다.');
+}
+
+function selfUpdate() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return 'busy';
+  try {
+    const res = UrlFetchApp.fetch(SELF_UPDATE_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return 'github ' + res.getResponseCode();
+    const src = res.getContentText();
+    // 잘린 파일이나 엉뚱한 파일로 바꾸지 않도록 꼭 있어야 할 부분을 확인합니다
+    if (src.length < 20000 || src.indexOf('function doPost(') < 0 || src.indexOf('function selfUpdate(') < 0) return 'skip: invalid source';
+    const sha = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, src, Utilities.Charset.UTF_8));
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('SELF_UPDATE_SHA') === sha) return 'same';
+    const id = ScriptApp.getScriptId(), api = 'https://script.googleapis.com/v1/projects/' + id;
+    const call = (method, path, body) => {
+      const r = UrlFetchApp.fetch(api + path, {
+        method: method, contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+        payload: body ? JSON.stringify(body) : undefined
+      });
+      if (r.getResponseCode() >= 300) throw new Error(method + ' ' + path + ' ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+      return JSON.parse(r.getContentText() || '{}');
+    };
+    const content = call('get', '/content');
+    const files = content.files || [];
+    const main = files.find(f => f.type === 'SERVER_JS' && String(f.source || '').indexOf('function doPost(') >= 0);
+    if (!main) return 'skip: no main file';
+    if (main.source === src) { props.setProperty('SELF_UPDATE_SHA', sha); return 'same code'; }
+    main.source = src;
+    call('put', '/content', { files: files.map(f => ({ name: f.name, type: f.type, source: f.source })) });
+    const ver = call('post', '/versions', { description: 'GitHub 자동 업데이트 ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm') });
+    const deps = (call('get', '/deployments').deployments || []).filter(d =>
+      d.deploymentConfig && d.deploymentConfig.versionNumber && (d.entryPoints || []).some(e => e.entryPointType === 'WEB_APP'));
+    deps.forEach(d => call('put', '/deployments/' + d.deploymentId, { deploymentConfig: {
+      scriptId: id, versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: ver.description } }));
+    props.setProperty('SELF_UPDATE_SHA', sha);
+    return 'updated to version ' + ver.versionNumber + ' (' + deps.length + ' deployment)';
+  } finally {
+    lock.releaseLock();
+  }
+}
