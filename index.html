@@ -1628,7 +1628,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         <button type="button" class="fr-play" data-fr="play" aria-label="방송 듣기">▶</button>
         <label class="fr-vol">🔈<input type="range" min="0" max="1" step="0.05" value="0.8" data-fr="vol" aria-label="소리 크기"></label>
       </div>
-      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p><p class="fr-tip">✋ 라디오를 끌어서 옮길 수 있어요</p><p class="fr-tip fr-tip-pip" hidden>↗ 화면 끝까지 끌어 놓거나 ⧉ 밖으로를 누르면 크롬 밖으로 나가요</p>
+      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p>
     </div>
   </div>
   <a class="fr-more" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener">편성표 · 극동방송 홈페이지 ↗</a>
@@ -5376,8 +5376,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         }
         audio.volume = Number(box.querySelector('[data-fr="vol"]').value);
         await audio.play();
-        setPlaying(true); say('대구 극동방송을 듣고 있습니다');
+        setPlaying(true); start.retried = false; say('대구 극동방송을 듣고 있습니다');
       }catch(e){
+        // 연결이 잠깐 끊겨 재생이 중간에 멈춘 경우(AbortError)는 한 번 더 시도합니다
+        if(e && e.name === 'AbortError' && !start.retried){ start.retried = true; setTimeout(() => { if(!box.hidden) start(); }, 800); return; }
+        start.retried = false;
         setPlaying(false); say('이 브라우저에서는 바로 재생이 안 됩니다. 아래 극동방송 홈페이지에서 들어 주세요.');
       }
     }
@@ -5400,7 +5403,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     // 크롬 밖 작은 창: 컴퓨터의 크롬·엣지(Document Picture-in-Picture)에서만 됩니다. 창을 닫으면 라디오가 페이지로 돌아옵니다
     let pipWin = null;
     const pipBtn = box.querySelector('[data-fr="pip"]');
-    if('documentPictureInPicture' in window){ pipBtn.hidden = false; box.querySelector('.fr-tip-pip').hidden = false; }
+    if('documentPictureInPicture' in window) pipBtn.hidden = false;
     async function toPip(){
       if(pipWin) return;
       try{
