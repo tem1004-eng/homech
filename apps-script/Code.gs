@@ -64,7 +64,7 @@ function setup() {
 /* ---------- 웹 요청 처리 ---------- */
 // 뷰어창에 올리지 않을 게시물 (관리자가 체크한 것). 시트 이름 viewerHidden.
 const VIEWER_SHEET = 'viewerHidden';
-const VIEWER_HEADERS = ['id', 'hidden', 'updatedAt'];
+const VIEWER_HEADERS = ['id', 'hidden', 'updatedAt', 'pick'];   // pick: 관리자가 고른 추천찬양
 function viewerHiddenSet_() {
   const set = {};
   readRows_(ensureSheet_(VIEWER_SHEET, VIEWER_HEADERS)).forEach(r => {
@@ -72,12 +72,21 @@ function viewerHiddenSet_() {
   });
   return set;
 }
+function viewerPickSet_() {
+  const set = {};
+  readRows_(ensureSheet_(VIEWER_SHEET, VIEWER_HEADERS)).forEach(r => {
+    if (String(r.pick) === '1') set[String(r.id)] = true;
+  });
+  return set;
+}
+/* 뷰어창 숨기기(hide) 또는 추천찬양(pick)을 저장합니다. 보낸 것만 바꾸고 나머지는 그대로 둡니다. */
 function viewerHide_(b, admin) {
   const id = String(b.id || '');
   findPost_(id);
   const sh = ensureSheet_(VIEWER_SHEET, VIEWER_HEADERS);
   const hit = readRows_(sh).find(r => String(r.id) === id);
-  const obj = { id: id, hidden: b.hide ? '1' : '', updatedAt: Date.now() };
+  const obj = { id: id, updatedAt: Date.now() };
+  if (b.pick !== undefined) obj.pick = b.pick ? '1' : ''; else obj.hidden = b.hide ? '1' : '';
   if (hit) setRow_(sh, hit._row, obj); else appendRow_(sh, obj);
   return { ok: true };
 }
@@ -94,7 +103,8 @@ function doGet(e) {
       .filter(r => String(r.board) === p.board)
       .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
       .filter(r => !(forViewer && hidden[String(r.id)]));
-    return json_(rows.map(r => Object.assign(toPost_(r), { viewerHidden: !!hidden[String(r.id)] })));
+    const pick = viewerPickSet_();
+    return json_(rows.map(r => Object.assign(toPost_(r), { viewerHidden: !!hidden[String(r.id)], praisePick: !!pick[String(r.id)] })));
   } catch (err) {
     return json_({ error: err.message });
   }
@@ -113,7 +123,8 @@ function doPost(e) {
       const rows = readRows_(postSheet_())
         .filter(r => String(r.board) === String(b.board))
         .sort((x, y) => Number(y.createdAt) - Number(x.createdAt));
-      return json_(rows.map(r => Object.assign(toPost_(r), { viewerHidden: !!hidden[String(r.id)] })));
+      const pick = viewerPickSet_();
+      return json_(rows.map(r => Object.assign(toPost_(r), { viewerHidden: !!hidden[String(r.id)], praisePick: !!pick[String(r.id)] })));
     }
     if (b.action === 'viewerHide') {
       if (!admin) return json_({ ok: false, error: 'wrong password' });

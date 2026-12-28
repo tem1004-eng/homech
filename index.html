@@ -286,6 +286,9 @@ body.admin-login .celeb-test{display:inline-flex;align-items:center}
 body.admin-login .news-del [data-role="delpw"],body.admin-login .shop-del [data-role="delpw"]{display:none}
 .vh-toggle{display:none;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);margin:6px 0 0;cursor:pointer}
 body.admin-login .vh-toggle{display:inline-flex}
+body.admin-login .vh-pick{margin-left:14px;color:#a66b00;font-weight:700}
+.hlm-sub{margin:0 0 6px;font-size:.85rem;opacity:.85}
+.btn-pick.on{background:#ffd257;color:#5a3d00;border-color:#d9a400}
 .mu-view .music-row{grid-template-columns:1fr}
 @media (max-width:760px){.mu-split{display:flex;flex-direction:column;gap:12px}.mu-view{order:-1}}
 .shop-detail-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -1329,7 +1332,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       <button class="btn" type="button" data-go="music">📋 목록보기</button>
       <button class="btn" type="button" data-go="music-write">✏️ 글쓰기</button>
       <a class="btn btn-yt" data-hero-yt href="https://www.youtube.com/@%EA%B5%AC%EB%AF%B8%EC%9D%80%ED%98%9C%EB%A1%9C%EA%B5%90%ED%9A%8C" target="_blank" rel="noopener" style="display:none">▶ 유투브방송전체</a>
+      <button class="btn" type="button" data-praise-prev style="display:none">⏮ 이전곡</button>
       <button class="btn" type="button" data-praise-next style="display:none">⏭ 다음곡</button>
+      <button class="btn btn-pick" type="button" data-praise-pick style="display:none">⭐ 추천찬양</button>
     </div>
   </div>
   <div class="page alt">
@@ -2063,7 +2068,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const reps = canReply ? ((el._replies || {})[r.id] || []) : [];
       const replyBtn = canReply ? `<button class="mini" type="button" data-act="reply">💬 답글${reps.length ? ' (' + reps.length + ')' : ''}</button>` : '';
       const repsHTML = canReply ? `<div class="replies">${reps.map(k => replyHTML(el, k)).join('')}</div>` : '';
-      const vh = isAdminLogin() ? `<label class="vh-toggle"><input type="checkbox" data-vh="${esc(r.id)}" ${r.viewerHidden ? 'checked' : ''}> 뷰어창에 안 올리기</label>` : '';
+      const vh = isAdminLogin() ? `<label class="vh-toggle"><input type="checkbox" data-vh="${esc(r.id)}" ${r.viewerHidden ? 'checked' : ''}> 뷰어창에 안 올리기</label>` +
+        (el.dataset.board === 'music' && youtubeId(r.link) ? `<label class="vh-toggle vh-pick"><input type="checkbox" data-pick="${esc(r.id)}" data-hid="${r.viewerHidden ? '1' : ''}" ${r.praisePick ? 'checked' : ''}> ⭐ 추천찬양</label>` : '') : '';
       it.insertAdjacentHTML('beforeend', socialHTML(r) + vh +
         '<div class="mbar">' + replyBtn + (canReply ? emoBar() : '') + '<button class="mini" type="button" data-act="edit">수정</button><button class="mini" type="button" data-act="delete">삭제</button></div>' + repsHTML + '<div class="panel" data-role="panel"></div>');
     });
@@ -2081,6 +2087,23 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }catch(err){
       cb.checked = !hide;
       alert('뷰어창 설정을 저장하지 못했습니다. 다시 시도해 주세요.');
+    }
+  });
+
+  // 관리자: 찬양 글마다 '⭐ 추천찬양'을 체크하면 찬양 뷰어의 추천찬양 버튼으로 그 곡들만 들려 줍니다
+  document.addEventListener('change', async e => {
+    const cb = e.target.closest && e.target.closest('[data-pick]');
+    if(!cb) return;
+    const on = cb.checked;
+    const vh = cb.closest('.item') && cb.closest('.item').querySelector('[data-vh]');
+    try{
+      // hide 값도 함께 보내서, 뷰어창 숨기기 설정은 그대로 남깁니다
+      const out = await postJSON({ action: 'viewerHide', id: cb.dataset.pick, pick: on, hide: vh ? vh.checked : cb.dataset.hid === '1', adminPassword: adminKeyFor() });
+      if(!out || !out.ok) throw new Error('save');
+      praiseIds = null;   // 다음에 찬양을 틀 때 새 추천 목록을 읽습니다
+    }catch(err){
+      cb.checked = !on;
+      alert('추천찬양 설정을 저장하지 못했습니다. 다시 시도해 주세요.');
     }
   });
 
@@ -4393,7 +4416,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     // 유투브방송전체 버튼은 최근예배 영상을 보고 있을 때만 옆에 붙습니다.
     document.querySelectorAll('[data-hero-yt]').forEach(b => { b.style.display = last ? '' : 'none'; });
     // 다음곡은 찬양을 재생하고 있을 때만 보입니다.
-    document.querySelectorAll('[data-praise-next]').forEach(b => { b.style.display = (heroMode === 'music' && praisePlaying) ? '' : 'none'; });
+    document.querySelectorAll('[data-praise-next],[data-praise-prev]').forEach(b => { b.style.display = (heroMode === 'music' && praisePlaying) ? '' : 'none'; });
+    // 추천찬양은 찬양 뷰어를 열면 늘 보입니다. 추천찬양을 듣는 중에는 눌린 모양으로 보입니다
+    document.querySelectorAll('[data-praise-pick]').forEach(b => { b.style.display = heroMode === 'music' ? '' : 'none'; b.classList.toggle('on', praisePlaying && praiseOrder === 'pick'); });
   }
   function heroShow(mode, centerHTML, menu){
     const win = document.getElementById('hero-window'), box = document.getElementById('hero-live');
@@ -4543,6 +4568,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
   let praiseToken = 0;
   let praiseIds = null;          // 찬양 게시판의 영상 아이디 목록 (한 번 가져오면 재사용)
   let praiseQueue = [], praiseIdx = 0, praisePlaying = false;
+  let praisePicks = [], praiseOrder = 'seq', praiseBase = 0;   // 추천찬양(관리자가 고른 곡) 목록, 지금 재생 방식, 뷰어에 튼 첫 곡 위치
   let praiseStarted = false, praiseWatch = null, praiseMenuTimer = null;
   async function praiseLoadIds(){
     if(praiseIds) return praiseIds;
@@ -4552,6 +4578,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const j = await res.json();
       const rows = Array.isArray(j) ? j.filter(r => !r.parentId) : [];
       praiseIds = [...new Set(rows.map(r => youtubeId(r.link)).filter(Boolean))];
+      praisePicks = [...new Set(rows.filter(r => r.praisePick).map(r => youtubeId(r.link)).filter(Boolean))];
       return praiseIds;
     }catch(err){ console.error(err); return []; }
   }
@@ -4570,6 +4597,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
           <div class="hlm-title">🎵 찬양 듣기 방식을 골라 주세요</div>
           <button type="button" class="hlm-btn" data-praise-order="seq">▶ 순차적 플레이</button>
           <button type="button" class="hlm-btn" data-praise-order="rand">🔀 랜덤 플레이</button>
+          <button type="button" class="hlm-btn" data-praise-order="pick">⭐ 추천찬양</button>
         </div>`, true);
     // 5초 동안 고르지 않으면 순차적 플레이로 자동 시작합니다
     clearTimeout(praiseMenuTimer);
@@ -4586,7 +4614,13 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         heroShow('music', '<div class="hero-last-empty">아직 등록된 찬양이 없습니다. 찬양 게시판에서 올려 주세요.</div>');
         return;
       }
-      praiseQueue = order === 'rand' ? praiseShuffle(ids.slice()) : ids.slice();
+      if(order === 'pick' && !praisePicks.length){
+        praisePlaying = false;
+        heroShow('music', `<div class="hero-last-menu"><div class="hlm-title">⭐ 아직 고른 추천찬양이 없습니다</div><p class="hlm-sub">관리자가 찬양 게시판에서 '⭐ 추천찬양'에 체크하면 여기서 들을 수 있습니다.</p><button type="button" class="hlm-btn" data-praise-order="seq">▶ 전체 찬양 듣기</button></div>`, true);
+        return;
+      }
+      praiseOrder = order;
+      praiseQueue = order === 'rand' ? praiseShuffle(ids.slice()) : order === 'pick' ? praisePicks.slice() : ids.slice();
       praiseIdx = 0;
       praiseRender();
     });
@@ -4597,6 +4631,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const rot = [...praiseQueue.slice(praiseIdx), ...praiseQueue.slice(0, praiseIdx)];
     praisePlaying = true;
     praiseStarted = false;
+    praiseBase = praiseIdx;
     if(window.febcDuck) window.febcDuck('찬양이 시작되어');
     clearTimeout(praiseWatch);
     // 20초 안에 재생이 시작되지 않으면(멈춘 곡) 다음 곡으로 넘어갑니다
@@ -4639,6 +4674,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     // 재생 상태를 받아 실제로 재생이 시작되었는지 확인합니다
     const st = d && (d.event === 'onStateChange' ? Number(d.info) : (d.event === 'infoDelivery' && d.info ? Number(d.info.playerState) : NaN));
     if(st === 1){ praiseStarted = true; clearTimeout(praiseWatch); }
+    // 유튜브가 스스로 다음 곡으로 넘어가면 지금 곡 위치를 따라가서, 이전곡·다음곡이 정확히 움직이게 합니다
+    const pi = d && d.info && typeof d.info.playlistIndex === 'number' ? d.info.playlistIndex : -1;
+    if(pi >= 0 && praiseQueue.length) praiseIdx = (praiseBase + pi) % praiseQueue.length;
   });
   // 재생 방식 버튼은 3초만 보였다가 사라지고, 화면에 마우스가 올라가거나 터치하면 다시 나타납니다.
   let praiseHintTimer = null, praiseCtlTimer = null;
@@ -4670,6 +4708,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     praiseIdx = (praiseIdx + 1) % praiseQueue.length;
     praiseRender();
   }
+  // 이전곡: 목록의 바로 앞 곡을 같은 뷰어에서 다시 재생합니다.
+  function praisePrev(){
+    if(!praiseQueue.length) return;
+    praiseIdx = (praiseIdx - 1 + praiseQueue.length) % praiseQueue.length;
+    praiseRender();
+  }
   // 찬양 뷰어의 플레이 · 일시정지 버튼: 유튜브 플레이어에 명령을 보냅니다
   document.addEventListener('click', e => {
     const pc = e.target.closest('[data-praise-ctl]');
@@ -4687,7 +4731,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       return;
     }
     const pn = e.target.closest('[data-praise-next]');
-    if(pn){ e.preventDefault(); praiseNext(); }
+    if(pn){ e.preventDefault(); praiseNext(); return; }
+    const pp = e.target.closest('[data-praise-prev]');
+    if(pp){ e.preventDefault(); praisePrev(); return; }
+    const pk = e.target.closest('[data-praise-pick]');
+    if(pk){ e.preventDefault(); praiseIds = null; praisePlay('pick'); }
   });
   // 찬양 메뉴를 누르면 홈 가운데 뷰어에서 찬양이 바로 나옵니다.
   let pickingHome = false;   // 찬양·최근 영상 버튼이 홈으로 옮길 때, 실시간 방송이 덮어쓰지 않도록 표시
