@@ -5310,7 +5310,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     // 대구 극동방송 버튼: 누구에게나 보입니다 (목회홈페이지 버튼이 있으면 그 왼쪽에)
     if(f){
-      f.hidden = up;
+      f.hidden = up && !f.classList.contains('on');   // 방송을 듣는 중에는 화면을 내려도 버튼이 보여서 다시 열 수 있습니다
       if(!f.hidden){
         const w = f.offsetWidth;
         f.style.top = top; f.style.left = Math.max(10, Math.min(right - w, vw - w - 10)) + 'px';
@@ -5357,6 +5357,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     function setPlaying(on){
       playing = on; box.classList.toggle('playing', on); link.classList.toggle('on', on);
+      placePastorLink();
       playBtn.textContent = on ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', on ? '잠시 멈춤' : '방송 듣기');
     }
     async function start(){
@@ -5434,7 +5435,19 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     function open(){ box.hidden = false; place(); if(!playing) start(); }   // 버튼을 누르면 라디오 창이 뜨면서 바로 방송이 나옵니다
     function close(){ stop(); box.hidden = true; if(pipWin) pipWin.close(); }
-    link.addEventListener('click', e => { e.preventDefault(); if(pipWin){ pipWin.focus(); return; } box.hidden ? open() : close(); });
+    // 동그란 버튼: 라디오 창 열기(바로 재생) ↔ 듣는 중이면 창만 접기. 끄려면 라디오 창의 ✕를 누릅니다
+    const hideBox = () => { box.hidden = true; if(playing) say('대구 극동방송을 듣고 있습니다'); };
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      if(pipWin){ pipWin.focus(); return; }
+      if(box.hidden){ if(playing){ box.hidden = false; place(); } else open(); }
+      else{ playing ? hideBox() : close(); }
+    });
+    // 라디오 창 밖(홈페이지 다른 곳)을 누르면 창은 접히고 방송은 계속 나옵니다. 동그란 버튼을 누르면 다시 나옵니다
+    document.addEventListener('pointerdown', e => {
+      if(box.hidden || pipWin || box.contains(e.target) || link.contains(e.target)) return;
+      if(playing) hideBox(); else close();
+    }, true);
     box.addEventListener('click', e => {
       const t = e.target.closest('[data-fr]'); if(!t) return;
       if(t.dataset.fr === 'close') close();
