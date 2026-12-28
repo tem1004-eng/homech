@@ -1177,6 +1177,11 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 /* 대구 극동방송 작은 라디오 창 */
 #febc-radio{position:fixed;z-index:60;width:300px;padding-top:34px;filter:drop-shadow(0 14px 26px rgba(30,20,5,.35));animation:frPop .25s ease both}
 #febc-radio[hidden]{display:none}
+#febc-radio{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#febc-radio.dragging{cursor:grabbing;filter:drop-shadow(0 22px 34px rgba(30,20,5,.45))}
+#febc-radio button,#febc-radio a{cursor:pointer}
+#febc-radio input{touch-action:auto;cursor:pointer}
+.fr-tip{margin:0;font-size:.62rem;color:#ffd9b0;opacity:.85}
 @keyframes frPop{from{transform:translateY(-8px) scale(.94);opacity:0}to{transform:none;opacity:1}}
 .fr-antenna{position:absolute;top:0;right:48px;width:4px;height:58px;background:linear-gradient(#d9d2c3,#8d8574);border-radius:4px;transform:rotate(28deg);transform-origin:bottom center}
 .fr-antenna::before{content:'';position:absolute;top:-6px;left:-4px;width:12px;height:12px;border-radius:50%;background:#c9c1b0}
@@ -1615,7 +1620,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         <button type="button" class="fr-play" data-fr="play" aria-label="방송 듣기">▶</button>
         <label class="fr-vol">🔈<input type="range" min="0" max="1" step="0.05" value="0.8" data-fr="vol" aria-label="소리 크기"></label>
       </div>
-      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p>
+      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p><p class="fr-tip">✋ 라디오를 끌어서 옮길 수 있어요</p>
     </div>
   </div>
   <a class="fr-more" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener">편성표 · 극동방송 홈페이지 ↗</a>
@@ -5317,7 +5322,15 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const audio = document.getElementById('febc-audio'), playBtn = box.querySelector('[data-fr="play"]'), st = box.querySelector('.fr-status');
     let hls = null, playing = false;
     const say = t => { st.textContent = t; };
+    // 사용자가 끌어서 옮긴 자리 (이 기기에 기억합니다). 화면 밖으로 나가지 않게 맞춥니다
+    const POS_KEY = 'febcRadioPos';
+    let userPos = null; try{ userPos = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); }catch(e){}
+    function clampTo(x, y){
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight, w = box.offsetWidth || 300, h = box.offsetHeight || 220;
+      return [Math.max(4, Math.min(x, vw - w - 4)), Math.max(4, Math.min(y, vh - h - 4))];
+    }
     function place(){
+      if(userPos){ const [x, y] = clampTo(userPos.x, userPos.y); box.style.left = x + 'px'; box.style.top = y + 'px'; return; }
       if(link.hidden) return;   // 화면을 내려 버튼이 숨으면 라디오 창은 그 자리에 둡니다
       const r = link.getBoundingClientRect(), vw = document.documentElement.clientWidth, w = box.offsetWidth || 300;
       box.style.top = Math.max(8, r.bottom + 6) + 'px';
@@ -5367,6 +5380,25 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       if(t.dataset.fr === 'close') close();
       else if(t.dataset.fr === 'play') playing ? stop() : start();
     });
+    // 끌어서 옮기기: 버튼·소리막대·링크를 뺀 라디오 몸체를 잡고 움직입니다 (마우스·손가락 모두)
+    let drag = null;
+    box.addEventListener('pointerdown', e => {
+      if(e.button > 0 || e.target.closest('button, input, a, label')) return;
+      const r = box.getBoundingClientRect();
+      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+      box.setPointerCapture(e.pointerId); box.classList.add('dragging');
+    });
+    box.addEventListener('pointermove', e => {
+      if(!drag || e.pointerId !== drag.id) return;
+      const [x, y] = clampTo(e.clientX - drag.dx, e.clientY - drag.dy);
+      box.style.left = x + 'px'; box.style.top = y + 'px'; drag.moved = true;
+    });
+    const endDrag = e => {
+      if(!drag || e.pointerId !== drag.id) return;
+      if(drag.moved){ userPos = { x: parseFloat(box.style.left), y: parseFloat(box.style.top) }; try{ localStorage.setItem(POS_KEY, JSON.stringify(userPos)); }catch(err){} }
+      drag = null; box.classList.remove('dragging');
+    };
+    box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
     box.querySelector('[data-fr="vol"]').addEventListener('input', e => { audio.volume = Number(e.target.value); });
     document.addEventListener('keydown', e => { if(e.key === 'Escape' && !box.hidden) close(); });
     ['resize','scroll'].forEach(ev => window.addEventListener(ev, () => { if(!box.hidden) place(); }, { passive:true }));
