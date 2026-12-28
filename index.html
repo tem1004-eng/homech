@@ -1186,8 +1186,8 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 .fr-pip[hidden],.fr-tip[hidden]{display:none}
 #febc-radio.pip-ready .fr-body{outline:4px dashed #ffd257;outline-offset:4px}
 /* 크롬 밖 작은 창(PiP) 안에서는 창에 꼭 맞게 놓습니다 */
-body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidden;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-#febc-radio.in-pip{position:relative!important;left:auto!important;top:auto!important;width:auto!important;margin:0 auto;max-width:330px;animation:none;cursor:default}
+body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#febc-radio.in-pip{position:absolute!important;left:0!important;top:0!important;width:300px!important;margin:0;animation:none;cursor:default;transform-origin:0 0}
 #febc-radio.in-pip .fr-pip,#febc-radio.in-pip .fr-tip{display:none}
 @keyframes frPop{from{transform:translateY(-8px) scale(.94);opacity:0}to{transform:none;opacity:1}}
 .fr-antenna{position:absolute;top:0;right:48px;width:4px;height:58px;background:linear-gradient(#d9d2c3,#8d8574);border-radius:4px;transform:rotate(28deg);transform-origin:bottom center}
@@ -5404,7 +5404,7 @@ body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidd
     async function toPip(){
       if(pipWin) return;
       try{
-        pipWin = await documentPictureInPicture.requestWindow({ width: 360, height: 300 });
+        pipWin = await documentPictureInPicture.requestWindow({ width: 340, height: 300 });
       }catch(e){ pipWin = null; say('작은 창을 열지 못했습니다'); return; }
       const d = pipWin.document;
       d.title = '대구 극동방송';
@@ -5414,9 +5414,18 @@ body.fr-pip-body{margin:0;padding:10px 12px 8px;background:#f5ecd9;overflow:hidd
       });
       d.body.className = 'fr-pip-body';
       box.classList.add('in-pip'); d.body.appendChild(box); box.hidden = false;
+      // 작은 창 크기(그리고 컴퓨터 화면 확대 비율)에 맞춰 라디오 전체를 줄이거나 키워 가운데에 꼭 맞게 놓습니다
+      const fit = () => {
+        if(!pipWin) return;
+        box.style.transform = 'none';
+        const bw = box.offsetWidth, bh = box.offsetHeight, W = pipWin.innerWidth, H = pipWin.innerHeight;
+        const k = Math.min((W - 16) / bw, (H - 12) / bh);
+        box.style.transform = `translate(${Math.max(0, (W - bw * k) / 2)}px, ${Math.max(0, (H - bh * k) / 2)}px) scale(${k})`;
+      };
+      fit(); pipWin.addEventListener('resize', fit); setTimeout(fit, 300);
       pipWin.addEventListener('keydown', e => { if(e.key === 'Escape') pipWin.close(); });
       pipWin.addEventListener('pagehide', () => {
-        box.classList.remove('in-pip'); document.body.appendChild(box); pipWin = null;
+        box.classList.remove('in-pip'); box.style.transform = ''; document.body.appendChild(box); pipWin = null;
         if(!playing) box.hidden = true; else place();   // 듣는 중이면 페이지 안 라디오로 돌아와 계속 들립니다
       });
     }
