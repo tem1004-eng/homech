@@ -5328,6 +5328,10 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
   // 첫 안내창을 닫으면 로그인 박스가 자리를 옮기므로, 누를 때마다 버튼 자리를 다시 맞춥니다
   document.addEventListener('click', () => { setTimeout(placePastorLink, 60); setTimeout(placePastorLink, 600); }, { passive:true });
   [500, 1500, 3000].forEach(t => setTimeout(placePastorLink, t));
+  // 뒤로 가기로 돌아왔을 때, 다른 앱에 갔다가 돌아왔을 때, 글꼴을 다 불러온 뒤에도 버튼 자리를 다시 맞춥니다
+  window.addEventListener('pageshow', () => { placePastorLink(); setTimeout(placePastorLink, 400); });
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(placePastorLink, 100); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(placePastorLink);
   /* 대구 극동방송 라디오 창: 버튼을 누르면 작은 라디오 모양 창이 열리고, ▶를 누르면 방송(HLS)이 나옵니다.
      아이폰·안드로이드는 바로 재생하고, 그 밖의 브라우저는 hls.js를 그때 불러와서 재생합니다. */
   (function(){
