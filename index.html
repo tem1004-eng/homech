@@ -1174,6 +1174,38 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #febc-link .ic{font-size:1.15rem;line-height:1}
 #febc-link:hover,#febc-link:focus-visible{background:#2b63ab;color:#fff}
 #febc-link[hidden]{display:none}
+/* 대구 극동방송 작은 라디오 창 */
+#febc-radio{position:fixed;z-index:60;width:300px;padding-top:34px;filter:drop-shadow(0 14px 26px rgba(30,20,5,.35));animation:frPop .25s ease both}
+#febc-radio[hidden]{display:none}
+@keyframes frPop{from{transform:translateY(-8px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.fr-antenna{position:absolute;top:0;right:48px;width:4px;height:58px;background:linear-gradient(#d9d2c3,#8d8574);border-radius:4px;transform:rotate(28deg);transform-origin:bottom center}
+.fr-antenna::before{content:'';position:absolute;top:-6px;left:-4px;width:12px;height:12px;border-radius:50%;background:#c9c1b0}
+.fr-handle{position:absolute;top:14px;left:50%;width:120px;height:28px;margin-left:-60px;border:6px solid #5a3d22;border-bottom:0;border-radius:18px 18px 0 0}
+.fr-body{position:relative;display:flex;gap:12px;padding:16px 14px 14px;border-radius:24px;background:linear-gradient(160deg,#c0392b,#962d22);border:3px solid #6e2219;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -6px 0 rgba(0,0,0,.18);color:#3b2a16}
+.fr-close{position:absolute;top:-12px;right:-10px;width:30px;height:30px;border-radius:50%;border:2px solid #6e2219;background:#fff8ea;color:#6e2219;font-weight:800;cursor:pointer;line-height:1}
+.fr-speaker{flex:0 0 92px;height:118px;border-radius:16px;background:#3a2a1a radial-gradient(circle,#c9b89a 1.6px,transparent 2.2px) 0 0/10px 10px;border:3px solid #f3e6c9;box-shadow:inset 0 0 10px rgba(0,0,0,.6)}
+#febc-radio.playing .fr-speaker{animation:frBeat .6s ease-in-out infinite alternate}
+@keyframes frBeat{to{box-shadow:inset 0 0 18px rgba(255,220,150,.35)}}
+.fr-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.fr-dial{position:relative;padding:6px 10px 8px;border-radius:10px;background:linear-gradient(#fff6dc,#f1dfb0);border:2px solid #6e2219;line-height:1.15}
+.fr-dial b{display:block;font-size:1.35rem;letter-spacing:.02em;color:#3b2a16}
+.fr-dial small{font-size:.75rem;font-weight:700;color:#6b5434}
+.fr-onair{position:absolute;top:6px;right:8px;font-size:.62rem;font-weight:800;color:#b9aa8a}
+#febc-radio.playing .fr-onair{color:#e0322a;animation:frBlink 1.2s steps(2) infinite}
+@keyframes frBlink{50%{opacity:.25}}
+.fr-scale{position:relative;height:8px;margin-top:5px;background:repeating-linear-gradient(90deg,#6b5434 0 1px,transparent 1px 6px)}
+.fr-scale i{position:absolute;top:-3px;left:62%;width:2px;height:14px;background:#e0322a}
+.fr-ctrl{display:flex;align-items:center;gap:8px}
+.fr-play{width:44px;height:44px;flex:none;border-radius:50%;border:3px solid #f3e6c9;background:radial-gradient(circle at 35% 30%,#fff3d6,#d8b878);color:#6e2219;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #6e2219}
+.fr-play:active{transform:translateY(2px);box-shadow:0 1px 0 #6e2219}
+.fr-vol{display:flex;align-items:center;gap:4px;flex:1;min-width:0;color:#fff;font-size:.9rem}
+.fr-vol input{width:100%;accent-color:#f3d48a}
+.fr-status{margin:0;font-size:.72rem;color:#ffe9c4;line-height:1.3}
+.fr-more{display:block;margin:6px auto 0;width:max-content;padding:3px 12px;border-radius:999px;background:#fff8ea;color:#6e2219;font-size:.75rem;font-weight:700;text-decoration:none;border:2px solid #6e2219}
+#febc-link.on{animation:frLink 1.4s ease-in-out infinite}
+@keyframes frLink{50%{box-shadow:0 0 0 6px rgba(231,201,138,.55),0 8px 20px rgba(40,30,10,.3)}}
+@media (prefers-reduced-motion:reduce){#febc-radio,#febc-radio .fr-speaker,#febc-radio .fr-onair,#febc-link.on{animation:none}}
+@media print{#febc-radio{display:none!important}}
 .brand nav .login-box .login-guide{display:none}
 @keyframes loginSpot{0%,100%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 3px rgba(215,38,30,.15)}50%{box-shadow:0 6px 18px rgba(40,30,10,.18),0 0 0 6px rgba(215,38,30,.75)}}
 @media(max-width:640px){.login-box{width:100%;justify-content:center}.login-box input{width:calc(50% - 16px);min-width:110px}}
@@ -1570,7 +1602,25 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 </footer>
 
 <a id="pastor-link" href="https://tem1004-eng.github.io/piltong/" target="_blank" rel="noopener" hidden>목회<br>홈페이지</a>
-<a id="febc-link" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener" title="대구 극동방송 라디오 듣기 (새 창)" hidden><span class="ic">📻</span>대구<br>극동방송</a>
+<a id="febc-link" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener" title="대구 극동방송 라디오 듣기" aria-haspopup="dialog" aria-controls="febc-radio" hidden><span class="ic">📻</span>대구<br>극동방송</a>
+<div id="febc-radio" role="dialog" aria-label="대구 극동방송 라디오" hidden>
+  <div class="fr-antenna" aria-hidden="true"></div>
+  <div class="fr-handle" aria-hidden="true"></div>
+  <div class="fr-body">
+    <button type="button" class="fr-close" data-fr="close" aria-label="라디오 닫기">✕</button>
+    <div class="fr-speaker" aria-hidden="true"></div>
+    <div class="fr-right">
+      <div class="fr-dial"><span class="fr-onair">● ON AIR</span><b>FM 91.9</b><small>대구 극동방송</small><div class="fr-scale" aria-hidden="true"><i></i></div></div>
+      <div class="fr-ctrl">
+        <button type="button" class="fr-play" data-fr="play" aria-label="방송 듣기">▶</button>
+        <label class="fr-vol">🔈<input type="range" min="0" max="1" step="0.05" value="0.8" data-fr="vol" aria-label="소리 크기"></label>
+      </div>
+      <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p>
+    </div>
+  </div>
+  <a class="fr-more" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener">편성표 · 극동방송 홈페이지 ↗</a>
+  <audio id="febc-audio" preload="none"></audio>
+</div>
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
 <div class="bb-memo" id="mgmt-overlay" hidden><div class="bb-memo-box" style="width:min(92vw,360px)"><div class="bb-memo-head"><b>관리</b><button type="button" class="bb-memo-x" data-mg="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="mgmt-body"></div></div></div>
@@ -5257,6 +5307,71 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
   // 첫 안내창을 닫으면 로그인 박스가 자리를 옮기므로, 누를 때마다 버튼 자리를 다시 맞춥니다
   document.addEventListener('click', () => { setTimeout(placePastorLink, 60); setTimeout(placePastorLink, 600); }, { passive:true });
   [500, 1500, 3000].forEach(t => setTimeout(placePastorLink, t));
+  /* 대구 극동방송 라디오 창: 버튼을 누르면 작은 라디오 모양 창이 열리고, ▶를 누르면 방송(HLS)이 나옵니다.
+     아이폰·안드로이드는 바로 재생하고, 그 밖의 브라우저는 hls.js를 그때 불러와서 재생합니다. */
+  (function(){
+    const STREAM = 'https://mlive3.febc.net/live5/daegulive/playlist.m3u8';
+    const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.js';
+    const link = document.getElementById('febc-link'), box = document.getElementById('febc-radio');
+    if(!link || !box) return;
+    const audio = document.getElementById('febc-audio'), playBtn = box.querySelector('[data-fr="play"]'), st = box.querySelector('.fr-status');
+    let hls = null, playing = false;
+    const say = t => { st.textContent = t; };
+    function place(){
+      if(link.hidden) return;   // 화면을 내려 버튼이 숨으면 라디오 창은 그 자리에 둡니다
+      const r = link.getBoundingClientRect(), vw = document.documentElement.clientWidth, w = box.offsetWidth || 300;
+      box.style.top = Math.max(8, r.bottom + 6) + 'px';
+      box.style.left = Math.max(8, Math.min(r.right - w, vw - w - 8)) + 'px';
+    }
+    function loadHlsJs(){
+      return new Promise((ok, no) => {
+        if(window.Hls) return ok(window.Hls);
+        const sc = document.createElement('script'); sc.src = HLS_JS; sc.onload = () => ok(window.Hls); sc.onerror = no; document.head.appendChild(sc);
+      });
+    }
+    function setPlaying(on){
+      playing = on; box.classList.toggle('playing', on); link.classList.toggle('on', on);
+      playBtn.textContent = on ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', on ? '잠시 멈춤' : '방송 듣기');
+    }
+    async function start(){
+      say('방송에 연결하는 중…');
+      try{
+        // 먼저 hls.js로 재생합니다 (크롬·엣지·안드로이드). hls.js를 쓸 수 없는 아이폰 등은 브라우저 자체 재생을 씁니다
+        const Hls = (window.MediaSource || window.ManagedMediaSource) ? await loadHlsJs().catch(() => null) : null;
+        if(!Hls || !Hls.isSupported()){
+          if(!audio.canPlayType('application/vnd.apple.mpegurl')) throw new Error('nohls');
+          if(audio.src !== STREAM) audio.src = STREAM;
+        }else{
+          if(!hls){
+            hls = new Hls({ lowLatencyMode:false });
+            hls.on(Hls.Events.ERROR, (e, d) => { if(d && d.fatal){ stop(); say('방송을 불러오지 못했습니다. 아래 극동방송 홈페이지에서 들어 주세요.'); } });
+            hls.loadSource(STREAM); hls.attachMedia(audio);
+          }
+        }
+        audio.volume = Number(box.querySelector('[data-fr="vol"]').value);
+        await audio.play();
+        setPlaying(true); say('대구 극동방송을 듣고 있습니다');
+      }catch(e){
+        setPlaying(false); say('이 브라우저에서는 바로 재생이 안 됩니다. 아래 극동방송 홈페이지에서 들어 주세요.');
+      }
+    }
+    function stop(){
+      audio.pause(); setPlaying(false); say('▶를 누르면 방송이 나옵니다');
+      if(hls){ hls.destroy(); hls = null; } audio.removeAttribute('src'); audio.load();   // 멈추면 연결을 끊어 데이터를 아낍니다
+    }
+    function open(){ box.hidden = false; place(); }
+    function close(){ stop(); box.hidden = true; }
+    link.addEventListener('click', e => { e.preventDefault(); box.hidden ? open() : close(); });
+    box.addEventListener('click', e => {
+      const t = e.target.closest('[data-fr]'); if(!t) return;
+      if(t.dataset.fr === 'close') close();
+      else if(t.dataset.fr === 'play') playing ? stop() : start();
+    });
+    box.querySelector('[data-fr="vol"]').addEventListener('input', e => { audio.volume = Number(e.target.value); });
+    document.addEventListener('keydown', e => { if(e.key === 'Escape' && !box.hidden) close(); });
+    ['resize','scroll'].forEach(ev => window.addEventListener(ev, () => { if(!box.hidden) place(); }, { passive:true }));
+  })();
+
   function renderLogin(){
     const box = document.getElementById('login-box');
     if(!box) return;
