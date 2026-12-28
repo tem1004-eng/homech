@@ -4577,6 +4577,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const rot = [...praiseQueue.slice(praiseIdx), ...praiseQueue.slice(0, praiseIdx)];
     praisePlaying = true;
     praiseStarted = false;
+    if(window.febcDuck) window.febcDuck('찬양이 시작되어');
     clearTimeout(praiseWatch);
     // 20초 안에 재생이 시작되지 않으면(멈춘 곡) 다음 곡으로 넘어갑니다
     praiseWatch = setTimeout(() => {
@@ -5188,6 +5189,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     const btn = document.getElementById('yt-last');
     if(!btn) return;
     const live = isLiveWorship();
+    if(live && !btn.classList.contains('live') && window.febcDuck) window.febcDuck('실시간 예배가 시작되어');
     btn.classList.toggle('live', live);
     if(!live) btn.classList.remove('alt');
     document.querySelector('.hero')?.classList.toggle('is-live', live);
@@ -5369,9 +5371,21 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
       }
     }
     function stop(){
+      if(fadeT){ clearInterval(fadeT); fadeT = null; }
       audio.pause(); setPlaying(false); say('▶를 누르면 방송이 나옵니다');
       if(hls){ hls.destroy(); hls = null; } audio.removeAttribute('src'); audio.load();   // 멈추면 연결을 끊어 데이터를 아낍니다
     }
+    // 찬양·실시간 예배·성경 읽기가 시작되면 라디오 소리를 약 3초 동안 서서히 줄인 뒤 멈춥니다
+    let fadeT = null;
+    window.febcDuck = function(why){
+      if(!playing || fadeT) return;
+      const v0 = audio.volume, steps = 30; let i = 0;
+      say((why || '') + ' 라디오 소리를 줄이는 중…');
+      fadeT = setInterval(() => {
+        i++; audio.volume = Math.max(0, v0 * (1 - i / steps));
+        if(i >= steps){ clearInterval(fadeT); fadeT = null; stop(); say((why || '') + ' 라디오를 껐습니다. ▶를 누르면 다시 들을 수 있습니다'); }
+      }, 100);
+    };
     function open(){ box.hidden = false; place(); }
     function close(){ stop(); box.hidden = true; }
     link.addEventListener('click', e => { e.preventDefault(); box.hidden ? open() : close(); });
@@ -6347,6 +6361,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
     if(!b) return;
     eyeOn = !eyeOn;
     if(eyeOn) readFlow = false;   // 눈으로 읽기를 켜면 자동 이어 읽기는 멈춥니다
+    if(eyeOn && window.febcDuck) window.febcDuck('성경 읽기가 시작되어');
     b.classList.toggle('on', eyeOn);
     b.setAttribute('aria-pressed', String(eyeOn));
     if(eyeOn) bbCheckEnd();
@@ -6927,6 +6942,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
         else ttsSpeakAt(run, k + 1);
       };
       u.onerror = () => { if(run === ttsState.run && k === i) bbNote('소리를 재생하지 못했습니다. 브라우저 설정을 확인해 주세요.'); };
+      if(window.febcDuck) window.febcDuck('성경 읽기가 시작되어');
       speechSynthesis.speak(u);
     }
   }
