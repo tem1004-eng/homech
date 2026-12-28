@@ -1208,6 +1208,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .fr-dial{position:relative;padding:6px 10px 8px;border-radius:10px;background:linear-gradient(#fff6dc,#f1dfb0);border:2px solid #6e2219;line-height:1.15}
 .fr-dial b{display:block;font-size:1.35rem;letter-spacing:.02em;color:#3b2a16}
 .fr-dial small{font-size:.75rem;font-weight:700;color:#6b5434}
+/* 주파수 두 개(대구 91.9 · 구미 105.9)를 4초씩 번갈아 보여 줍니다 */
+.fr-dial{display:grid}.fr-dial .fr-st{grid-area:1/1;animation:frSt 8s infinite}
+.fr-dial .fr-st + .fr-st{animation-delay:-4s}
+.fr-dial .fr-scale{grid-area:2/1}
+@keyframes frSt{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.fr-dial .fr-st{animation-duration:16s}}
 .fr-onair{position:absolute;top:6px;right:8px;font-size:.62rem;font-weight:800;color:#b9aa8a}
 #febc-radio.playing .fr-onair{color:#e0322a;animation:frBlink 1.2s steps(2) infinite}
 @keyframes frBlink{50%{opacity:.25}}
@@ -1629,7 +1635,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     <button type="button" class="fr-pip" data-fr="pip" title="라디오를 크롬 밖 작은 창으로 꺼내기" hidden>⧉ 밖으로</button>
     <div class="fr-speaker" aria-hidden="true"></div>
     <div class="fr-right">
-      <div class="fr-dial"><span class="fr-onair">● ON AIR</span><b>FM 91.9</b><small>대구 극동방송</small><div class="fr-scale" aria-hidden="true"><i></i></div></div>
+      <div class="fr-dial"><span class="fr-onair">● ON AIR</span><span class="fr-st"><b>FM 91.9</b><small>대구 극동방송</small></span><span class="fr-st"><b>FM 105.9</b><small>구미 지부</small></span><div class="fr-scale" aria-hidden="true"><i></i></div></div>
       <div class="fr-ctrl">
         <button type="button" class="fr-play" data-fr="play" aria-label="방송 듣기">▶</button>
         <label class="fr-vol">🔈<input type="range" min="0" max="1" step="0.05" value="0.8" data-fr="vol" aria-label="소리 크기"></label>
