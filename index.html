@@ -1334,7 +1334,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       <a class="btn btn-yt" data-hero-yt href="https://www.youtube.com/@%EA%B5%AC%EB%AF%B8%EC%9D%80%ED%98%9C%EB%A1%9C%EA%B5%90%ED%9A%8C" target="_blank" rel="noopener" style="display:none">▶ 유투브방송전체</a>
       <button class="btn" type="button" data-praise-prev style="display:none">⏮ 이전곡</button>
       <button class="btn" type="button" data-praise-next style="display:none">⏭ 다음곡</button>
-      <button class="btn btn-pick" type="button" data-praise-pick style="display:none">⭐ 추천찬양</button>
+      <button class="btn btn-pick" type="button" data-praise-pick style="display:none">추천</button>
     </div>
   </div>
   <div class="page alt">
@@ -2069,7 +2069,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const replyBtn = canReply ? `<button class="mini" type="button" data-act="reply">💬 답글${reps.length ? ' (' + reps.length + ')' : ''}</button>` : '';
       const repsHTML = canReply ? `<div class="replies">${reps.map(k => replyHTML(el, k)).join('')}</div>` : '';
       const vh = isAdminLogin() ? `<label class="vh-toggle"><input type="checkbox" data-vh="${esc(r.id)}" ${r.viewerHidden ? 'checked' : ''}> 뷰어창에 안 올리기</label>` +
-        (el.dataset.board === 'music' && youtubeId(r.link) ? `<label class="vh-toggle vh-pick"><input type="checkbox" data-pick="${esc(r.id)}" data-hid="${r.viewerHidden ? '1' : ''}" ${r.praisePick ? 'checked' : ''}> ⭐ 추천찬양</label>` : '') : '';
+        (el.dataset.board === 'music' && youtubeId(r.link) ? `<label class="vh-toggle vh-pick"><input type="checkbox" data-pick="${esc(r.id)}" data-hid="${r.viewerHidden ? '1' : ''}" ${r.praisePick ? 'checked' : ''}> 추천</label>` : '') : '';
       it.insertAdjacentHTML('beforeend', socialHTML(r) + vh +
         '<div class="mbar">' + replyBtn + (canReply ? emoBar() : '') + '<button class="mini" type="button" data-act="edit">수정</button><button class="mini" type="button" data-act="delete">삭제</button></div>' + repsHTML + '<div class="panel" data-role="panel"></div>');
     });
@@ -2090,7 +2090,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
   });
 
-  // 관리자: 찬양 글마다 '⭐ 추천찬양'을 체크하면 찬양 뷰어의 추천찬양 버튼으로 그 곡들만 들려 줍니다
+  // 관리자: 찬양 글마다 '추천'을 체크하면 찬양 뷰어의 추천찬양 버튼으로 그 곡들만 들려 줍니다
   document.addEventListener('change', async e => {
     const cb = e.target.closest && e.target.closest('[data-pick]');
     if(!cb) return;
@@ -4597,7 +4597,6 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
           <div class="hlm-title">🎵 찬양 듣기 방식을 골라 주세요</div>
           <button type="button" class="hlm-btn" data-praise-order="seq">▶ 순차적 플레이</button>
           <button type="button" class="hlm-btn" data-praise-order="rand">🔀 랜덤 플레이</button>
-          <button type="button" class="hlm-btn" data-praise-order="pick">⭐ 추천찬양</button>
         </div>`, true);
     // 5초 동안 고르지 않으면 순차적 플레이로 자동 시작합니다
     clearTimeout(praiseMenuTimer);
@@ -4616,7 +4615,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       }
       if(order === 'pick' && !praisePicks.length){
         praisePlaying = false;
-        heroShow('music', `<div class="hero-last-menu"><div class="hlm-title">⭐ 아직 고른 추천찬양이 없습니다</div><p class="hlm-sub">관리자가 찬양 게시판에서 '⭐ 추천찬양'에 체크하면 여기서 들을 수 있습니다.</p><button type="button" class="hlm-btn" data-praise-order="seq">▶ 전체 찬양 듣기</button></div>`, true);
+        heroShow('music', `<div class="hero-last-menu"><div class="hlm-title">아직 고른 추천 찬양이 없습니다</div><p class="hlm-sub">관리자가 찬양 게시판에서 '추천'에 체크하면 여기서 들을 수 있습니다.</p><button type="button" class="hlm-btn" data-praise-order="seq">▶ 전체 찬양 듣기</button></div>`, true);
         return;
       }
       praiseOrder = order;
