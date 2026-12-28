@@ -142,6 +142,7 @@ function doPost(e) {
     if (b.action === 'bibleRestore') return json_(bibleRestore_(admin, b));
     if (b.action === 'bibleCopy') return json_(bibleCopy_(admin, b));
     if (b.action === 'bibleMemberGet') return json_(bibleMemberGet_(admin, b));
+    if (b.action === 'bibleMemberEdit') return json_(bibleMemberEdit_(admin, b));
     if (b.action === 'memberDelete') return json_(memberDelete_(admin, b));
     if (b.action === 'memberHide') return json_(memberHide_(admin, b));
     if (b.action === 'msgSend') return json_(msgSend_(admin, b));
@@ -705,7 +706,7 @@ function bibleGet_(b) {
 function bibleSave_(b) {
   const ph = requireMember_(String(b.password || ''));
   const d = (b.data && typeof b.data === 'object') ? b.data : {};
-  const text = JSON.stringify({ read: d.read || {}, resume: d.resume || null, off: d.off || {}, pos: d.pos || {}, v: Number(d.v) || 0, rv: Number(d.rv) || 0 });
+  const text = JSON.stringify({ read: d.read || {}, resume: d.resume || null, off: d.off || {}, pos: d.pos || {}, v: Number(d.v) || 0, rv: Number(d.rv) || 0, done: Array.isArray(d.done) ? d.done.slice(0, 500).map(Number) : [] });
   if (text.length > 45000) throw new Error('too large');
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -829,6 +830,40 @@ function bibleMemberGet_(admin, b) {
   let data = { read: {} };
   if (row && row.data) { try { data = JSON.parse(String(row.data)); } catch (_) {} }
   return { ok: true, name: String(m.name || ''), data: { read: data.read || {} } };
+}
+
+/* 관리자 전용: 회원 통독표 고치기. add에 있는 장은 읽음으로, remove에 있는 장은 안 읽음으로 바꿉니다 ('책번호-장' 형식).
+   고치기 전 현재 기록은 먼저 백업하고, 고친 시각(rv)을 저장해 회원 기기가 이 기록을 따르게 합니다. */
+function bibleMemberEdit_(admin, b) {
+  if (!admin) return { ok: false, error: '관리자만 할 수 있습니다.' };
+  const key = String(b.key || '');
+  if (!key || !readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).some(r => String(r.pwHash) === key)) {
+    return { ok: false, error: '회원을 찾지 못했습니다.' };
+  }
+  const ok = k => /^\d{1,2}-\d{1,3}$/.test(k);
+  const add = (Array.isArray(b.add) ? b.add : []).map(String).filter(ok).slice(0, 1200);
+  const remove = (Array.isArray(b.remove) ? b.remove : []).map(String).filter(ok).slice(0, 1200);
+  if (!add.length && !remove.length) return { ok: false, error: '바뀐 장이 없습니다.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = ensureSheet_(BIBLE_SHEET, BIBLE_HEADERS);
+    const cur = readRows_(sh).find(r => String(r.pwHash) === key);
+    let data = {};
+    if (cur && cur.data) { keepBackup_(key, cur, true); try { data = JSON.parse(String(cur.data)) || {}; } catch (_) {} }
+    data.read = data.read || {};
+    const now = Date.now();
+    add.forEach(k => { if (!data.read[k]) data.read[k] = now; });
+    remove.forEach(k => { delete data.read[k]; });
+    data.rv = now;
+    const text = JSON.stringify(data);
+    if (text.length > 45000) return { ok: false, error: '기록이 너무 큽니다.' };
+    const obj = { pwHash: key, data: text, updatedAt: now };
+    if (cur) setRow_(sh, cur._row, obj); else appendRow_(sh, obj);
+    return { ok: true, chapters: Object.keys(data.read).length };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* 관리자 전용: 회원 삭제 (로그인 정보와 성경통독 기록을 지웁니다. 작성한 글은 남깁니다) */

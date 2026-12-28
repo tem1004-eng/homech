@@ -744,6 +744,10 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 .bs-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
 .bs-name{border:0;background:none;padding:0;font:inherit;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer}
 .ch-plan-view .ch-cell{display:block;text-align:center;cursor:default}
+.ch-plan-view.editing .ch-cell{cursor:pointer;outline:1px dashed #c9a24a}
+.ch-plan-view.editing .ch-cell:hover{background:#fff3c4}
+.bs-edit-bar{margin:6px 0 10px}.bs-edit-bar p{margin:4px 0}
+.bs-book-btns{display:inline-flex;gap:4px;margin-left:auto}.bs-book-btns .mini{padding:2px 8px;font-size:.72rem}
 /* ===== 성경통독표: 필통목회홈 컨셉 (모눈 공책 · 굵은 남색 테두리 · 파스텔 색 · 형광펜 · 도장) — 통독표 안에서만 적용 ===== */
 .pt-stamp{display:none}
 .bible-pane[data-pane="plan"]{--pt-ink:#1f2b52;--pt-muted:#5a6486;--pt-line:#d5deef;--pt-yellow:#ffd257;color:var(--pt-ink);margin-top:10px;padding:18px 16px 20px;border:3px solid var(--pt-ink);border-radius:24px;background-color:#f5f9ff;background-image:linear-gradient(#e6eefb 1px,transparent 1px),linear-gradient(90deg,#e6eefb 1px,transparent 1px);background-size:28px 28px;word-break:keep-all}
@@ -5587,13 +5591,65 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const out = await postJSON({ action:'bibleMemberGet', adminPassword: cur.pw, key });
       if(!out.ok) throw new Error(out.error || 'failed');
       bsMemberKey = key; bsMemberName = out.name || '이름 없음';
-      const g = planGridHTML((out.data && out.data.read) || {}, true);
-      body.innerHTML = back + `<h4>${esc(bsMemberName)} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="ch-plan-view">${g.html}</div><div class="bs-backups" id="bs-backups"></div>${copyBoxHTML(key)}`;
+      bsRead = (out.data && out.data.read) || {}; bsDraft = null;
+      const g = planGridHTML(bsRead, true);
+      body.innerHTML = back + `<h4>${esc(bsMemberName)} 성경통독표 <small>${g.done} / ${g.total}장 완료</small></h4><div class="bs-edit-bar" id="bs-edit-bar"><button type="button" class="mini primary" data-bsedit="start">✏️ 통독표 고치기</button></div><div class="ch-plan-view" id="bs-plan">${g.html}</div><div class="bs-backups" id="bs-backups"></div>${copyBoxHTML(key)}`;
       loadMemberBackups(key);
     }catch(e){
       body.innerHTML = back + `<p class="info-foot">${esc(errText(e.message) || '불러오지 못했습니다.')}</p>`;
     }
   }
+  // 회원 통독표 고치기 (관리자): 칸을 눌러 ✔를 넣거나 지우고, 책 이름 옆 버튼으로 한 권을 한꺼번에 바꾼 뒤 저장합니다
+  let bsRead = {}, bsDraft = null;
+  function bsDiff(){
+    const add = [], remove = [];
+    BIBLE_CHAPTERS.forEach(([bi, c]) => { const k = bi + '-' + c, a = !!bsRead[k], d = !!bsDraft[k]; if(d && !a) add.push(k); if(a && !d) remove.push(k); });
+    return { add, remove };
+  }
+  function renderBsEdit(){
+    const plan = document.getElementById('bs-plan'), bar = document.getElementById('bs-edit-bar');
+    if(!plan || !bar) return;
+    const keepY = window.scrollY;
+    const g = planGridHTML(bsDraft || bsRead, true);
+    plan.innerHTML = g.html; plan.classList.toggle('editing', !!bsDraft);
+    if(!bsDraft){ bar.innerHTML = '<button type="button" class="mini primary" data-bsedit="start">✏️ 통독표 고치기</button>'; return; }
+    plan.querySelectorAll('.ch-book').forEach(bk => {
+      bk.querySelector('.ch-book-head').insertAdjacentHTML('beforeend', `<span class="bs-book-btns"><button type="button" class="mini" data-bsbook="all" data-bi="${bk.dataset.bi}">모두 ✔</button><button type="button" class="mini" data-bsbook="none" data-bi="${bk.dataset.bi}">모두 지움</button></span>`);
+    });
+    const { add, remove } = bsDiff();
+    bar.innerHTML = `<p class="bs-note">✏️ 고치는 중 — 장 칸을 누르면 ✔가 생기거나 지워집니다. 지금 ${g.done} / ${g.total}장 · <b>추가 ${add.length}장 · 삭제 ${remove.length}장</b></p>
+      <p><button type="button" class="mini primary" data-bsedit="save"${add.length || remove.length ? '' : ' disabled'}>💾 저장하기</button> <button type="button" class="mini" data-bsedit="cancel">취소</button> <span class="bs-note" id="bs-edit-msg"></span></p>`;
+    window.scrollTo(0, keepY);
+  }
+  document.addEventListener('click', async e => {
+    const ed = e.target.closest('[data-bsedit]');
+    if(ed){
+      const what = ed.dataset.bsedit;
+      if(what === 'start'){ bsDraft = Object.assign({}, bsRead); renderBsEdit(); }
+      else if(what === 'cancel'){ bsDraft = null; renderBsEdit(); }
+      else if(what === 'save' && bsDraft){
+        const { add, remove } = bsDiff(); const msg = document.getElementById('bs-edit-msg');
+        if(!confirm(`${bsMemberName} 회원의 통독표를 고칠까요?\n추가 ${add.length}장 · 삭제 ${remove.length}장\n(지금 기록은 먼저 백업되어, 아래 '저장된 이전 기록'에서 되돌릴 수 있습니다)`)) return;
+        ed.disabled = true; if(msg) msg.textContent = '저장하는 중…';
+        try{
+          const cur = loginGet();
+          const out = await postJSON({ action:'bibleMemberEdit', adminPassword: cur.pw, key: bsMemberKey, add, remove });
+          if(!out.ok) throw new Error(out.error || 'failed');
+          openMemberPlan(bsMemberKey);
+        }catch(err){ ed.disabled = false; if(msg) msg.textContent = /unknown|action/i.test(err.message) ? '서버 코드가 아직 새 버전이 아닙니다. Apps Script를 다시 배포해 주세요.' : (errText(err.message) || '저장하지 못했습니다.'); }
+      }
+      return;
+    }
+    if(!bsDraft) return;
+    const bb = e.target.closest('[data-bsbook]');
+    if(bb){
+      const bi = Number(bb.dataset.bi), on = bb.dataset.bsbook === 'all';
+      for(let c = 1; c <= BOOK_CH[bi]; c++){ const k = bi + '-' + c; if(on){ if(!bsDraft[k]) bsDraft[k] = bsRead[k] || Date.now(); } else delete bsDraft[k]; }
+      renderBsEdit(); return;
+    }
+    const cell = e.target.closest('#bs-plan.editing .ch-cell[data-ch]');
+    if(cell){ const k = cell.dataset.ch; if(bsDraft[k]) delete bsDraft[k]; else bsDraft[k] = bsRead[k] || Date.now(); renderBsEdit(); }
+  });
   // 회원 통독표: 저장된 이전 기록 목록과 복원
   let bsMemberKey = '', bsMemberName = '';
   const fmtBk = at => new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -7429,11 +7485,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         if(ok) bd++;
         const label = `${c}${ok ? '<i>✔</i>' : ''}`;
         cells.push(readonly
-          ? `<span class="ch-cell${ok ? ' done' : ''}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</span>`
+          ? `<span class="ch-cell${ok ? ' done' : ''}" data-ch="${bi}-${c}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</span>`
           : `<button type="button" class="ch-cell${ok ? ' done' : ''}" data-readch="${bi}-${c}" title="${esc(BOOK_NAMES[bi])} ${c}장">${label}</button>`);
       }
       const PT_COLORS = ['#ffd257','#ffa9b8','#8fd0f5','#92deb7','#c3b1f7','#ffb27a','#ff9d94'];
-      html += `<div class="ch-book${bd === n ? ' all' : ''}" style="--k:${PT_COLORS[bi % PT_COLORS.length]}">${bd === n ? PT_STAMP : ''}<div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
+      html += `<div class="ch-book${bd === n ? ' all' : ''}" data-bi="${bi}" style="--k:${PT_COLORS[bi % PT_COLORS.length]}">${bd === n ? PT_STAMP : ''}<div class="ch-book-head"><b>${esc(BOOK_NAMES[bi])}</b><span>${bd} / ${n}장</span></div><div class="ch-grid">${cells.join('')}</div></div>`;
     }
     return { done, total: BIBLE_CHAPTERS.length, html };
   }
