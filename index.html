@@ -1219,6 +1219,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 #febc-radio.tv-ok .fr-speaker::after{content:"📺";position:absolute;right:4px;bottom:2px;font-size:.8rem;opacity:.85}
 .fr-tv{margin:10px 4px 0;border-radius:12px;background:#1d1d1d;border:3px solid #6e2219;overflow:hidden}
 .fr-tv[hidden]{display:none}
+/* 스피커 아래 '크게 보기' 버튼: TV를 볼 때만 보이고, 누르면 TV 화면이 두 배쯤 커집니다 */
+.fr-left{display:flex;flex-direction:column;gap:6px;flex:0 0 92px}
+.fr-left .fr-speaker{flex:none;width:92px}
+.fr-big{display:none;border:2px solid #6e2219;border-radius:999px;background:#fff8ea;color:#6e2219;font-size:.7rem;font-weight:800;padding:3px 0;cursor:pointer;white-space:nowrap}
+#febc-radio.tv-on .fr-big{display:block}
+#febc-radio.tv-big .fr-big{background:#ffd257}
 /* 컴퓨터: TV 화면을 라디오 왼쪽에 띄웁니다 (왼쪽 자리가 모자라면 오른쪽). 휴대폰과 크롬 밖 작은 창에서는 라디오 아래에 나옵니다 */
 @media (min-width:761px){
   #febc-radio:not(.in-pip) .fr-tv{position:absolute;top:18px;right:calc(100% + 12px);width:420px;margin:0;box-shadow:0 14px 30px rgba(0,0,0,.35)}
@@ -1673,7 +1679,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
   <div class="fr-body">
     <button type="button" class="fr-close" data-fr="close" aria-label="라디오 닫기">✕</button>
     <button type="button" class="fr-pip" data-fr="pip" title="라디오를 크롬 밖 작은 창으로 꺼내기" hidden>⧉ 밖으로</button>
-    <div class="fr-speaker" aria-hidden="true"></div>
+    <div class="fr-left"><div class="fr-speaker" aria-hidden="true"></div><button type="button" class="fr-big" data-fr="big">🔍 크게 보기</button></div>
     <div class="fr-right">
       <div class="fr-dial"><span class="fr-onair">● ON AIR</span><span class="fr-st"><b>FM 91.9</b><small>대구 극동방송</small></span><span class="fr-st"><b>FM 105.9</b><small>구미 지부</small></span><span class="fr-st-tv"><b></b><small></small></span><div class="fr-scale" aria-hidden="true"><i></i></div></div>
       <div class="fr-ctrl">
@@ -5631,8 +5637,24 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const tvAllowed = () => { const c = loginGet(); return !!(c && c.kind === 'gen' && String(c.name || '').trim() === '백성현'); };
     const refit = () => { if(pipWin) pipWin.dispatchEvent(new Event('resize')); else if(!box.hidden) place(); };
     // 라디오 왼쪽에 TV 넓이만큼 자리가 없으면 오른쪽에 붙입니다
-    function tvSide(){ box.classList.toggle('tv-right', box.getBoundingClientRect().left < 440); }
-    function tvOff(){ clearTimeout(tvTimer); tvHlsStop(); box.classList.remove('tv-on'); tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
+    function tvSide(){
+      const r = box.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      const big = box.classList.contains('tv-big'), want = big ? 840 : 420;
+      // 왼쪽에 자리가 모자라면 오른쪽에 붙이고, 크게 볼 때는 들어갈 수 있는 만큼만 넓힙니다
+      const leftRoom = r.left - 24, rightRoom = vw - r.right - 24;
+      const right = leftRoom < Math.min(want, 420) && rightRoom > leftRoom;
+      box.classList.toggle('tv-right', right);
+      tv.style.width = ''; tv.style.marginLeft = '';
+      if(pipWin) return;
+      if(vw > 760) tv.style.width = Math.max(300, Math.min(want, right ? rightRoom : leftRoom)) + 'px';
+      else if(big){ tv.style.width = (vw - 12) + 'px'; tv.style.marginLeft = (6 - r.left) + 'px'; }   // 휴대폰: 화면 너비 가득
+    }
+    function tvBig(){
+      box.classList.toggle('tv-big');
+      box.querySelector('.fr-big').textContent = box.classList.contains('tv-big') ? '🔍 작게 보기' : '🔍 크게 보기';
+      tvSide(); refit();
+    }
+    function tvOff(){ clearTimeout(tvTimer); tvHlsStop(); box.classList.remove('tv-on', 'tv-big'); box.querySelector('.fr-big').textContent = '🔍 크게 보기'; tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
     function tvLoad(){
       clearTimeout(tvTimer); tvHlsStop(); tvOk = false;
       const ch = chNow();
@@ -5705,6 +5727,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     box.querySelector('.fr-speaker').addEventListener('click', () => { if(pipWin) toggleTv(); });
     box.addEventListener('click', e => {
       if(e.target.closest('[data-fr="tvoff"]')) tvOff();
+      else if(e.target.closest('[data-fr="big"]')) tvBig();
       else if(e.target.closest('[data-fr="tvwin"]')){ e.preventDefault(); tvWin(); }
     });
     box.querySelector('[data-fr="vol"]').addEventListener('input', e => { audio.volume = Number(e.target.value); });
