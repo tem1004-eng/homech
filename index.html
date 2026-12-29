@@ -5540,6 +5540,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     link.addEventListener('click', e => {
       e.preventDefault();
       if(pipWin){ pipWin.focus(); return; }
+      // TV를 보는 중이면 동그란 버튼으로 TV를 끄고 극동방송을 다시 틉니다
+      if(!box.hidden && !tv.hidden){ tvOff(); start(); return; }
       if(box.hidden){ if(playing){ box.hidden = false; place(); } else open(); }
       else{ playing ? hideBox() : close(); }
     });
@@ -5586,7 +5588,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     };
     box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
     // 연합뉴스TV (백성현 전용): 유튜브 생방송을 라디오 아래 작은 화면에 띄웁니다. 켜면 라디오는 멈춥니다
-    // TV 채널: 스피커를 누를 때마다 연합뉴스TV → GOODTV → 끄기 순서로 바뀝니다.
+    // TV 채널: 스피커를 누를 때마다 연합뉴스TV ↔ GOODTV 로 바뀝니다. 극동방송으로 돌아가려면 동그란 버튼이나 ▶를 누릅니다.
     // 채널마다 유튜브 생방송 후보를 차례로 시도하고, 재생이 안 되면 다음 후보로 넘어갑니다
     const YNA_CH = 'UCTHCOPwqNfZ0uiKOvFyhGwg', GOOD_CH = 'UCi2T8xh5CFTRPkgDe4LMzUA';
     const TV_CHANNELS = [
@@ -5604,7 +5606,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     function tvLoad(){
       clearTimeout(tvTimer); tvOk = false;
       const ch = chNow();
-      box.querySelector('.fr-tv-name').textContent = `📺 ${ch.name} 생방송 · 스피커를 누르면 ${tvCh + 1 < TV_CHANNELS.length ? TV_CHANNELS[tvCh + 1].name + '로 바뀜' : 'TV 꺼짐'}`;
+      box.querySelector('.fr-tv-name').textContent = `📺 ${ch.name} 생방송 · 스피커를 누르면 ${TV_CHANNELS[(tvCh + 1) % TV_CHANNELS.length].name}로 바뀜`;
       box.querySelector('.fr-tv-bar a').href = ch.watch;
       if(tvTry >= ch.tries.length){
         // 홈페이지 안에서 틀 수 없으면 생방송 페이지를 작은 창으로 엽니다
@@ -5633,8 +5635,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     function toggleTv(){
       if(!tvAllowed()) return;
       if(!tv.hidden){
-        if(tvCh + 1 >= TV_CHANNELS.length){ tvOff(); return; }
-        tvCh++; tvTry = 0; tvLoad(); return;   // 다음 채널로 바꿉니다
+        tvCh = (tvCh + 1) % TV_CHANNELS.length; tvTry = 0; tvLoad(); return;   // 연합뉴스TV ↔ GOODTV 를 번갈아 바꿉니다
       }
       tvCh = 0;
       if(playing){ stop(); say('TV를 켜서 라디오를 멈췄습니다. ▶를 누르면 다시 들을 수 있습니다'); }
