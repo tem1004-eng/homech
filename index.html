@@ -1674,7 +1674,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p>
     </div>
   </div>
-  <div class="fr-tv" hidden><div class="fr-tv-screen"></div><p class="fr-tv-bar"><span>📺 연합뉴스TV 생방송</span><a href="https://www.youtube.com/channel/UCTHCOPwqNfZ0uiKOvFyhGwg/live" target="_blank" rel="noopener" data-fr="tvwin">작은 창으로 보기 ↗</a><button type="button" data-fr="tvoff">끄기 ✕</button></p></div>
+  <div class="fr-tv" hidden><div class="fr-tv-screen"></div><p class="fr-tv-bar"><span class="fr-tv-name">📺 연합뉴스TV 생방송</span><a href="https://www.youtube.com/channel/UCTHCOPwqNfZ0uiKOvFyhGwg/live" target="_blank" rel="noopener" data-fr="tvwin">작은 창으로 보기 ↗</a><button type="button" data-fr="tvoff">끄기 ✕</button></p></div>
   <a class="fr-more" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener">편성표 · 극동방송 홈페이지 ↗</a>
   <audio id="febc-audio" preload="none"></audio>
 </div>
@@ -5586,11 +5586,15 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     };
     box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
     // 연합뉴스TV (백성현 전용): 유튜브 생방송을 라디오 아래 작은 화면에 띄웁니다. 켜면 라디오는 멈춥니다
-    // 연합뉴스TV 유튜브 생방송 후보: 채널의 지금 생방송 → 24시간 생방송 영상들. 재생이 안 되면 다음 후보로 넘어갑니다
-    const YNA_CH = 'UCTHCOPwqNfZ0uiKOvFyhGwg';
-    const YNA_TRY = ['live_stream?channel=' + YNA_CH, 'J67SPWMDQaM', 'm0hedDAB3JE', '6QZ_qc75ihU', '0GN8t2u3flc'];
-    const YNA_WATCH = 'https://www.youtube.com/channel/' + YNA_CH + '/live';
-    let tvTry = 0, tvOk = false, tvTimer = null;
+    // TV 채널: 스피커를 누를 때마다 연합뉴스TV → GOODTV → 끄기 순서로 바뀝니다.
+    // 채널마다 유튜브 생방송 후보를 차례로 시도하고, 재생이 안 되면 다음 후보로 넘어갑니다
+    const YNA_CH = 'UCTHCOPwqNfZ0uiKOvFyhGwg', GOOD_CH = 'UCi2T8xh5CFTRPkgDe4LMzUA';
+    const TV_CHANNELS = [
+      { name: '연합뉴스TV', tries: ['live_stream?channel=' + YNA_CH, 'J67SPWMDQaM', 'm0hedDAB3JE', '6QZ_qc75ihU', '0GN8t2u3flc'], watch: 'https://www.youtube.com/channel/' + YNA_CH + '/live' },
+      { name: 'GOODTV', tries: ['live_stream?channel=' + GOOD_CH], watch: 'https://tv.goodtv.co.kr/live.asp' }
+    ];
+    let tvCh = 0, tvTry = 0, tvOk = false, tvTimer = null;
+    const chNow = () => TV_CHANNELS[tvCh];
     const tv = box.querySelector('.fr-tv'), tvScreen = box.querySelector('.fr-tv-screen');
     const tvAllowed = () => { const c = loginGet(); return !!(c && c.kind === 'gen' && String(c.name || '').trim() === '백성현'); };
     const refit = () => { if(pipWin) pipWin.dispatchEvent(new Event('resize')); else if(!box.hidden) place(); };
@@ -5599,13 +5603,16 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     function tvOff(){ clearTimeout(tvTimer); tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
     function tvLoad(){
       clearTimeout(tvTimer); tvOk = false;
-      if(tvTry >= YNA_TRY.length){
-        // 홈페이지 안에서 틀 수 없으면 유튜브 생방송을 작은 창으로 엽니다
-        tvScreen.innerHTML = `<div class="fr-tv-msg">이 화면에서는 연합뉴스TV가 재생되지 않습니다.<br><button type="button" data-fr="tvwin">📺 작은 창으로 보기</button></div>`;
+      const ch = chNow();
+      box.querySelector('.fr-tv-name').textContent = `📺 ${ch.name} 생방송 · 스피커를 누르면 ${tvCh + 1 < TV_CHANNELS.length ? TV_CHANNELS[tvCh + 1].name + '로 바뀜' : 'TV 꺼짐'}`;
+      box.querySelector('.fr-tv-bar a').href = ch.watch;
+      if(tvTry >= ch.tries.length){
+        // 홈페이지 안에서 틀 수 없으면 생방송 페이지를 작은 창으로 엽니다
+        tvScreen.innerHTML = `<div class="fr-tv-msg">이 화면에서는 ${ch.name}가 재생되지 않습니다.<br><button type="button" data-fr="tvwin">📺 작은 창으로 보기</button></div>`;
         return;
       }
-      const v = YNA_TRY[tvTry], q = (v.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=1&mute=0&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
-      tvScreen.innerHTML = `<iframe id="yna-frame" src="https://www.youtube.com/embed/${v}${q}" title="연합뉴스TV 생방송" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      const v = ch.tries[tvTry], q = (v.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=1&mute=0&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+      tvScreen.innerHTML = `<iframe id="yna-frame" src="https://www.youtube.com/embed/${v}${q}" title="${ch.name} 생방송" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
       const fr = tvScreen.querySelector('iframe');
       fr.addEventListener('load', () => { try{ fr.contentWindow.postMessage(JSON.stringify({ event:'listening', id:'yna-frame' }), '*'); }catch(_){} });
       // 12초 안에 재생 소식이 없으면 다음 후보로 넘어갑니다
@@ -5620,13 +5627,17 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       if(st === 1 || st === 3){ tvOk = true; clearTimeout(tvTimer); }
     });
     function tvWin(){
-      window.open(YNA_WATCH, 'yna-live', 'width=640,height=420,noopener');
+      window.open(chNow().watch, 'tv-live', 'width=640,height=420,noopener');
       tvOff();
     }
     function toggleTv(){
       if(!tvAllowed()) return;
-      if(!tv.hidden){ tvOff(); return; }
-      if(playing){ stop(); say('연합뉴스TV를 켜서 라디오를 멈췄습니다. ▶를 누르면 다시 들을 수 있습니다'); }
+      if(!tv.hidden){
+        if(tvCh + 1 >= TV_CHANNELS.length){ tvOff(); return; }
+        tvCh++; tvTry = 0; tvLoad(); return;   // 다음 채널로 바꿉니다
+      }
+      tvCh = 0;
+      if(playing){ stop(); say('TV를 켜서 라디오를 멈췄습니다. ▶를 누르면 다시 들을 수 있습니다'); }
       tvTry = 0; tv.hidden = false; tvSide(); tvLoad(); refit();
     }
     // 크롬 밖 작은 창에서는 끌기가 없으므로 스피커를 누르면 바로 켜고 끕니다
