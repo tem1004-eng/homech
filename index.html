@@ -1177,6 +1177,10 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #pastor-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f4a3f;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.92rem;font-weight:800;line-height:1.25;text-align:center}
 #pastor-link:hover,#pastor-link:focus-visible{background:#3d6152;color:#fff}
 #pastor-link[hidden]{display:none}
+/* 필통미니스트리 버튼: 목회홈페이지 버튼과 같은 모양, 색만 다르게 (백성현 로그인 때만) */
+#piltong-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#7a3e8c;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.8rem;font-weight:800;line-height:1.2;text-align:center;letter-spacing:-.02em}
+#piltong-link:hover,#piltong-link:focus-visible{background:#94519f;color:#fff}
+#piltong-link[hidden]{display:none}
 @media print{#pastor-link,#febc-link{display:none}}
 /* 대구 극동방송 동그란 버튼: 누구에게나 로그인 박스 아래에 보입니다 */
 #febc-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f4e8c;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.8rem;font-weight:800;line-height:1.2;text-align:center}
@@ -1631,6 +1635,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 </footer>
 
 <a id="pastor-link" href="https://tem1004-eng.github.io/piltong/" target="_blank" rel="noopener" hidden>목회<br>홈페이지</a>
+<a id="piltong-link" class="pastor-round" href="https://tem1004-eng.github.io/piltongministry/" target="_blank" rel="noopener" hidden>필통<br>미니스트리</a>
 <a id="febc-link" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener" title="대구 극동방송 라디오 듣기" aria-haspopup="dialog" aria-controls="febc-radio" hidden><span class="ic">📻</span>대구<br>극동방송</a>
 <div id="febc-radio" role="dialog" aria-label="대구 극동방송 라디오" hidden>
   <div class="fr-antenna" aria-hidden="true"></div>
@@ -5365,6 +5370,15 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       if(!a.hidden){
         const w = a.offsetWidth, left = Math.max(10, Math.min(right - w, vw - w - 10));
         a.style.top = top; a.style.left = left + 'px'; right = left - 10;
+      }
+    }
+    // 필통미니스트리 버튼: 목회홈페이지 버튼 바로 왼쪽 (백성현으로 로그인했을 때만)
+    const pm = document.getElementById('piltong-link');
+    if(pm){
+      pm.hidden = !a || a.hidden;
+      if(!pm.hidden){
+        const w = pm.offsetWidth, left = Math.max(10, Math.min(right - w, vw - w - 10));
+        pm.style.top = top; pm.style.left = left + 'px'; right = left - 10;
       }
     }
     // 대구 극동방송 버튼: 누구에게나 보입니다 (목회홈페이지 버튼이 있으면 그 왼쪽에)
