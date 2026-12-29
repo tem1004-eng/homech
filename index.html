@@ -555,6 +555,9 @@ body.admin-login .lib-form{display:grid}
 .login-notice .notice-list li{display:list-item;list-style:disc;margin:2px 0;white-space:normal}
 .notice-sub{margin-top:4px;color:#666;font-size:.8rem}
 .login-notice.show-once,.login-box:hover .login-notice{display:block}
+/* 알림 쪽지는 동그란 버튼들(극동방송·필통·목회홈페이지) 아래쪽에 보이고, 마우스·손가락을 가로막지 않습니다 (× 단추만 눌림) */
+.login-notice{top:calc(100% + 112px);pointer-events:none}
+.login-notice .notice-x{pointer-events:auto}
 .login-hint{top:auto;bottom:calc(100% + 8px);right:0;width:min(270px,92vw);text-align:center;font-weight:600;padding:10px 12px}
 .notice-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:1.1rem;line-height:1;cursor:pointer;color:#666}
 .info-card-btn{font:inherit;text-align:left;cursor:pointer;border:2px solid #c9a24a;background:#fff8e6}
