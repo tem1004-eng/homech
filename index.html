@@ -1217,6 +1217,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 #febc-radio.tv-ok .fr-speaker::after{content:"📺";position:absolute;right:4px;bottom:2px;font-size:.8rem;opacity:.85}
 .fr-tv{margin:10px 4px 0;border-radius:12px;background:#1d1d1d;border:3px solid #6e2219;overflow:hidden}
 .fr-tv[hidden]{display:none}
+/* 컴퓨터: TV 화면을 라디오 왼쪽에 띄웁니다 (왼쪽 자리가 모자라면 오른쪽). 휴대폰과 크롬 밖 작은 창에서는 라디오 아래에 나옵니다 */
+@media (min-width:761px){
+  #febc-radio:not(.in-pip) .fr-tv{position:absolute;top:18px;right:calc(100% + 12px);width:420px;margin:0;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+  #febc-radio.tv-right:not(.in-pip) .fr-tv{right:auto;left:calc(100% + 12px)}
+}
 .fr-tv-screen{position:relative;padding-top:56.25%;background:#000}
 .fr-tv-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .fr-tv-bar{display:flex;align-items:center;gap:8px;margin:0;padding:5px 8px;font-size:.72rem;color:#f3e6c9}
@@ -5575,6 +5580,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       if(goOut){ drag = null; box.classList.remove('dragging'); toPip(); return; }
       // 스피커를 끌지 않고 톡 누르기만 했으면 연합뉴스TV를 켜고 끕니다 (백성현 로그인 때만)
       if(drag.spk && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6){ drag = null; box.classList.remove('dragging'); toggleTv(); return; }
+      if(!tv.hidden) tvSide();
       if(drag.moved){ userPos = { x: parseFloat(box.style.left), y: parseFloat(box.style.top) }; try{ localStorage.setItem(POS_KEY, JSON.stringify(userPos)); }catch(err){} }
       drag = null; box.classList.remove('dragging');
     };
@@ -5588,6 +5594,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const tv = box.querySelector('.fr-tv'), tvScreen = box.querySelector('.fr-tv-screen');
     const tvAllowed = () => { const c = loginGet(); return !!(c && c.kind === 'gen' && String(c.name || '').trim() === '백성현'); };
     const refit = () => { if(pipWin) pipWin.dispatchEvent(new Event('resize')); else if(!box.hidden) place(); };
+    // 라디오 왼쪽에 TV 넓이만큼 자리가 없으면 오른쪽에 붙입니다
+    function tvSide(){ box.classList.toggle('tv-right', box.getBoundingClientRect().left < 440); }
     function tvOff(){ clearTimeout(tvTimer); tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
     function tvLoad(){
       clearTimeout(tvTimer); tvOk = false;
@@ -5619,7 +5627,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       if(!tvAllowed()) return;
       if(!tv.hidden){ tvOff(); return; }
       if(playing){ stop(); say('연합뉴스TV를 켜서 라디오를 멈췄습니다. ▶를 누르면 다시 들을 수 있습니다'); }
-      tvTry = 0; tv.hidden = false; tvLoad(); refit();
+      tvTry = 0; tv.hidden = false; tvSide(); tvLoad(); refit();
     }
     // 크롬 밖 작은 창에서는 끌기가 없으므로 스피커를 누르면 바로 켜고 끕니다
     box.querySelector('.fr-speaker').addEventListener('click', () => { if(pipWin) toggleTv(); });
