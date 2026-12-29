@@ -1209,6 +1209,17 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .fr-body{position:relative;display:flex;gap:12px;padding:16px 14px 14px;border-radius:24px;background:linear-gradient(160deg,#c0392b,#962d22);border:3px solid #6e2219;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -6px 0 rgba(0,0,0,.18);color:#3b2a16}
 .fr-close{position:absolute;top:-12px;right:-10px;width:30px;height:30px;border-radius:50%;border:2px solid #6e2219;background:#fff8ea;color:#6e2219;font-weight:800;cursor:pointer;line-height:1}
 .fr-speaker{flex:0 0 92px;height:118px;border-radius:16px;background:#3a2a1a radial-gradient(circle,#c9b89a 1.6px,transparent 2.2px) 0 0/10px 10px;border:3px solid #f3e6c9;box-shadow:inset 0 0 10px rgba(0,0,0,.6)}
+/* 백성현 로그인: 스피커를 누르면 연합뉴스TV 생방송이 라디오 아래 작은 화면에 나옵니다 */
+#febc-radio.tv-ok .fr-speaker{cursor:pointer;position:relative}
+#febc-radio.tv-ok .fr-speaker::after{content:"📺";position:absolute;right:4px;bottom:2px;font-size:.8rem;opacity:.85}
+.fr-tv{margin:10px 4px 0;border-radius:12px;background:#1d1d1d;border:3px solid #6e2219;overflow:hidden}
+.fr-tv[hidden]{display:none}
+.fr-tv-screen{position:relative;padding-top:56.25%;background:#000}
+.fr-tv-screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fr-tv-bar{display:flex;align-items:center;gap:8px;margin:0;padding:5px 8px;font-size:.72rem;color:#f3e6c9}
+.fr-tv-bar span{margin-right:auto;font-weight:700}
+.fr-tv-bar a{color:#ffd9b0}
+.fr-tv-bar button{border:0;border-radius:999px;background:#f3e6c9;color:#6e2219;font-size:.7rem;font-weight:800;padding:2px 8px;cursor:pointer}
 #febc-radio.playing .fr-speaker{animation:frBeat .6s ease-in-out infinite alternate}
 @keyframes frBeat{to{box-shadow:inset 0 0 18px rgba(255,220,150,.35)}}
 .fr-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -1653,6 +1664,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       <p class="fr-status" aria-live="polite">▶를 누르면 방송이 나옵니다</p>
     </div>
   </div>
+  <div class="fr-tv" hidden><div class="fr-tv-screen"></div><p class="fr-tv-bar"><span>📺 연합뉴스TV 생방송</span><a href="https://www.youtube.com/@yonhapnewstv/live" target="_blank" rel="noopener">유튜브에서 보기 ↗</a><button type="button" data-fr="tvoff">끄기 ✕</button></p></div>
   <a class="fr-more" href="https://daegu.febc.net/radio/schedule/live/10" target="_blank" rel="noopener">편성표 · 극동방송 홈페이지 ↗</a>
   <audio id="febc-audio" preload="none"></audio>
 </div>
@@ -5438,6 +5450,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       playBtn.textContent = on ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', on ? '잠시 멈춤' : '방송 듣기');
     }
     async function start(){
+      if(!tv.hidden) tvOff();   // 라디오를 다시 틀면 연합뉴스TV는 끕니다
       say('방송에 연결하는 중…');
       try{
         // 먼저 hls.js로 재생합니다 (크롬·엣지·안드로이드). hls.js를 쓸 수 없는 아이폰 등은 브라우저 자체 재생을 씁니다
@@ -5510,8 +5523,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         if(!playing) box.hidden = true; else place();   // 듣는 중이면 페이지 안 라디오로 돌아와 계속 들립니다
       });
     }
-    function open(){ box.hidden = false; place(); if(!playing) start(); }   // 버튼을 누르면 라디오 창이 뜨면서 바로 방송이 나옵니다
-    function close(){ stop(); box.hidden = true; if(pipWin) pipWin.close(); }
+    function open(){ box.classList.toggle('tv-ok', tvAllowed()); box.hidden = false; place(); if(!playing) start(); }   // 버튼을 누르면 라디오 창이 뜨면서 바로 방송이 나옵니다
+    function close(){ stop(); tvOff(); box.hidden = true; if(pipWin) pipWin.close(); }
     // 동그란 버튼: 라디오 창 열기(바로 재생) ↔ 듣는 중이면 창만 접기. 끄려면 라디오 창의 ✕를 누릅니다
     const hideBox = () => { box.hidden = true; if(playing) say('대구 극동방송을 듣고 있습니다'); };
     link.addEventListener('click', e => {
@@ -5536,7 +5549,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     box.addEventListener('pointerdown', e => {
       if(e.button > 0 || pipWin || e.target.closest('button, input, a, label')) return;
       const r = box.getBoundingClientRect();
-      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, sx: e.clientX, sy: e.clientY, spk: !!e.target.closest('.fr-speaker') };
       box.setPointerCapture(e.pointerId); box.classList.add('dragging');
     });
     // 크롬 창 끝까지 끌고 가서 놓으면 라디오가 크롬 밖 작은 창으로 나갑니다 (컴퓨터 크롬·엣지)
@@ -5555,10 +5568,28 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const goOut = e.type === 'pointerup' && box.classList.contains('pip-ready');
       box.classList.remove('pip-ready');
       if(goOut){ drag = null; box.classList.remove('dragging'); toPip(); return; }
+      // 스피커를 끌지 않고 톡 누르기만 했으면 연합뉴스TV를 켜고 끕니다 (백성현 로그인 때만)
+      if(drag.spk && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6){ drag = null; box.classList.remove('dragging'); toggleTv(); return; }
       if(drag.moved){ userPos = { x: parseFloat(box.style.left), y: parseFloat(box.style.top) }; try{ localStorage.setItem(POS_KEY, JSON.stringify(userPos)); }catch(err){} }
       drag = null; box.classList.remove('dragging');
     };
     box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
+    // 연합뉴스TV (백성현 전용): 유튜브 생방송을 라디오 아래 작은 화면에 띄웁니다. 켜면 라디오는 멈춥니다
+    const YNA_LIVE = 'https://www.youtube.com/embed/live_stream?channel=UCTHCOPwqNfZ0uiKOvFyhGwg&autoplay=1&playsinline=1&rel=0';
+    const tv = box.querySelector('.fr-tv'), tvScreen = box.querySelector('.fr-tv-screen');
+    const tvAllowed = () => { const c = loginGet(); return !!(c && c.kind === 'gen' && String(c.name || '').trim() === '백성현'); };
+    const refit = () => { if(pipWin) pipWin.dispatchEvent(new Event('resize')); else if(!box.hidden) place(); };
+    function tvOff(){ tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
+    function toggleTv(){
+      if(!tvAllowed()) return;
+      if(!tv.hidden){ tvOff(); return; }
+      if(playing){ stop(); say('연합뉴스TV를 켜서 라디오를 멈췄습니다. ▶를 누르면 다시 들을 수 있습니다'); }
+      tvScreen.innerHTML = `<iframe src="${YNA_LIVE}" title="연합뉴스TV 생방송" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      tv.hidden = false; refit();
+    }
+    // 크롬 밖 작은 창에서는 끌기가 없으므로 스피커를 누르면 바로 켜고 끕니다
+    box.querySelector('.fr-speaker').addEventListener('click', () => { if(pipWin) toggleTv(); });
+    box.addEventListener('click', e => { if(e.target.closest('[data-fr="tvoff"]')) tvOff(); });
     box.querySelector('[data-fr="vol"]').addEventListener('input', e => { audio.volume = Number(e.target.value); });
     document.addEventListener('keydown', e => { if(e.key === 'Escape' && !box.hidden) close(); });
     ['resize','scroll'].forEach(ev => window.addEventListener(ev, () => { if(!box.hidden) place(); }, { passive:true }));
