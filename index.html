@@ -591,6 +591,8 @@ body.info-window #info-overlay{background:#f4f1ea}
 .hero-title-row{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:6px 16px;margin:0 0 42px}
 .hero-title-row .hero-title{margin:0}
 .guide-hero{margin-top:.25em}
+/* 동그란 버튼들과 겹치면 사용안내 버튼을 제목 아래 가운데 줄로 내립니다 */
+.hero-title-row.guide-low .hero-title{flex-basis:100%;text-align:center}
 @media(max-width:640px){.guide-hero{font-size:.8rem;padding:7px 14px}}
 /* 실시간 예배 중: 사용안내 버튼 자리에 빨간 글상자를 보여 줍니다 */
 .live-notice{display:none;position:relative;margin-top:.25em;padding:10px 22px;border-radius:14px;background:linear-gradient(135deg,#9a1f1f,#cc3b3b);color:#fff;text-align:center;line-height:1.45;box-shadow:0 6px 18px rgba(154,31,31,.45);overflow:hidden;animation:liveNoticeGlow 2.4s ease-in-out infinite}
@@ -5412,11 +5414,23 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       }
     }
   }
-  ['resize','scroll','load'].forEach(ev => window.addEventListener(ev, placePastorLink, { passive:true }));
+  // 홈페이지 사용안내 버튼이 동그란 버튼들 밑에 깔리면, 사용안내 버튼을 제목 아래 줄로 내립니다
+  function guideAvoid(){
+    const g = document.getElementById('guide-open'), row = g && g.closest('.hero-title-row');
+    if(!row) return;
+    const btns = ['febc-link','piltong-link','pastor-link'].map(id => document.getElementById(id)).filter(e => e && !e.hidden);
+    const hits = () => { const r = g.getBoundingClientRect(); return r.width > 0 && btns.some(b => { const q = b.getBoundingClientRect(); return !(q.right < r.left - 6 || q.left > r.right + 6 || q.bottom < r.top - 6 || q.top > r.bottom + 6); }); };
+    if(window.scrollY > 160) return;   // 화면을 내리면 동그란 버튼이 숨으므로 그대로 둡니다
+    row.classList.remove('guide-low');
+    if(hits()) row.classList.add('guide-low');
+  }
+  const placeAll = () => { placePastorLink(); guideAvoid(); };
+  ['resize','load'].forEach(ev => window.addEventListener(ev, placeAll, { passive:true }));
+  window.addEventListener('scroll', placePastorLink, { passive:true });
   if(window.ResizeObserver) new ResizeObserver(placePastorLink).observe(document.getElementById('login-box'));
   // 첫 안내창을 닫으면 로그인 박스가 자리를 옮기므로, 누를 때마다 버튼 자리를 다시 맞춥니다
-  document.addEventListener('click', () => { setTimeout(placePastorLink, 60); setTimeout(placePastorLink, 600); }, { passive:true });
-  [500, 1500, 3000].forEach(t => setTimeout(placePastorLink, t));
+  document.addEventListener('click', () => { setTimeout(placeAll, 60); setTimeout(placeAll, 600); }, { passive:true });
+  [500, 1500, 3000].forEach(t => setTimeout(placeAll, t));
   // 뒤로 가기로 돌아왔을 때, 다른 앱에 갔다가 돌아왔을 때, 글꼴을 다 불러온 뒤에도 버튼 자리를 다시 맞춥니다
   window.addEventListener('pageshow', () => { placePastorLink(); setTimeout(placePastorLink, 400); });
   document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(placePastorLink, 100); });
@@ -5657,7 +5671,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     if(!box) return;
     const cur = loginGet();
     if(typeof syncPastorRate === 'function') syncPastorRate();
-    setTimeout(placePastorLink, 0);
+    setTimeout(() => { placePastorLink(); if(typeof guideAvoid === 'function') guideAvoid(); }, 0);
     if(cur){ box.classList.remove('login-spot'); }
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
     document.body.classList.toggle('logged-in', !!cur);
