@@ -1243,6 +1243,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .fr-dial{display:grid}.fr-dial .fr-st{grid-area:1/1;animation:frSt 8s infinite}
 .fr-dial .fr-st + .fr-st{animation-delay:-4s}
 .fr-dial .fr-scale{grid-area:2/1}
+/* TV를 볼 때는 주파수 대신 지금 보는 TV 채널 이름이 나옵니다 */
+.fr-dial .fr-st-tv{grid-area:1/1;display:none}
+.fr-dial .fr-st-tv b{font-size:1.12rem;padding-right:54px;white-space:nowrap;padding-top:2px}
+#febc-radio.tv-on .fr-dial .fr-st{display:none}
+#febc-radio.tv-on .fr-dial .fr-st-tv{display:block}
+#febc-radio.tv-on .fr-onair{color:#e0322a;animation:frBlink 1.2s steps(2) infinite}
 @keyframes frSt{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.fr-dial .fr-st{animation-duration:16s}}
 .fr-onair{position:absolute;top:6px;right:8px;font-size:.62rem;font-weight:800;color:#b9aa8a}
@@ -1669,7 +1675,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     <button type="button" class="fr-pip" data-fr="pip" title="라디오를 크롬 밖 작은 창으로 꺼내기" hidden>⧉ 밖으로</button>
     <div class="fr-speaker" aria-hidden="true"></div>
     <div class="fr-right">
-      <div class="fr-dial"><span class="fr-onair">● ON AIR</span><span class="fr-st"><b>FM 91.9</b><small>대구 극동방송</small></span><span class="fr-st"><b>FM 105.9</b><small>구미 지부</small></span><div class="fr-scale" aria-hidden="true"><i></i></div></div>
+      <div class="fr-dial"><span class="fr-onair">● ON AIR</span><span class="fr-st"><b>FM 91.9</b><small>대구 극동방송</small></span><span class="fr-st"><b>FM 105.9</b><small>구미 지부</small></span><span class="fr-st-tv"><b></b><small></small></span><div class="fr-scale" aria-hidden="true"><i></i></div></div>
       <div class="fr-ctrl">
         <button type="button" class="fr-play" data-fr="play" aria-label="방송 듣기">▶</button>
         <label class="fr-vol">🔈<input type="range" min="0" max="1" step="0.05" value="0.8" data-fr="vol" aria-label="소리 크기"></label>
@@ -5612,9 +5618,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     // 채널마다 후보를 차례로 시도합니다: { hls } 방송국 공식 온에어 주소, 문자열은 유튜브 생방송, { page } 방송국 생방송 페이지
     const YNA_CH = 'UCTHCOPwqNfZ0uiKOvFyhGwg', GOOD_CH = 'UCi2T8xh5CFTRPkgDe4LMzUA';
     const TV_CHANNELS = [
-      { name: '연합뉴스TV', tries: ['live_stream?channel=' + YNA_CH, 'J67SPWMDQaM', 'm0hedDAB3JE', '6QZ_qc75ihU', '0GN8t2u3flc'], watch: 'https://www.youtube.com/channel/' + YNA_CH + '/live' },
-      { name: 'GOODTV', tries: [{ hls: 'https://stream.goodtv.co.kr:8081/live/goodtv/playlist.m3u8' }, 'live_stream?channel=' + GOOD_CH, { page: 'https://m.goodtv.co.kr/live.asp' }], watch: 'https://tv.goodtv.co.kr/live.asp' },
-      { name: 'CTS', tries: [{ hls: 'https://video.cdn.cts.tv/index.m3u8' }], watch: 'https://www.cts.tv/' }
+      { name: '연합뉴스TV', desc: '뉴스 생방송', tries: ['live_stream?channel=' + YNA_CH, 'J67SPWMDQaM', 'm0hedDAB3JE', '6QZ_qc75ihU', '0GN8t2u3flc'], watch: 'https://www.youtube.com/channel/' + YNA_CH + '/live' },
+      { name: 'GOODTV', desc: '기독교복음방송', tries: [{ hls: 'https://stream.goodtv.co.kr:8081/live/goodtv/playlist.m3u8' }, 'live_stream?channel=' + GOOD_CH, { page: 'https://m.goodtv.co.kr/live.asp' }], watch: 'https://tv.goodtv.co.kr/live.asp' },
+      { name: 'CTS', desc: 'CTS기독교TV', tries: [{ hls: 'https://video.cdn.cts.tv/index.m3u8' }], watch: 'https://www.cts.tv/' }
     ];
     let tvHls = null;
     const tvHlsStop = () => { if(tvHls){ try{ tvHls.destroy(); }catch(_){} tvHls = null; } };
@@ -5626,12 +5632,16 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const refit = () => { if(pipWin) pipWin.dispatchEvent(new Event('resize')); else if(!box.hidden) place(); };
     // 라디오 왼쪽에 TV 넓이만큼 자리가 없으면 오른쪽에 붙입니다
     function tvSide(){ box.classList.toggle('tv-right', box.getBoundingClientRect().left < 440); }
-    function tvOff(){ clearTimeout(tvTimer); tvHlsStop(); tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
+    function tvOff(){ clearTimeout(tvTimer); tvHlsStop(); box.classList.remove('tv-on'); tvScreen.innerHTML = ''; tv.hidden = true; refit(); }
     function tvLoad(){
       clearTimeout(tvTimer); tvHlsStop(); tvOk = false;
       const ch = chNow();
       box.querySelector('.fr-tv-name').textContent = `📺 ${ch.name} 생방송 · 스피커 → ${TV_CHANNELS[(tvCh + 1) % TV_CHANNELS.length].name}`;
       box.querySelector('.fr-tv-bar a').href = ch.watch;
+      // 라디오 주파수 판에도 지금 보는 TV 채널을 보여 줍니다
+      box.classList.add('tv-on');
+      box.querySelector('.fr-st-tv b').textContent = ch.name;
+      box.querySelector('.fr-st-tv small').textContent = '📺 TV · ' + (ch.desc || '');
       if(tvTry >= ch.tries.length){
         // 홈페이지 안에서 틀 수 없으면 생방송 페이지를 작은 창으로 엽니다
         tvScreen.innerHTML = `<div class="fr-tv-msg">이 화면에서는 ${ch.name}가 재생되지 않습니다.<br><button type="button" data-fr="tvwin">📺 작은 창으로 보기</button></div>`;
