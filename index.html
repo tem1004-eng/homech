@@ -5760,7 +5760,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const inp = box.querySelector('[data-role="login-name"]'); if(inp) inp.focus();
       return;
     }
-    box.innerHTML = `<span class="login-guide">🔐 비밀번호: <b>휴대폰 뒷자리 네 자리</b>를 넣으세요</span><select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="휴대폰 뒷자리 4자리" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
+    box.innerHTML = `<span class="login-guide">🔐 아래 빈칸에 <b>휴대폰 뒷자리 네 자리</b>를 넣으세요</span><select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="휴대폰 뒷자리 4자리" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
     // (예전에 10초 동안 띄우던 '처음 오신분은…' 쪽지는 박스 안 안내와 같은 말이라 뺐습니다)
   }
   let loginHintDone = false;
