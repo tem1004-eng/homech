@@ -5756,7 +5756,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     noticeSeq++;
     if(loginPending){
-      box.innerHTML = `<span class="login-guide">✍️ <b>이름을 쓰세요</b>${loginPending.status === 'new' ? ' (처음 쓰시는 비밀번호입니다)' : ' (처음 등록한 이름)'}</span><input data-role="login-name" placeholder="이름을 쓰세요" maxlength="40" aria-label="이름"><button type="button" class="login-btn" data-login="name">확인</button><button type="button" class="mini" data-login="cancel">취소</button><span class="login-err" data-role="login-err"></span>`;
+      box.innerHTML = `<span class="login-guide">✍️ <b>이름을 쓰세요</b></span><input data-role="login-name" placeholder="이름을 쓰세요" maxlength="40" aria-label="이름"><button type="button" class="login-btn" data-login="name">확인</button><button type="button" class="mini" data-login="cancel">취소</button><span class="login-err" data-role="login-err"></span>`;
       const inp = box.querySelector('[data-role="login-name"]'); if(inp) inp.focus();
       return;
     }
