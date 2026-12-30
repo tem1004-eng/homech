@@ -7266,7 +7266,25 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       .replace(/\s+([,.])/g, '$1')
       .replace(/[,\s]+$/, '')
       .replace(/^[,\s]+/, '')
-      .trim();
+      .trim()
+      .split(' ').map(speechPause).join(' ');
+  }
+  /* 성경 본문에는 문장부호가 거의 없어서, 읽어 주는 목소리가 끊어 읽을 곳을 몰라 말이 엉뚱한 데서 붙거나 끊깁니다.
+     소리로 읽을 때만 문장이 끝나는 말 뒤에는 마침표, 묻는 말 뒤에는 물음표, '이르되'·'~하니' 같은 이어지는 말 뒤에는 쉼표를 넣어
+     자연스럽게 숨을 쉬며 읽게 합니다. 화면의 성경 글자는 그대로입니다. */
+  const SP_END = /((?<!아)니라|더라|도다|로다|리라|노라|지어다|소서|니이다|나이다|리이다|하라|말라|오라|가라|심이라|함이라|임이라|됨이라|음이라|것이라)$/;
+  const SP_ASK = /(느냐|으냐|하냐|이냐|리요|리오|이까|니까)$/;
+  const SP_OPEN = /(이르시되|이르되|가로되|말하되|하시되|대답하되|외치되|이르기를|말하기를|하시기를|기록하기를)$/;
+  const SP_LINK = /(매|인지라|은지라|는지라|던지라|리니|시며|하므로|으므로|거늘|더니|하거든|으면|하면|할새|하실새|으나|이나|하니|으니|이니|시니|되니|오니|이요|이며|하며|거니와)$/;
+  function speechPause(x, i, w){
+    if(i === w.length - 1 || /[,.?!]$/.test(x) || !/[가-힣]$/.test(x)) return x;
+    const nx = w[i + 1];
+    if(/^하(?!나님)|^한$|^할$|^함$/.test(nx)) return x;   // '…하라 하시니라'처럼 인용이 닫히는 곳은 끊지 않습니다
+    if(SP_ASK.test(x)) return x + '?';
+    if(SP_END.test(x)) return x + '.';
+    if(SP_OPEN.test(x)) return x + ',';
+    if(!SP_OPEN.test(nx) && x.length >= 2 && !/^(아니|이니|하니|하나)$/.test(x) && SP_LINK.test(x)) return x + ',';
+    return x;
   }
   function ttsSpeakAt(run, i){
     if(run !== ttsState.run || !BIBLE) return;
