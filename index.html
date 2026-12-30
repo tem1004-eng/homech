@@ -762,7 +762,8 @@ body:not(.logged-in) [data-act="emo"]{display:none !important}
 /* ===== 성경통독표: 필통목회홈 컨셉 (모눈 공책 · 굵은 남색 테두리 · 파스텔 색 · 형광펜 · 도장) — 통독표 안에서만 적용 ===== */
 .pt-stamp{display:none}
 .bible-pane[data-pane="plan"]{--pt-ink:#1f2b52;--pt-muted:#5a6486;--pt-line:#d5deef;--pt-yellow:#ffd257;color:var(--pt-ink);margin-top:10px;padding:18px 16px 20px;border:3px solid var(--pt-ink);border-radius:24px;background-color:#f5f9ff;background-image:linear-gradient(#e6eefb 1px,transparent 1px),linear-gradient(90deg,#e6eefb 1px,transparent 1px);background-size:28px 28px;word-break:keep-all}
-.bible-pane[data-pane="plan"] .plan-head{margin-bottom:4px}
+.bible-pane[data-pane="plan"] .plan-head{margin-bottom:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bible-pane[data-pane="plan"] .plan-close{margin-left:auto;background:#1f2b52;color:#fff;padding:8px 16px;font-size:.95rem}
 .bible-pane[data-pane="plan"] .plan-count{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:1.55rem;color:var(--pt-ink);padding:0 8px;background:linear-gradient(transparent 58%,var(--pt-yellow) 58%,var(--pt-yellow) 94%,transparent 94%)}
 .bible-pane[data-pane="plan"] .plan-help{color:var(--pt-muted);font-size:.9rem}
 .bible-pane[data-pane="plan"] .plan-bar{height:18px;border:2.5px solid var(--pt-ink);background:#fff;border-radius:999px;margin-bottom:18px}
@@ -1544,7 +1545,6 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     <div class="bb-login-slot" id="bb-login-slot" hidden></div>
     <div class="resume-box" id="bb-resume" hidden></div>
     <div class="bible-tabs">
-      <button class="btn on" type="button" data-btab="read">📖 성경 읽기</button>
       <button class="btn" type="button" data-btab="plan">✅ 각장 통독표</button>
       <button class="btn" type="button" data-cont>⏩ 성경 이어읽기</button>
       <button class="eye-btn eye-top" type="button" id="eye-btn" aria-pressed="false">눈으로<br>성경읽기</button>
@@ -1560,7 +1560,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       <div class="sel-bar" id="sel-bar" hidden><span data-role="cnt"></span><button class="btn" type="button" data-sel="copy">📋 복사</button><button class="mini" type="button" data-sel="cancel">✕ 취소</button></div>
     </div>
     <div class="bible-pane" data-pane="plan" hidden>
-      <div class="plan-head"><span class="plan-count" id="plan-count"></span></div>
+      <div class="plan-head"><span class="plan-count" id="plan-count"></span><button class="btn plan-close" type="button" data-plan-close>✕ 통독표 닫기</button></div>
       <p class="plan-help" id="plan-help">장을 누르면 읽음 ↔ 안 읽음이 바로 바뀌고 자동으로 저장됩니다.</p>
       <div class="plan-bar"><i id="plan-fill" style="width:0%"></i></div>
       <div class="plan-table" id="plan-table"></div>
@@ -7817,8 +7817,10 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     if(!view) return;
     view.addEventListener('click', e => {
       if(e.target.closest('[data-cont]')){ continueReading(); return; }
+      // 각장 통독표 버튼은 누르면 열리고, 다시 누르거나 통독표 안의 닫기를 누르면 성경 본문으로 돌아갑니다
+      if(e.target.closest('[data-plan-close]')){ showBibleTab('read'); return; }
       const tab = e.target.closest('[data-btab]');
-      if(tab){ showBibleTab(tab.dataset.btab); return; }
+      if(tab){ showBibleTab(tab.classList.contains('on') ? 'read' : tab.dataset.btab); return; }
       const rc = e.target.closest('[data-readch]');
       if(rc){
         const [bi, c] = rc.dataset.readch.split('-').map(Number);
