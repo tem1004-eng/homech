@@ -1177,7 +1177,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 .login-box input{width:180px}
 .login-box .login-btn{font-size:1rem;padding:9px 18px}
 .login-box .login-state{font-size:1rem;font-weight:800;color:#5a4426}
-.login-guide{flex:0 0 100%;display:block;font-size:.98rem;font-weight:800;color:#7a3b00;background:#fff3c4;border:1px dashed #c98a1b;border-radius:12px;padding:8px 12px;line-height:1.5}
+.login-guide{flex:0 0 100%;display:block;font-size:.98rem;font-weight:800;color:#7a3b00;background:#fff3c4;border:1px dashed #c98a1b;border-radius:12px;padding:8px 12px;line-height:1.5;white-space:normal;word-break:keep-all;text-align:center}
 .login-box.login-spot{animation:loginSpot 1.2s ease-in-out infinite}
 /* 목회홈페이지 동그란 버튼: 백성현 이름으로 로그인했을 때만 로그인 박스 아래에 보입니다 */
 #pastor-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f4a3f;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.92rem;font-weight:800;line-height:1.25;text-align:center}
@@ -5760,7 +5760,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const inp = box.querySelector('[data-role="login-name"]'); if(inp) inp.focus();
       return;
     }
-    box.innerHTML = `<span class="login-guide">🔐 아래 빈칸에 <b>휴대폰 뒷자리 네 자리</b>를 넣으세요</span><select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="휴대폰 뒷자리 4자리" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
+    box.innerHTML = `<span class="login-guide">🔐 <b>휴대폰 뒷자리 네 자리</b>를 넣은 후<br>로그인 버튼을 누르세요</span><select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="text" inputmode="numeric" autocomplete="off" placeholder="휴대폰 뒷자리 4자리" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
     // (예전에 10초 동안 띄우던 '처음 오신분은…' 쪽지는 박스 안 안내와 같은 말이라 뺐습니다)
   }
   let loginHintDone = false;
@@ -6186,6 +6186,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       if(e.target.matches('[data-role="login-kind"]')){
         const w = box.querySelector('[data-role="remember-wrap"]');
         if(w) w.hidden = e.target.value !== 'gen';
+        // 휴대폰 뒷자리는 숫자가 그대로 보이게, 관리자 비밀번호는 ●●●●로 가립니다
+        const pw = box.querySelector('[data-role="login-pw"]');
+        if(pw){ const adm = e.target.value === 'adm'; pw.type = adm ? 'password' : 'text'; pw.inputMode = adm ? 'text' : 'numeric'; pw.placeholder = adm ? '관리자 비밀번호' : '휴대폰 뒷자리 4자리'; }
       }
     });
     box.addEventListener('keydown', e => {
