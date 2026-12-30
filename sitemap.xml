@@ -7,6 +7,38 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://gmgc.kr/about/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/worship/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/visit/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/bible/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/music/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/photo/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/articles/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/bulletin/</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://gmgc.kr/p/9c061690-9ba8-47aa-8638-9352755f41c9.html</loc>
     <lastmod>2026-12-29</lastmod>
     <priority>0.6</priority>
