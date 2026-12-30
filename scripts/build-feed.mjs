@@ -31,19 +31,35 @@ async function getBoard(board){
   return data.filter(p => p && p.id && /^[\w-]+$/.test(String(p.id)) && Number(p.createdAt) > 0);
 }
 
+// 사진 게시판 등은 본문에 {"images":[…], "videos":[…], "desc":"…"} 형태로 저장되어 있어 풀어서 씁니다
+function parts(p){
+  let text = clean(p.body), images = [], videos = [];
+  try{
+    const d = JSON.parse(text);
+    if(d && typeof d === 'object' && !Array.isArray(d)){
+      text = String(d.desc || '');
+      images = (Array.isArray(d.images) ? d.images : []).filter(u => typeof u === 'string' && isImg(u));
+      videos = (Array.isArray(d.videos) ? d.videos : []).filter(u => typeof u === 'string');
+    }
+  }catch(_){}
+  if(p.fileUrl && /^image\//.test(String(p.fileType || '')) && isImg(String(p.fileUrl))) images.unshift(String(p.fileUrl));
+  return { text: clean(text), images, videos };
+}
 function postPage(p){
   const b = BOARDS[p.board];
   const title = oneLine(p.title, 120) || `${b.name} ${new Date(p.createdAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}`;
-  const desc = oneLine(p.body, 150) || `${CHURCH} ${b.name}: ${title}`;
+  const P = parts(p);
+  const desc = oneLine(P.text, 150) || `${CHURCH} ${b.name}: ${title}`;
   const url = `${SITE}/p/${p.id}.html`;
   const date = new Date(p.createdAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' });
   const link = clean(p.link).trim();
-  let media = '';
-  if(isImg(link)) media = `<p><img src="${esc(link)}" alt="${esc(title)}" loading="lazy"></p>`;
+  let media = P.images.slice(0, 30).map(u => `<p><img src="${esc(u)}" alt="${esc(title)}" loading="lazy"></p>`).join('\n');
+  media += P.videos.map(u => ytId(u) ? `<p><a href="https://www.youtube.com/watch?v=${ytId(u)}" rel="noopener">▶ 영상 보기</a></p>` : '').join('');
+  if(isImg(link)) media += `<p><img src="${esc(link)}" alt="${esc(title)}" loading="lazy"></p>`;
   else if(ytId(link)) media = `<p><a href="https://www.youtube.com/watch?v=${ytId(link)}" rel="noopener">▶ 유튜브에서 보기</a></p>`;
   else if(/^https?:\/\//.test(link)) media = `<p><a href="${esc(link)}" rel="noopener">관련 링크 열기</a></p>`;
-  const body = esc(clean(p.body).trim()).replace(/\n/g, '<br>\n');
-  const ogImg = isImg(link) ? link : `${SITE}/icon-512.png`;
+  const body = esc(P.text.trim()).replace(/\n/g, '<br>\n');
+  const ogImg = P.images[0] || (isImg(link) ? link : `${SITE}/icon-512.png`);
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -96,7 +112,7 @@ for(const f of readdirSync('p')) if(f.endsWith('.html') && !keep.has(f)) unlinkS
 const items = all.slice(0, RSS_MAX).map(p => {
   const b = BOARDS[p.board];
   const title = oneLine(p.title, 120) || b.name;
-  const desc = oneLine(p.body, 300) || `${CHURCH} ${b.name}`;
+  const desc = oneLine(parts(p).text, 300) || `${CHURCH} ${b.name}`;
   return `  <item>
     <title>${esc(`[${b.name}] ${title}`)}</title>
     <link>${SITE}/p/${p.id}.html</link>
