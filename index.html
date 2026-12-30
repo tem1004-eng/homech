@@ -5761,8 +5761,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       return;
     }
     box.innerHTML = `<span class="login-guide">🔐 비밀번호: <b>휴대폰 뒷자리 네 자리</b>를 넣으세요</span><select data-role="login-kind" aria-label="로그인 종류"><option value="gen">일반</option><option value="adm">관리자</option></select><input data-role="login-pw" type="password" placeholder="휴대폰 뒷자리 4자리" maxlength="30" aria-label="비밀번호"><button type="button" class="login-btn" data-login="in">로그인</button><span class="login-err" data-role="login-err"></span>`;
-    // 처음 들어온 분께 로그인 방법을 10초 동안 로그인 박스 위에 보여 줍니다 (쪽을 열 때 한 번)
-    if(!loginHintDone){ loginHintDone = true; showLoginHint(box); }
+    // (예전에 10초 동안 띄우던 '처음 오신분은…' 쪽지는 박스 안 안내와 같은 말이라 뺐습니다)
   }
   let loginHintDone = false;
   function showLoginHint(box){
