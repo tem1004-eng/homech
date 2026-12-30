@@ -359,7 +359,7 @@ body.admin-login .vh-pick{margin-left:14px;color:#a66b00;font-weight:700}
 @media (max-width:640px){
   .bb-fixed{gap:4px;padding:6px 6px}
   .bb-fixed .bb-sel{display:none}
-  .bb-fixed.bb-open .bb-sel{display:flex;width:100%;justify-content:center}
+  .bb-fixed.bb-open .bb-sel{display:flex;width:100%;justify-content:center;flex-wrap:wrap}
   .bb-fixed .bb-btns .mini,.bb-fixed .bb-btns .btn{padding:7px 8px;font-size:.8rem;min-height:36px}
   .bb-fold{display:inline-block;padding:7px 9px;font-size:.8rem;min-height:36px}
   .bb-fixed .bb-btns .bb-fold{display:inline-block}
@@ -6346,6 +6346,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
           <select data-bb="book" aria-label="책"></select>
           <select data-bb="ch" aria-label="장"></select>
           <span class="fz-group"><button class="mini" type="button" data-bb="fzdown" aria-label="글자 더작게">가−</button><button class="mini" type="button" data-bb="fzup" aria-label="글자 더크게">가+</button><button class="mini" type="button" data-bb="bold" aria-pressed="false">굵게</button></span>
+          <button class="mini" type="button" data-bb="copybook">📋 복사</button>
         </div>
         <div class="bb-btns">
           <button class="mini" type="button" data-bb="prev">‹ 이전</button>
@@ -6362,10 +6363,6 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       <div class="bible-bar">
         <select data-bb="book" aria-label="책"></select>
         <select data-bb="ch" aria-label="장"></select>
-        <button class="mini" type="button" data-bb="prev">‹ 이전 장</button>
-        <button class="mini bb-next" type="button" data-bb="next">다음 장 ›</button>
-        <span class="fz-group"><button class="mini" type="button" data-bb="fzdown" aria-label="글자 더작게">가 더작게</button><button class="mini" type="button" data-bb="fzup" aria-label="글자 더크게">가 더크게</button><button class="mini" type="button" data-bb="bold" aria-pressed="false">굵게</button></span>
-        <button class="mini" type="button" data-bb="copybook">📋 본문 복사</button>
       </div>
       <div class="bible-tts">
         <button class="btn" type="button" data-bb="play">🔊 읽기 시작</button>
