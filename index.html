@@ -1858,6 +1858,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
     if(name === 'event') renderEventBoard();
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
+    if(typeof placePastorLink === 'function') placePastorLink();
     document.querySelectorAll('nav a, .brand a.bible-top').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
     document.querySelectorAll('.cal-top').forEach(a => a.classList.toggle('current', name === 'calendar'));
     if(name === 'about') showAb(abPane);
@@ -5399,12 +5400,14 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const a = document.getElementById('pastor-link'), f = document.getElementById('febc-link'), box = document.getElementById('login-box');
     if(!box) return;
     const cur = loginGet(), up = window.scrollY > 160;
+    // 동그란 버튼들은 메인 홈 화면에서만 보입니다 (성경읽기 등 다른 화면에서는 버튼을 가리지 않도록 숨깁니다)
+    const offHome = typeof route_current !== 'undefined' && route_current != null && route_current !== 'home';
     const r = box.getBoundingClientRect();
     const head = document.querySelector('header.site').getBoundingClientRect();
     const top = Math.max(r.bottom, head.bottom) + 10 + 'px', vw = document.documentElement.clientWidth;
     let right = r.right;   // 버튼을 로그인 박스 오른쪽 끝부터 왼쪽으로 차례로 놓습니다
     if(a){
-      a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || up;
+      a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || up || offHome;
       if(!a.hidden){
         const w = a.offsetWidth, left = Math.max(10, Math.min(right - w, vw - w - 10));
         a.style.top = top; a.style.left = left + 'px'; right = left - 10;
@@ -5421,7 +5424,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     // 대구 극동방송 버튼: 누구에게나 보입니다 (목회홈페이지 버튼이 있으면 그 왼쪽에)
     if(f){
-      f.hidden = up && !f.classList.contains('on');   // 방송을 듣는 중에는 화면을 내려도 버튼이 보여서 다시 열 수 있습니다
+      f.hidden = offHome || (up && !f.classList.contains('on'));   // 방송을 듣는 중에는 화면을 내려도 버튼이 보여서 다시 열 수 있습니다
       if(!f.hidden){
         const w = f.offsetWidth;
         f.style.top = top; f.style.left = Math.max(10, Math.min(right - w, vw - w - 10)) + 'px';
