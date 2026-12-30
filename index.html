@@ -6834,6 +6834,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const nx = L ? nextChapterOf(L.bi, L.c) : null;
       if(L && nx){
         planNext = nx;
+        introOpen(nx);   // 본문 화면도 그 다음 장으로 펼쳐 둡니다
         box.hidden = false;
         box.innerHTML = `<div class="bb-resume-txt">통독표에 <b>${esc(BOOK_NAMES[L.bi])} ${L.c}장</b>까지 체크되었습니다. 그다음장부터 읽을까요?</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button></div>`;
         return;
@@ -6841,7 +6842,14 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     const rsVerses = rs ? ((BIBLE[rs.bi] && BIBLE[rs.bi].chapters[rs.c - 1]) || []) : [];
     const rsDone = !rs || (rec && rec.read && rec.read[rs.bi + '-' + rs.c]) || rs.v + 1 >= rsVerses.length;
-    if(rsDone){ paintIdleBox(box); return; }   // 이어 읽을 자리가 없으면 지금 위치를 보여 줍니다
+    if(rsDone){
+      // 마지막에 읽던 장을 다 읽은 경우: 성경읽기에 들어오면 창세기 1장이 아니라 가장 최근에 읽은 장의 다음 장을 펼칩니다
+      if(bbIntro && rec){
+        const L = lastCheckedChapter(rec), nx = L ? nextChapterOf(L.bi, L.c) : null;
+        if(nx){ planNext = nx; introOpen(nx); }
+      }
+      paintIdleBox(box); return;   // 지금 펼쳐 둔 위치를 보여 줍니다
+    }
     const { bi, c, v } = rs;
     box.hidden = false;
     box.innerHTML = `<div class="bb-resume-txt">지난번 <b>${esc(BOOK_NAMES[bi])} ${c}장 ${v + 1}절</b>을 읽었습니다${bbHintHTML()}</div><div class="bb-resume-btns"><button class="btn" type="button" data-bb-resume="go">이어서 읽기</button></div>`;
@@ -6858,6 +6866,14 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
   }
   // 통독표 기준 안내에서 '이어서 읽기'를 누르면 그다음 장의 첫 절부터 읽습니다
   var planNext = null;
+  // 들어왔을 때 본문을 이어 읽을 장으로 한 번만 펼칩니다 (그 뒤에 직접 다른 장을 고르면 그대로 둡니다)
+  let introOpenKey = '';
+  function introOpen(nx){
+    const k = nx.bi + '-' + nx.c;
+    if(introOpenKey === k || (hasTTS() && speechSynthesis.speaking)) return;
+    introOpenKey = k;
+    bbSetPos(nx.bi, nx.c, false, true);
+  }
   function lastCheckedChapter(rec){
     let best = null, bestT = 0;
     Object.keys(rec.read || {}).forEach(k => {
