@@ -109,7 +109,7 @@ nav li{flex:0 0 auto}
 nav a.nav-btn{display:inline-flex;align-items:center;gap:clamp(3px,.35vw,6px);padding:clamp(5px,.45vw,8px) clamp(7px,.75vw,13px);border-radius:999px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;text-decoration:none;font-size:clamp(.68rem,.5vw + .3rem,.92rem);font-weight:600;letter-spacing:-.01em;border:0;box-shadow:0 4px 12px rgba(40,30,10,.14);transition:transform .15s ease,box-shadow .15s ease;white-space:nowrap}
 nav a.nav-btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(40,30,10,.20);color:#fff}
 nav a.nav-btn .ic{font-size:clamp(.66rem,.45vw + .25rem,.9rem);line-height:1}
-nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px rgba(40,30,10,.20)}
+.brand a.about-top.current,nav a.nav-btn.current{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1),0 6px 16px rgba(40,30,10,.20)}
 
 .view{display:none}
 .view.active{display:block}
@@ -468,6 +468,7 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 /* 성경읽기 버튼: 맨 왼쪽 교회 이름 상자 오른쪽에 두고, 같은 두께(높이)로 맞춥니다 */
 .brand a.bible-top{position:relative;display:inline-flex;align-items:center;align-self:stretch;gap:8px;padding:8px 18px;border-radius:18px;text-decoration:none;color:#fff;flex:0 0 auto;white-space:nowrap;font-size:1.1rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 8px 22px rgba(40,30,10,.22)}
 .brand a.bible-top .ic{font-size:1.3rem;line-height:1}
+.brand a.about-top{margin:0!important}
 .brand a.bible-top::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%) -150% 0/250% 100% no-repeat;animation:navSheen 2.8s ease-in-out infinite}
 .brand a.bible-top:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(40,30,10,.30);color:#fff}
 .brand a.bible-top .nav-tip{z-index:60;left:0;transform:translate(0,10px) scale(.96);transform-origin:top left;white-space:normal;letter-spacing:0;font-size:.86rem;font-weight:400;line-height:1.7}
@@ -1328,11 +1329,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         <strong>구미은혜로교회</strong>
       </a>
       <a class="nav-btn bible-top" href="#bible" style="--c1:#5a6b3a;--c2:#8a9e5c"><span class="ic">📜</span>성경읽기<span class="nav-tip"><b>성경읽기</b>성경을 읽고 소리로 들으며, 통독표로 읽은 장을 확인하고 이어읽기를 할 수 있습니다. 구약·신약을 다 읽으면 축하 노래가 나옵니다.</span></a>
+      <a class="nav-btn bible-top about-top" href="#about" style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span>교회소개<span class="nav-tip"><b>교회소개</b>교회 비전과 섬기는 분들을 소개하고, 예배안내 · 주보 · 말씀카드를 한곳에서 볼 수 있습니다.</span></a>
       <button class="yt-last" id="yt-last" type="button"><span class="yl-lbl"><span class="yl-a">🎬 최근예배영상보기</span></span></button>
     </div>
     <nav>
       <ul>
-        <li><a class="nav-btn" href="#about" style="--c1:#7a5c2e;--c2:#b08a4f"><span class="ic">🏛</span>교회소개<span class="nav-tip"><b>교회소개</b>교회 비전과 섬기는 분들을 소개하고, 예배안내 · 주보 · 말씀카드를 한곳에서 볼 수 있습니다.</span></a></li>
         <li><a class="nav-btn nav-big" id="praise-nav" href="#music" style="--c1:#2f7f85;--c2:#4fb0b5"><span class="ic">🎵</span>찬양<span class="nav-tip"><b>찬양</b>찬양 게시판의 곡들을 가운데 창에서 차례대로 이어서 들을 수 있습니다.</span></a></li>
         <li><a class="nav-btn" href="#photo" style="--c1:#6a4f8c;--c2:#9177b8"><span class="ic">📷</span>사진<span class="nav-tip"><b>사진</b>교회 행사 사진과 말씀 이미지를 모아 볼 수 있습니다.</span></a></li>
         <li><a class="nav-btn" href="#articles" style="--c1:#a0672b;--c2:#d18a4a"><span class="ic">📖</span>좋은 글<span class="nav-tip"><b>좋은 글</b>남기고 싶은 글과 이미지 글을 모아 읽을 수 있습니다.</span></a></li>
@@ -1857,7 +1858,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
     if(name === 'event') renderEventBoard();
     if(typeof placeBibleLogin === 'function') placeBibleLogin();
-    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
+    document.querySelectorAll('nav a, .brand a.bible-top').forEach(a => a.classList.toggle('current', a.getAttribute('href') === '#' + name));
     document.querySelectorAll('.cal-top').forEach(a => a.classList.toggle('current', name === 'calendar'));
     if(name === 'about') showAb(abPane);
     else {
