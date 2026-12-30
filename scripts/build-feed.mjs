@@ -1,6 +1,6 @@
 // 홈페이지 게시판 글을 모아 네이버·구글이 읽을 수 있는 RSS(rss.xml)와 글마다 작은 페이지(p/글번호.html)를 만듭니다.
 // GitHub Actions(.github/workflows/feed.yml)가 몇 시간마다 자동으로 실행합니다. 직접 실행: node scripts/build-feed.mjs
-import { writeFileSync, mkdirSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readdirSync, unlinkSync, existsSync, readFileSync } from 'node:fs';
 
 const API = 'https://script.google.com/macros/s/AKfycbz7Gm8pYAk0qEbsIw1dfTOEptty2VNiifv4epvspwvFIEMZuCN6l4o1VnSCTLedsSDw/exec';
 const SITE = 'https://gmgc.kr';
@@ -136,7 +136,79 @@ ${items}
 </rss>
 `);
 
-// 사이트맵: 첫 화면 + 글 페이지
+// ---------- 메뉴별 페이지 (gmgc.kr/about/ 등): 검색에서 메뉴마다 따로 나오도록 ----------
+// 교회 정보는 홈페이지(index.html)에 적힌 내용을 그대로 읽어 씁니다. 홈페이지를 고치면 다음 실행 때 함께 바뀝니다.
+const home = readFileSync('index.html', 'utf8');
+const strip = h => String(h || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const listPairs = id => { const m = new RegExp(`<ul id="${id}">([\\s\\S]*?)</ul>`).exec(home); if(!m) return [];
+  return [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(x => { const sp = [...x[1].matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map(y => strip(y[1])).filter(t => t && t !== '✝'); return sp; }).filter(a => a.length >= 2); };
+const intro = strip((/<div class="about-intro">([\s\S]*?)<\/div>/.exec(home) || [])[1]);
+const welcome = strip((/환영합니다<\/div>([\s\S]*?)<\/div>/.exec(home) || [])[1]);
+const times = (() => { const m = /<table class="times">([\s\S]*?)<\/table>/.exec(home); if(!m) return [];
+  return [...m[1].matchAll(/<tr><td>([\s\S]*?)<\/td><td>([\s\S]*?)<\/td><td>([\s\S]*?)<\/td><\/tr>/g)].map(x => [strip(x[1]), strip(x[2]), strip(x[3])]); })();
+const ld = (() => { try{ return JSON.parse((/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home) || [])[1]); }catch(_){ return {}; } })();
+const addr = ld.address ? `${ld.address.addressRegion} ${ld.address.addressLocality} ${ld.address.streetAddress}` : '경상북도 구미시 금오시장로8길 20';
+const tel = ld.telephone || '070-7138-0691';
+const parking = strip((/<h3>주차 안내<\/h3><p>([\s\S]*?)<\/p>/.exec(home) || [])[1]);
+const mapQ = encodeURIComponent(addr.replace(/^경상북도 /, ''));
+const tableHTML = rows => `<table>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+const pairsHTML = rows => `<ul class="pairs">${rows.map(r => `<li><b>${esc(r[0])}</b> ${esc(r.slice(1).join(' '))}</li>`).join('')}</ul>`;
+const postList = (board, n) => { const L = all.filter(p => p.board === board).slice(0, n); if(!L.length) return '<p>아직 올라온 글이 없습니다.</p>';
+  return `<ul class="posts">${L.map(p => { const t = oneLine(p.title, 80) || oneLine(parts(p).text, 40) || BOARDS[board].name; return `<li><a href="/p/${p.id}.html">${esc(t)}</a> <span>${new Date(p.createdAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}</span></li>`; }).join('')}</ul>`; };
+const SECTIONS = [
+  { path: 'about', route: 'about', name: '교회소개', title: `교회소개 - ${CHURCH} (대한예수교장로회 합동)`,
+    desc: intro || `${FULL} 소개입니다.`,
+    html: () => `<p>${esc(intro)}</p><h2>우리의 비전</h2>${pairsHTML(listPairs('vision-list'))}<h2>섬기는 분들</h2>${pairsHTML(listPairs('staff-list'))}<h2>섬기는 사역</h2>${pairsHTML(listPairs('mission-list'))}${welcome ? `<h2>환영합니다</h2><p>${esc(welcome)}</p>` : ''}` },
+  { path: 'worship', route: 'about', name: '예배안내', title: `예배시간 안내 - ${CHURCH} | 구미 교회 주일예배 · 수요예배 · 새벽기도`,
+    desc: `${CHURCH} 예배 시간: ` + times.map(r => `${r[0]} ${r[1]}`).join(', '),
+    html: () => `<h2>예배 시간</h2>${tableHTML([['예배', '시간', '장소'], ...times])}<p>모든 예배는 2층 본당에서 드립니다. 처음 오신 분은 1층 입구에서 안내받으실 수 있습니다.</p><p>주일 낮, 수요일 저녁, 새벽기도회 시간에는 홈페이지 첫 화면에서 실시간 예배를 볼 수 있습니다.</p>` },
+  { path: 'visit', route: 'visit', name: '오시는 길', title: `오시는 길 - ${CHURCH} | ${addr}`,
+    desc: `${CHURCH} 주소: ${addr}, 전화 ${tel}. ${parking}`,
+    html: () => `<h2>주소</h2><p>${esc(addr)} (우편번호 ${esc((ld.address || {}).postalCode || '39229')})</p><h2>연락처</h2><p><a href="tel:${esc(tel.replace(/-/g, ''))}">${esc(tel)}</a></p>${parking ? `<h2>주차 안내</h2><p>${esc(parking)}</p>` : ''}<p><a href="https://map.naver.com/v5/search/${mapQ}" rel="noopener">네이버 지도로 보기</a> · <a href="https://map.kakao.com/link/search/${mapQ}" rel="noopener">카카오맵으로 보기</a></p>` },
+  { path: 'bible', route: 'bible', name: '성경읽기', title: `성경읽기 · 성경통독 - ${CHURCH}`,
+    desc: `${CHURCH} 홈페이지에서 성경을 읽고 소리로 듣고, 각장 통독표로 읽은 장을 기록하며 함께 성경통독을 합니다.`,
+    html: () => `<p>${CHURCH} 홈페이지의 성경읽기에서는 성경 66권을 장별로 읽을 수 있습니다.</p><ul><li>🔊 읽기 시작: 성경을 소리로 읽어 줍니다 (속도 조절 가능)</li><li>✅ 각장 통독표: 읽은 장이 자동으로 기록됩니다</li><li>⏩ 이어읽기: 지난번에 멈춘 곳부터 이어서 읽습니다</li><li>🎤 음성명령: "읽기 시작", "다음", "정지"라고 말하면 그대로 움직입니다</li><li>👁 눈으로 성경읽기: 소리 없이 읽어도 기록됩니다</li></ul><p>성도들이 함께 성경 30독을 목표로 통독하고 있습니다.</p>` },
+  { path: 'music', route: 'music', name: '찬양', title: `찬양 - ${CHURCH}`, desc: `${CHURCH} 찬양 게시판: 성도들이 함께 듣는 찬양 모음입니다.`, html: () => `<h2>최근 찬양</h2>${postList('music', 40)}` },
+  { path: 'photo', route: 'photo', name: '사진', title: `교회 사진 - ${CHURCH}`, desc: `${CHURCH} 행사 사진과 말씀 이미지 모음입니다.`, html: () => `<h2>최근 사진</h2>${postList('photo', 40)}` },
+  { path: 'articles', route: 'articles', name: '좋은 글', title: `좋은 글 - ${CHURCH}`, desc: `${CHURCH} 좋은 글 게시판: 함께 나누고 싶은 글을 모았습니다.`, html: () => `<h2>최근 글</h2>${postList('articles', 40)}` },
+  { path: 'bulletin', route: 'bulletin', name: '주보', title: `주보 · 말씀카드 - ${CHURCH}`, desc: `${CHURCH} 주일 주보와 말씀카드입니다.`, html: () => `<h2>주보</h2>${postList('bulletin', 20)}<h2>말씀카드</h2>${postList('wordcard', 20)}` },
+];
+const navHTML = SECTIONS.map(x => `<a href="/${x.path}/">${esc(x.name)}</a>`).join('');
+for(const sec of SECTIONS){
+  const url = `${SITE}/${sec.path}/`;
+  mkdirSync(sec.path, { recursive: true });
+  writeFileSync(`${sec.path}/index.html`, `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(sec.title)}</title>
+<meta name="description" content="${esc(oneLine(sec.desc, 160))}">
+<link rel="canonical" href="${url}">
+<link rel="alternate" type="application/rss+xml" title="${CHURCH} 새 글" href="${SITE}/rss.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${CHURCH}">
+<meta property="og:title" content="${esc(sec.title)}">
+<meta property="og:description" content="${esc(oneLine(sec.desc, 160))}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/icon-512.png">
+<style>body{margin:0;background:#faf7f0;color:#2b2418;font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.8}main{max-width:760px;margin:0 auto;padding:24px 18px 60px}.top{font-weight:800;color:#5a4426;text-decoration:none;font-size:1.1rem}nav{margin:14px 0 6px;display:flex;flex-wrap:wrap;gap:6px}nav a{padding:4px 12px;border-radius:999px;background:#efe6d4;color:#5a4426;text-decoration:none;font-size:.9rem}h1{font-size:1.7rem;margin:18px 0 6px}h2{font-size:1.2rem;margin:26px 0 8px;color:#5a4426}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5dfd3;padding:8px 6px}.pairs{list-style:none;padding:0}.pairs li{padding:4px 0}.posts{padding-left:18px}.posts span{color:#8a7a60;font-size:.85rem}.go{display:inline-block;margin-top:28px;padding:12px 22px;border-radius:999px;background:#5a6b3a;color:#fff;text-decoration:none;font-weight:700}footer{margin-top:40px;color:#7a6a50;font-size:.85rem}</style>
+</head>
+<body>
+<main>
+<a class="top" href="${SITE}/">✝ ${CHURCH}</a>
+<nav>${navHTML}</nav>
+<h1>${esc(sec.name)}</h1>
+${sec.html()}
+<a class="go" href="${SITE}/#${sec.route}">${CHURCH} 홈페이지에서 ${esc(sec.name)} 열기 →</a>
+<footer>${FULL} · ${esc(addr)} · ${esc(tel)}</footer>
+</main>
+</body>
+</html>
+`);
+}
+
+// 사이트맵: 첫 화면 + 메뉴 페이지 + 글 페이지
 const day = t => new Date(Number(t)).toISOString().slice(0, 10);
 writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -146,6 +218,10 @@ writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+${SECTIONS.map(x => `  <url>
+    <loc>${SITE}/${x.path}/</loc>
+    <priority>0.8</priority>
+  </url>`).join('\n')}
 ${all.map(p => `  <url>
     <loc>${SITE}/p/${p.id}.html</loc>
     <lastmod>${day(p.createdAt)}</lastmod>
