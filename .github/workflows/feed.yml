@@ -1,0 +1,30 @@
+# 홈페이지 새 글을 모아 rss.xml · 글 페이지(p/) · sitemap.xml 을 자동으로 만듭니다 (네이버·구글 검색 등록용)
+name: RSS 피드 만들기
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # 3시간마다
+  workflow_dispatch:          # GitHub 의 Actions 탭에서 직접 실행할 수도 있습니다
+  push:
+    branches: [main]
+    paths: ['scripts/build-feed.mjs', '.github/workflows/feed.yml']
+permissions:
+  contents: write
+concurrency:
+  group: feed
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-feed.mjs
+      - name: 바뀐 것이 있으면 올리기
+        run: |
+          git add -A p rss.xml sitemap.xml
+          if git diff --cached --quiet; then echo "바뀐 글 없음"; exit 0; fi
+          git -c user.name="feed-bot" -c user.email="feed-bot@users.noreply.github.com" commit -m "RSS 피드·글 페이지 자동 갱신"
+          git pull --rebase origin main
+          git push origin HEAD:main
