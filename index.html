@@ -515,6 +515,11 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .msg-b.adm{margin-right:auto}
 .msg-meta{font-size:.72rem;color:var(--muted);margin-top:4px}
 .msg-read{font-size:.72rem;color:#2f7d4f;font-weight:700;margin-top:2px}
+.wc-show{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(18,10,30,.82);animation:wcBg .5s;cursor:pointer}.wc-show[hidden]{display:none}
+.wc-show img{height:min(80vh,calc(88vw*16/9));aspect-ratio:9/16;border-radius:18px;box-shadow:0 0 0 3px #ffe9b0,0 0 60px #ffd27a,0 20px 50px #000;animation:wcIn .9s cubic-bezier(.2,1.4,.4,1)}
+.wc-show.bye{opacity:0;transition:opacity 1s}.wc-show.bye img{transform:scale(1.08);transition:transform 1s}
+.wc-show p{display:flex;gap:10px;margin:0}.wc-show a,.wc-show button{font:inherit;font-weight:700;padding:9px 20px;border:0;border-radius:999px;background:#ffd98a;color:#3a1230;text-decoration:none;cursor:pointer}
+@keyframes wcBg{from{opacity:0}}@keyframes wcIn{from{opacity:0;transform:scale(.5) rotate(-8deg)}}@media(prefers-reduced-motion:reduce){.wc-show,.wc-show img{animation:none}}
 .msg-pic{display:block;margin:2px 0 8px}.msg-pic img{display:block;width:100%;max-width:320px;min-height:120px;border-radius:10px;background:#eee6d2}.msg-pic a{display:inline-block;margin-top:6px;font-size:.9rem}
 .msg-wc{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.msg-wc img{width:46px;height:82px;object-fit:cover;border-radius:6px;flex:none}.msg-wc>div{flex:1;min-width:0}.msg-wc select{width:100%;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;margin-top:4px}.msg-wc .ok{color:#1f6b45;font-weight:700}.msg-wc .bad{color:#a3132f}
 .msg-note{font-size:.85rem;color:var(--muted);margin:6px 0}
@@ -1706,6 +1711,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 <div id="adm-overlay" aria-hidden="true"><div id="adm-box" role="dialog" aria-modal="true"></div></div>
 <div id="photo-lb" class="lb-overlay" aria-hidden="true"><div class="lb-box" role="dialog" aria-modal="true" aria-label="사진 보기"><button type="button" class="lb-x" data-lb-act="close" aria-label="닫기">✕</button><div class="lb-stage"><button type="button" class="lb-nav lb-prev" data-lb-act="prev" aria-label="이전 사진" hidden>‹</button><img class="lb-img" alt="" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}"><button type="button" class="lb-nav lb-next" data-lb-act="next" aria-label="다음 사진" hidden>›</button></div><div class="lb-count"></div><div class="lb-thumbs"></div></div></div>
 <div class="bb-memo" id="mgmt-overlay" hidden><div class="bb-memo-box" style="width:min(92vw,360px)"><div class="bb-memo-head"><b>관리</b><button type="button" class="bb-memo-x" data-mg="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="mgmt-body"></div></div></div>
+<div class="wc-show" id="wc-show" role="dialog" aria-label="내가 뽑은 말씀카드" hidden></div>
 <div class="bb-memo" id="msg-pop" hidden><div class="bb-memo-box" style="width:min(94vw,520px)"><div class="bb-memo-head"><b>📨 관리자 메세지가 도착했습니다</b><button type="button" class="bb-memo-x" data-pop="close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-pop-body"></div></div></div>
 <div class="bb-memo" id="msg-overlay" hidden><div class="bb-memo-box" style="width:min(94vw,580px)"><div class="bb-memo-head"><b id="msg-title">✉️ 메세지</b><button type="button" class="bb-memo-x" id="msg-close" aria-label="닫기">✕</button></div><div class="bb-memo-body" id="msg-body"></div></div></div>
 <div id="bstat-overlay" aria-hidden="true"><div id="bstat-box" role="dialog" aria-modal="true" aria-labelledby="bstat-title"><div class="guide-head"><h3 id="bstat-title">📖 성경통독 상황보기 (관리자)</h3><button type="button" class="guide-x" data-bstat="close" aria-label="닫기">✕</button></div><div class="bs-tabs"><button type="button" data-bs="day">일간</button><button type="button" data-bs="week">주간</button><button type="button" data-bs="month">월간</button><button type="button" data-bs="year">년간</button></div><div id="bstat-body"></div></div></div>
@@ -5829,7 +5835,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="msg">관리<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="draw">📖 말씀카드 추첨</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg">관리<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
       if(window.chMsg) window.chMsg.check(cur.kind === 'gen');
       return;
@@ -6260,7 +6266,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       else if(a === 'cancel'){ loginPending = null; renderLogin(); }
       else if(a === 'info'){ openAdminInfo(); }
       else if(a === 'msg'){ if(window.chMsg) window.chMsg.open(); }
-      else { loginSet(null); loginPending = null; renderLogin(); bbRefresh(); }
+      else if(a === 'draw'){ location.href = '/wordcard/'; }
+      else if(a === 'card'){ if(window.chMsg) window.chMsg.card(); }
+      else { loginSet(null); if(window.chMsg) window.chMsg.reset(); loginPending = null; renderLogin(); bbRefresh(); }
     });
     box.addEventListener('change', e => {
       if(e.target.matches('[data-role="login-kind"]')){
@@ -8142,6 +8150,40 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         openMember();
       }catch(e){ alert('보내지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
     }
+    /* 내가 뽑은 말씀카드: '말씀카드 한꺼번에 보내기'로 받은 메세지(그림 다음 줄이 📖 로 시작)에서 가장 최근 것을 씁니다 */
+    const cardIn = m => { const x = m.sender === 'adm' && /^\[사진:([\w-]{20,80})\]\n📖 /.exec(m.text); return x ? x[1] : ''; };
+    let myCard = { pw:'', id:'' }, cardTimer;
+    const cardEl = document.getElementById('wc-show');
+    function setCard(pw, messages){
+      const l = messages.map(cardIn).filter(Boolean);
+      myCard = { pw, id: l[l.length - 1] || '' };
+      const b = document.getElementById('wc-view'); if(b) b.hidden = !myCard.id;
+    }
+    function cardHide(slow){
+      clearTimeout(cardTimer);
+      if(!slow){ cardEl.hidden = true; cardEl.classList.remove('bye'); cardEl.innerHTML = ''; return; }
+      cardEl.classList.add('bye'); cardTimer = setTimeout(() => cardHide(), 1000);
+    }
+    // auto=true 이면 잠시 보여 주고 저절로 사라집니다. 그림이 다 열린 뒤에 나타나며, 사라지거나 닫히면 끝납니다
+    function cardShow(auto){
+      const cur = loginGet(), id = myCard.id; if(!id || !cur || cur.pw !== myCard.pw) return Promise.resolve(false);
+      return new Promise(done => {
+        const im = new Image(); im.alt = '내가 뽑은 말씀카드';
+        const late = setTimeout(() => { im.onload = im.onerror = null; done(false); }, 15000);
+        im.onerror = () => { clearTimeout(late); if(!auto) alert('말씀카드를 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.'); done(false); };
+        im.onload = () => {
+          clearTimeout(late);
+          const now = loginGet(); if(!now || now.pw !== myCard.pw){ done(false); return; }
+          cardHide(); cardEl.append(im);
+          if(!auto) cardEl.insertAdjacentHTML('beforeend', `<p><a href="https://drive.google.com/uc?export=download&id=${id}" target="_blank" rel="noopener">⬇ 그림 저장</a><button type="button">닫기</button></p>`);
+          cardEl.hidden = false;
+          cardEl.onclick = e => { if(e.target.closest('a')) return; cardHide(); done(true); };
+          if(auto) cardTimer = setTimeout(() => { cardHide(true); setTimeout(() => done(true), 1000); }, 6000);
+        };
+        im.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1080`;
+      });
+    }
+    document.addEventListener('keydown', e => { if(e.key === 'Escape' && !cardEl.hidden) cardEl.click(); });
     // 로그인 후(자동 로그인 포함)에는 안 읽은 관리자 메세지를 가운데 팝업으로 보여 줍니다. 3분마다의 확인은 빨간 점만 갱신합니다.
     let popBusy = false;
     // 관리자: 회원들이 보낸 안 읽은 메세지 수를 빨간 숫자로 보여 줍니다
@@ -8162,17 +8204,22 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         const out = await postJSON({ action:'msgCount', password: cur.pw });
         if(!out.ok) return;
         setDot(out.unread);
-        if(pop && out.unread > 0) await showPopup(out.unread);
+        setCard(cur.pw, out.messages || []);
+        // 로그인할 때 한 번(자동 로그인은 창을 새로 열 때 한 번) 말씀카드가 나타났다가 사라집니다
+        let seen = false;
+        if(pop && myCard.id && !cardSeen(cur.pw)){ seen = await cardShow(true); if(seen) cardSeen(cur.pw, true); }
+        if(pop && out.unread > 0) await showPopup(out.unread, seen);
       }catch(e){}
       finally{ popBusy = false; }
     }
     // 안 읽은 관리자 메세지를 팝업에 보여 주고 읽음 처리합니다
-    async function showPopup(unread){
+    const cardSeen = (pw, put) => { try{ if(put) sessionStorage.setItem('chCardSeen', hashStr(pw)); return sessionStorage.getItem('chCardSeen') === hashStr(pw); }catch(e){ return false; } };
+    async function showPopup(unread, cardDone){
       const cur = loginGet(); if(!cur) return;
       const out = await postJSON({ action:'msgMine', password: cur.pw });
       if(!out.ok) return;
-      const adm = out.messages.filter(m => m.sender === 'adm').slice(-unread);
-      if(!adm.length) return;
+      const adm = out.messages.filter(m => m.sender === 'adm').slice(-unread).filter(m => !(cardDone && cardIn(m) === myCard.id));
+      if(!adm.length){ setDot(0); return; }
       const pb = document.getElementById('msg-pop-body');
       pb.innerHTML = adm.map(m => bubble(m, false)).join('') +
         `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">${out.canReply ? '<button type="button" class="btn" data-pop="reply">답장하기</button>' : ''}<button type="button" class="mini" data-pop="close">확인</button></div>`;
@@ -8384,7 +8431,10 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 
     window.chMsg = {
       open(){ const cur = loginGet(); if(!cur) return; if(cur.kind === 'adm') adminInbox(); else openMgmt(); },
-      check: checkCount
+      check: checkCount,
+      card(){ cardShow(false); },
+      // 로그아웃하면 다음에 로그인할 때 다시 나타나게 합니다
+      reset(){ cardHide(); myCard = { pw:'', id:'' }; try{ sessionStorage.removeItem('chCardSeen'); }catch(e){} }
     };
     setInterval(() => checkCount(false), 180000);
     checkCount(true);   // 페이지를 열 때 이미 로그인되어 있으면(자동 로그인 포함) 안 읽은 메세지를 팝업으로 보여 줍니다

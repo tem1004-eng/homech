@@ -158,6 +158,8 @@ function doPost(e) {
     if (b.action === 'memberHide') return json_(memberHide_(admin, b));
     if (b.action === 'msgSend') return json_(msgSend_(admin, b));
     if (b.action === 'msgInbox') return json_(msgInbox_(admin));
+    if (b.action === 'wcGet') return json_(wcGet_(admin));
+    if (b.action === 'wcSet') return json_(wcSet_(admin, b));
     if (b.action === 'msgThread') return json_(msgThread_(admin, b));
     if (b.action === 'msgCount') return json_(msgMember_(b, false));
     if (b.action === 'msgMine') return json_(msgMember_(b, true));
@@ -1030,6 +1032,42 @@ function msgNotifyCalendar_(name, text) {
     ev.addPopupReminder(0);
   } catch (err) {
     Logger.log('calendar message notify failed: ' + err.message);
+  }
+}
+
+/* ---------- 말씀카드 추첨 (관리자 전용) ----------
+   출석과 뽑은 카드를 한 줄에 하나씩 저장해서 휴대폰과 컴퓨터가 같은 내용을 봅니다. */
+const WC_SHEET = 'wordcard';
+const WC_HEADERS = ['key', 'json', 'at'];
+
+function wcGet_(admin) {
+  if (!admin) return { ok: false, error: 'admin only' };
+  const docs = {};
+  readRows_(ensureSheet_(WC_SHEET, WC_HEADERS)).forEach(r => { if (r.key) docs[String(r.key)] = String(r.json || ''); });
+  return { ok: true, docs: docs };
+}
+
+/* ops: [{ k: 'att/2026-12-31_…', v: '{…}' }] — v 가 비어 있으면 지웁니다 */
+function wcSet_(admin, b) {
+  if (!admin) return { ok: false, error: 'admin only' };
+  const ops = Array.isArray(b.ops) ? b.ops.slice(0, 200) : [];
+  if (!ops.length || ops.some(o => !/^(people|att|cards|conf)\/[\w-]{1,200}$/.test(String(o.k)) || String(o.v || '').length > 45000)) return { ok: false, error: 'bad request' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = ensureSheet_(WC_SHEET, WC_HEADERS), rowOf = {}, now = Date.now(), del = [];
+    readRows_(sh).forEach(r => { rowOf[String(r.key)] = r._row; });
+    const last = {};
+    ops.forEach(o => { last[String(o.k)] = String(o.v || ''); });
+    Object.keys(last).forEach(k => {
+      if (!last[k]) { if (rowOf[k]) del.push(rowOf[k]); }
+      else if (rowOf[k]) setRow_(sh, rowOf[k], { json: last[k], at: now });
+      else appendRow_(sh, { key: k, json: last[k], at: now });
+    });
+    del.sort((x, y) => y - x).forEach(n => sh.deleteRow(n));
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
   }
 }
 
