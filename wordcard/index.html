@@ -57,6 +57,7 @@ button:hover:not(:disabled){filter:brightness(1.08)}button:disabled{opacity:.45;
 .head{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:end}.head .row{flex:0 1 auto}.head .row label{flex:0 1 150px}#cards img{cursor:zoom-in}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:26px 20px;margin-top:24px}
 #cards figure{margin:0}#cards img{display:block;width:100%;aspect-ratio:9/16;border-radius:12px;background:var(--line);box-shadow:0 3px 12px #33101f30}
+#come{position:sticky;top:0;z-index:30;padding:18px 16px;text-align:center;background:#fff3d1;color:#3a1230;border-bottom:3px solid #d9a441}#come[hidden]{display:none}#come b{font-size:1.15rem}#come p{margin:6px 0 12px}#come button{width:100%;max-width:420px;font-size:1.15rem;padding:16px}
 #post{margin:18px 0;padding:16px;border:1.5px solid #e3c9cf;border-radius:14px}#log small{display:block;margin-bottom:4px}#log .sent{color:#1f6b45;font-weight:700}#log .todo{color:#a3132f}#log td button+button{margin-left:6px}#log select{max-width:160px;padding:6px}
 #log table{width:100%;border-collapse:collapse;margin:18px 0 26px}#log th,#log td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3c9cf}#log th{font-size:14px}#log td:last-child{text-align:right}#log button{padding:6px 12px;font-size:14px;white-space:nowrap}
 #cards figcaption{display:flex;gap:6px;margin-top:8px}#cards button{flex:1;padding:6px 4px;font-size:14px}
@@ -93,6 +94,8 @@ details .row{margin-top:12px}
 </style>
 </head>
 <body>
+<div id="come" hidden><b id="comet"></b><p id="comes" role="status"></p><button class="go" id="comeb"></button></div>
+
 <section class="band"><div class="in">
   <div class="head"><h1>오늘 출석부</h1><p id="total" aria-live="polite"></p></div>
   <p class="sub">출석부를 열어 오신 분의 이름을 누르면 체크됩니다. 닫으면 오신 분만 보입니다.</p>
@@ -135,6 +138,7 @@ details .row{margin-top:12px}
     <div class="row">
       <label>이름 찾기<input id="find" type="search"></label>
       <label class="pr">인쇄 크기<select id="size"><option value="9">A4에 9장</option><option value="4">A4에 4장</option></select></label>
+      <a class="go" id="tohome" target="_blank" rel="noopener" hidden>홈페이지로 보내기</a>
       <button class="go" id="zip">모두 다운로드</button>
       <button class="pr" id="print">카드 인쇄</button>
     </div>
@@ -416,8 +420,10 @@ function list(){const q=queue();
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const c=S.cards.find(c=>c.id===e.target.dataset.id);if(c)thumb(c).then(u=>e.target.src=u)}),{rootMargin:'400px'});
 const shown=()=>S.cards.filter(c=>key(c.name).includes(key($('find').value)));
 const byTurn=l=>[...l].sort((a,b)=>a.at-b.at);
-function gallery(){io.disconnect();
- const l=shown();$('log').innerHTML=l.length?`<table><thead><tr><th>순서</th><th>이름</th><th>뽑은 말씀</th><th></th></tr></thead><tbody>${byTurn(l).map((c,i)=>`<tr data-id="${esc(c.id)}"><td>${i+1}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.ref)}</td><td>${home?home.cell(c):''}<button aria-label="${esc(c.name)} 카드 저장">카드 저장</button></td></tr>`).join('')}</tbody></table>`:'';$('done').textContent=`확정된 말씀카드 ${S.cards.length}장`;$('zip').disabled=$('print').disabled=!l.length;
+// 뽑은 카드를 주소의 # 뒤에 담아 홈페이지로 넘김. # 뒤쪽은 서버로 보내지지 않음
+const cardLink=()=>{let t='';for(const b of new TextEncoder().encode(byTurn(S.cards).map(c=>[c.name,c.ref,c.at].join('|')).join('\n')))t+=String.fromCharCode(b);return'https://gmgc.kr/wordcard/#c='+btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+function gallery(){io.disconnect();$('tohome').hidden=!self.claude?.use||!S.cards.length;if(!$('tohome').hidden)$('tohome').href=cardLink();
+ const l=shown();$('log').innerHTML=l.length?`<table><thead><tr><th>순서</th><th>이름</th><th>뽑은 말씀</th><th></th></tr></thead><tbody>${byTurn(l).map((c,i)=>`<tr data-id="${esc(c.id)}"><td>${i+1}</td><td><b>${esc(c.name)}</b></td><td>${esc(c.ref)}</td><td>${home?home.cell(c):''}${canShare?`<button data-s="1" aria-label="${esc(c.name)} 카드 카톡으로 보내기">카톡 등으로 보내기</button>`:''}<button aria-label="${esc(c.name)} 카드 저장">카드 저장</button></td></tr>`).join('')}</tbody></table>`:'';$('done').textContent=`확정된 말씀카드 ${S.cards.length}장`;$('zip').disabled=$('print').disabled=!l.length;
  $('cards').innerHTML=l.map(c=>`<figure><img data-id="${esc(c.id)}" alt="${alt(c)}"><figcaption data-id="${esc(c.id)}"><button data-a="save" aria-label="그림으로 저장">저장</button><button data-a="redo">다시 뽑기</button><button data-a="del">삭제</button></figcaption></figure>`).join('')||`<p class="empty" style="grid-column:1/-1">${S.cards.length?'찾는 이름의 카드가 없습니다.':'카드를 뽑으면 여기에 모입니다.'}</p>`;
  $('cards').querySelectorAll('img').forEach(i=>io.observe(i))}
 const draw=()=>{book();list();gallery()};
@@ -507,7 +513,11 @@ $('cards').onclick=e=>{const a=e.target.dataset.a;if(e.target.dataset.id&&e.targ
  if(a==='save')saveCard(c);
  else arm(e.target,'한 번 더 누르기',()=>{S.cards=S.cards.filter(x=>x!==c);drop(c.id);save();const m=byName(c.name);
   let p;if(a==='redo'){p=m||addM(c.name,'새가족·방문',c.need);mark(p.id,true)}showFan();draw();if(p)begin(p)})};
-$('log').onclick=e=>{if(e.target.tagName!=='BUTTON'||e.target.dataset.h)return;const c=S.cards.find(c=>c.id===e.target.closest('tr').dataset.id);if(c)saveCard(c)};
+// 휴대폰의 공유 창(카카오톡, 문자 등)으로 카드 그림 보내기. 그림을 그리는 사이 허락이 풀리는 기기에서는 한 번 더 누르게 함
+const canShare=(()=>{try{return self===top&&!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch(e){return false}})(),made=new Map;
+async function shareCard(c,b){const k=c.id;let f=made.get(k);if(!f){f=new File([await jpg(c)],'wordcard.jpg',{type:'image/jpeg'});made.set(k,f)}
+ try{await navigator.share({files:[f]})}catch(e){if(e.name==='NotAllowedError'){b.textContent='한 번 더 누르기'}else if(e.name!=='AbortError')toast('이 휴대폰에서는 바로 보낼 수 없습니다. “카드 저장”을 눌러 저장한 뒤 보내 주세요.')}}
+$('log').onclick=e=>{if(e.target.tagName!=='BUTTON'||e.target.dataset.h)return;const c=S.cards.find(c=>c.id===e.target.closest('tr').dataset.id);if(!c)return;if(e.target.dataset.s)shareCard(c,e.target);else saveCard(c)};
 $('zip').onclick=()=>pack($('zip'),shown().map(c=>[`${safe(c.name)}_${safe(c.ref.replace(':','_'))}.jpg`,c]),'말씀카드_모음.zip',['말씀카드_명단.csv',new TextEncoder().encode('\ufeff번호,이름,성경 구절,말씀\r\n'+byTurn(shown()).map((c,i)=>[i+1,c.name,c.ref,c.text].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'))]);
 const plain=()=>parseV(BASE).ok.map((v,i)=>[`${String(i+1).padStart(2,'0')}_${v.ref.replace(':','_')}.jpg`,{...v,church:S.church,phrase:S.phrase}]);
 $('zip30').onclick=()=>pack($('zip30'),plain(),'말씀카드_30장.zip');
@@ -537,7 +547,13 @@ if(!S.members||(!S.members.length&&$('seed'))){S.members=[];S.att={};if($('seed'
 // 나중에 명단에 더한 이름(줄 끝에 |판 번호)은 이미 쓰던 기기에도 한 번 넣어 줌
 if($('seed')){let top=1;for(const l of $('seed').textContent.trim().split('\n')){const[g,n,v]=l.split('|');top=Math.max(top,+v||1);if((+v||1)>(S.sv||1)&&!byName(n))addM(n,g)}if(top>(S.sv||1)){S.sv=top;save()}}
 // 명단 링크(#m=...)로 열면 이름을 이 기기에 저장. # 뒤쪽은 서버로 보내지지 않음
-function fromLink(){const h=location.hash.match(/^#m=([\w-]+)$/);if(!h)return;
+function cardsIn(){const h=location.hash.match(/^#c=([\w-]+)$/);if(!h)return;
+ history.replaceState(null,'',location.pathname);
+ try{const t=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(h[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));let other=0;
+  for(const l of t.split('\n').slice(0,300)){const[n,ref,at]=l.split('|'),v=V.find(v=>v.ref===ref);if(!n||n.length>40||!v)continue;const o=cardOf(n);if(o){if(o.ref!==ref)other++;continue}
+   S.cards.push({id:uid(),name:n,need:'',want:'',theme:v.theme,ref,text:v.text,church:S.church,phrase:S.phrase,at:+at||Date.now()})}
+  S.cards.sort((a,b)=>b.at-a.at);S.come=true;save();gallery();list();book();home?.come();if(other)toast(`이 기기에 이미 다른 카드가 있는 ${other}명은 그대로 두었습니다.`)}catch(e){toast('카드 주소를 읽지 못했습니다. 주소 전체를 눌러 주세요.')}}
+function fromLink(){cardsIn();const h=location.hash.match(/^#m=([\w-]+)$/);if(!h)return;
  try{const t=new TextDecoder().decode(Uint8Array.from(atob(h[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));let n=0;
   for(const l of t.split('\n')){const[g,ns]=l.split('|');for(const x of(ns||'').split(','))if(x.trim()&&!byName(x.trim())){addM(x.trim(),g);n++}}
   save();draw();showFan();roll(true);toast(n?`성도 ${n}명의 명단을 넣었습니다.`:'명단이 이미 들어 있습니다.')}catch(x){toast('명단 링크를 읽지 못했습니다. 링크를 다시 눌러 주세요.')}
@@ -599,7 +615,7 @@ function atHome(api){
  const get=st=>{try{return JSON.parse(st.getItem('chLogin')||'null')}catch(e){return null}};
  const me=()=>{const l=get(sessionStorage)||get(localStorage);return l&&l.kind==='adm'&&l.pw?l:null};
  const call=async o=>{const l=me();if(!l)throw{code:'revoked'};const q=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...o,adminPassword:l.pw})});return q.json()};
- if(!me()){$('net').innerHTML='먼저 <a href="/">홈페이지</a>에서 관리자로 로그인한 뒤 “📖 말씀카드 추첨”을 눌러 주세요. 지금은 이 기기에만 저장되고 메세지도 보내지지 않습니다.';$('net').style.color='#a3132f';return}
+ if(!me()){home={queue(){},cell:()=>'',come(){if(!S.come||!S.cards.length)return;$('come').hidden=false;$('comet').textContent=`말씀카드 ${S.cards.length}장을 받았습니다`;$('comes').textContent='보내려면 관리자 로그인이 필요합니다. 로그인한 뒤 “📖 말씀카드 추첨”을 누르면 이 화면으로 돌아옵니다.';$('comeb').textContent='홈페이지에서 로그인하기';$('comeb').onclick=()=>{location.href='/'}}};home.come();$('net').innerHTML='먼저 <a href="/">홈페이지</a>에서 관리자로 로그인한 뒤 “📖 말씀카드 추첨”을 눌러 주세요. 지금은 이 기기에만 저장되고 메세지도 보내지지 않습니다.';$('net').style.color='#a3132f';return}
  // 저장소: 바뀐 것은 모아서 한 번에 올리고, 다른 기기에서 바뀐 것은 몇 초마다 받아 옴
  let box=null,seq=0,pend=[],subs=[];
  const tell=()=>subs.forEach(f=>f());
@@ -618,7 +634,7 @@ function atHome(api){
  // 이름이 똑같은 회원 한 명, 없으면 직분만 다른 회원 한 명. 직분이 달라 헷갈리는 동명이인이 우리 명단에 있으면 직접 고르게 함
  const find=n=>{const a=people.filter(m=>nn(m.name)===nn(n));if(a.length===1)return a[0];const b=people.filter(m=>core(m.name)===core(n));if(!b.length)return'no';return a.length||b.length>1||S.members.filter(m=>core(m.name)===core(n)).length>1?'many':b[0]};
  const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
- const mark=(c,v)=>{c.sent=v;save();gallery()};
+ const mark=(c,v)=>{c.sent=v;save();gallery();home.come()};
  async function work(){if(run)return;run=true;
   while(S.outbox.length){const o=S.outbox[0],c=S.cards.find(c=>c.id===o.id);if(!c){S.outbox.shift();keepLocal();continue}
    const w=o.due-Date.now();if(w>0){await new Promise(r=>setTimeout(r,Math.min(w,1000)));continue}
@@ -629,10 +645,16 @@ function atHome(api){
     if(!S.cards.includes(c))continue;
     const q=await call({action:'msgSend',key:m.key,text:`[사진:${o.pic}]\n📖 ${c.ref}\n${S.greet}`});if(!q.ok)throw 0;S.outbox.shift();mark(c,'ok')}
    catch(e){o.n=(o.n||0)+1;if(o.n>4){S.outbox.shift();mark(c,'fail')}else{o.due=Date.now()+4000*o.n;keepLocal()}}}
-  run=false;const f=S.cards.filter(c=>c.sent==='ok').length;$('pstat').textContent=f?`홈페이지로 보낸 카드 ${f}장`:''}
+  run=false;come();const f=S.cards.filter(c=>c.sent==='ok').length;$('pstat').textContent=f?`홈페이지로 보낸 카드 ${f}장`:''}
  const add=(c,to,wait)=>{S.outbox=S.outbox.filter(o=>o.id!==c.id);S.outbox.push({id:c.id,to,due:Date.now()+wait});c.sent='';keepLocal();setTimeout(work,0)};
  const SAY={ok:'✔ 보냄',no:'홈페이지 회원 아님',many:'이름이 같은 분 있음',fail:'보내지 못함'};
- home={queue(c){if(S.auto!==false)add(c,'',6000)},
+ const rest=()=>byTurn(S.cards).filter(c=>c.sent!=='ok'&&!S.outbox.some(o=>o.id===c.id));
+ const come=()=>{if(!S.come||!S.cards.length)return;const n=S.outbox.length,ok=S.cards.filter(c=>c.sent==='ok').length,l=rest(),bad=l.filter(c=>c.sent),no=l.filter(c=>!c.sent||c.sent==='fail');$('come').hidden=false;
+  $('comet').textContent=n?`보내는 중… 남은 ${n}장`:no.length?`보낼 말씀카드 ${no.length}장`:`${ok}명에게 보냈습니다`;
+  $('comes').textContent=n?'끝날 때까지 이 화면을 닫거나 다른 앱으로 넘어가지 마세요.':bad.length?'못 보낸 분: '+bad.map(c=>`${c.name}(${SAY[c.sent]})`).join(', '):no.length?'이름이 같은 홈페이지 회원에게 각자의 카드가 갑니다.':'';
+  $('comeb').disabled=!!n;$('comeb').textContent=n?'보내는 중…':no.length?`${no.length}명에게 보내기`:'닫기';
+  $('comeb').onclick=()=>{if(no.length){no.forEach(c=>add(c,'',0));gallery();come()}else{S.come=false;keepLocal();$('come').hidden=true;$('log').scrollIntoView({behavior:'smooth'})}}};
+ home={come,queue(c){if(S.auto!==false)add(c,'',6000)},
   cell(c){const w=S.outbox.some(o=>o.id===c.id);return`<small class="${c.sent==='ok'?'sent':'todo'}">${w?'보내는 중':SAY[c.sent]||'안 보냄'}</small>${w||c.sent==='ok'?'':'<button data-h="1">홈페이지로 보내기</button>'}`}};
  $('log').addEventListener('click',async e=>{if(!e.target.dataset?.h)return;const td=e.target.parentNode,c=S.cards.find(c=>c.id===e.target.closest('tr').dataset.id);if(!c)return;
   try{await load()}catch(x){toast('회원 명단을 불러오지 못했습니다.');return}
@@ -642,7 +664,7 @@ function atHome(api){
  S.greet=S.greet||'새해에 주신 말씀카드입니다. 한 해 동안 이 말씀을 붙들고 평안하시기를 기도합니다.';
  $('sendall').onclick=e=>arm(e.target,'한 번 더 누르면 보냅니다',()=>{const l=byTurn(S.cards).filter(c=>c.sent!=='ok'&&!S.outbox.some(o=>o.id===c.id));l.forEach(c=>add(c,'',0));gallery();toast(l.length?`${l.length}장을 보내기 시작합니다. 창을 닫지 마세요.`:'안 보낸 카드가 없습니다.')});
  $('post').hidden=false;$('auto').checked=S.auto!==false;$('auto').onchange=e=>{S.auto=e.target.checked;keepLocal()};$('greet').value=S.greet;$('greet').oninput=e=>{S.greet=e.target.value.trim();keepLocal()};
- work();addEventListener('beforeunload',e=>{if(S.outbox.length)e.preventDefault()})}
+ come();work();addEventListener('beforeunload',e=>{if(S.outbox.length)e.preventDefault()})}
 if(self.HOME_API)atHome(self.HOME_API);
 else if(self.claude?.use){$('net').textContent='다른 기기와 연결하는 중…';self.claude.use('db').then(db=>{if(db)sync=linkUp(db);else{$('net').textContent='연동할 수 없는 화면입니다. Claude에 로그인했는지 확인해 주세요. 지금은 이 기기에만 저장됩니다.'}})}
 else $('net').textContent='이 주소에서는 출석과 카드가 이 기기에만 저장됩니다.';
