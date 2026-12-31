@@ -510,6 +510,9 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .bb-memo-body p{margin:0 0 10px}
 .msg-dot{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:.72rem;line-height:18px;text-align:center}
 .msg-dot[hidden]{display:none}
+/* 회원: '관리' 글자 위에 새 메세지가 왔음을 알리는 표시 */
+.msg-new{display:block;margin:0 0 3px;padding:2px 9px;border-radius:999px;background:#d8232a;color:#fff;font-size:.78rem;line-height:1.45;font-weight:800;text-align:center;white-space:nowrap;box-shadow:0 0 0 2px #fff;animation:msgNew 1.2s ease-in-out infinite alternate}
+.msg-new[hidden]{display:none}@keyframes msgNew{from{background:#d8232a}to{background:#ff5a3c}}@media(prefers-reduced-motion:reduce){.msg-new{animation:none}}
 .msg-b{max-width:85%;padding:9px 12px;margin:6px 0;border-radius:12px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;background:#fff;border:1px solid var(--line)}
 .msg-b.me{margin-left:auto;background:#e8f1ff;border-color:#c9dcf7}
 .msg-b.adm{margin-right:auto}
@@ -5835,7 +5838,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="draw">📖 말씀카드 추첨</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg">관리<span class="msg-dot" id="msg-dot" hidden></span></button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="draw">📖 말씀카드 추첨</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg"><span class="msg-new" id="msg-dot" role="status" hidden></span>관리</button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
       if(window.chMsg) window.chMsg.check(cur.kind === 'gen');
       return;
@@ -8093,7 +8096,18 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const fmtAt = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false }) : '';
     const show = (title, html) => { titleEl.textContent = title; bodyEl.innerHTML = html; ov.hidden = false; };
     const hide = () => { ov.hidden = true; };
-    const setDot = n => { const d = document.getElementById('msg-dot'); if(d){ d.hidden = !n; d.textContent = n || ''; } };
+    const setDot = n => { const d = document.getElementById('msg-dot'); if(d){ d.hidden = !n; d.textContent = !n ? '' : d.className === 'msg-new' ? `💌 새 메세지 ${n}` : n; } };
+    /* 회원의 새 메세지 수: 팝업이나 말씀카드로 잠깐 본 것도 '관리자 메세지'를 직접 열 때까지는 표시를 남깁니다 (어디까지 열어 봤는지는 이 기기에 기억) */
+    const NEW_KEY = 'chMsgOpened';
+    let newN = 0;
+    function newCount(pw, messages, unread, opened){
+      const at = messages.filter(m => m.sender === 'adm').map(m => m.at), k = hashStr(pw), top = Math.max(0, ...at);
+      let o = {}; try{ o = JSON.parse(localStorage.getItem(NEW_KEY)) || {}; }catch(e){}
+      if(opened) o[k] = top;
+      else if(typeof o[k] !== 'number') o[k] = at.length > unread ? at[at.length - unread - 1] : 0;
+      try{ localStorage.setItem(NEW_KEY, JSON.stringify(o)); }catch(e){}
+      newN = at.filter(t => t > o[k]).length; setDot(newN);
+    }
     // 말풍선: 내 쪽은 오른쪽
     // 관리자가 보낸 메세지 속 [사진:파일번호] 는 그림으로 보여 줍니다 (서버와 시트에는 글자로 저장됩니다)
     const PIC = /\[사진:([\w-]{20,80})\]\n?/g;
@@ -8132,7 +8146,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       try{
         const out = await postJSON({ action:'msgMine', password: cur.pw });
         if(!out.ok) throw new Error(out.error || 'failed');
-        setDot(0);
+        newCount(cur.pw, out.messages, 0, true);
         const list = out.messages.length ? out.messages.map(m => bubble(m, false)).join('') : '<p class="msg-note">아직 받은 메세지가 없습니다.</p>';
         const form = `<div class="msg-compose"><textarea id="msg-reply-txt" maxlength="1000" placeholder="관리자에게 보낼 내용을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="reply">보내기</button></p></div>`;
         show('✉️ 관리자 메세지', list + form);
@@ -8203,7 +8217,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       try{
         const out = await postJSON({ action:'msgCount', password: cur.pw });
         if(!out.ok) return;
-        setDot(out.unread);
+        newCount(cur.pw, out.messages || [], out.unread);
         setCard(cur.pw, out.messages || []);
         // 로그인할 때 한 번(자동 로그인은 창을 새로 열 때 한 번) 말씀카드가 나타났다가 사라집니다
         let seen = false;
@@ -8219,12 +8233,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const out = await postJSON({ action:'msgMine', password: cur.pw });
       if(!out.ok) return;
       const adm = out.messages.filter(m => m.sender === 'adm').slice(-unread).filter(m => !(cardDone && cardIn(m) === myCard.id));
-      if(!adm.length){ setDot(0); return; }
+      if(!adm.length) return;
       const pb = document.getElementById('msg-pop-body');
       pb.innerHTML = adm.map(m => bubble(m, false)).join('') +
         `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">${out.canReply ? '<button type="button" class="btn" data-pop="reply">답장하기</button>' : ''}<button type="button" class="mini" data-pop="close">확인</button></div>`;
       document.getElementById('msg-pop').hidden = false;
-      setDot(0);
     }
     const popEl = document.getElementById('msg-pop');
     popEl.addEventListener('click', e => {
@@ -8395,7 +8408,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const mgmtBody = document.getElementById('mgmt-body');
     function openMgmt(){
       const cur = loginGet(); if(!cur || cur.kind !== 'gen') return;
-      mgmtBody.innerHTML = `<div class="mgmt-btns" style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn" data-mg="name">✏️ 이름 수정</button><button type="button" class="btn" data-mg="msg">✉️ 관리자 메세지</button></div>`;
+      mgmtBody.innerHTML = `<div class="mgmt-btns" style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn" data-mg="name">✏️ 이름 수정</button><button type="button" class="btn" data-mg="msg">✉️ 관리자 메세지${newN ? `<span class="msg-dot">새 메세지 ${newN}</span>` : ''}</button></div>`;
       mgmtEl.hidden = false;
     }
     function nameEdit(){
@@ -8434,9 +8447,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       check: checkCount,
       card(){ cardShow(false); },
       // 로그아웃하면 다음에 로그인할 때 다시 나타나게 합니다
-      reset(){ cardHide(); myCard = { pw:'', id:'' }; try{ sessionStorage.removeItem('chCardSeen'); }catch(e){} }
+      reset(){ newN = 0; cardHide(); myCard = { pw:'', id:'' }; try{ sessionStorage.removeItem('chCardSeen'); }catch(e){} }
     };
-    setInterval(() => checkCount(false), 180000);
+    let lastCheck = Date.now();
+    setInterval(() => { lastCheck = Date.now(); checkCount(false); }, 180000);
+    // 다른 앱을 보다가 홈페이지로 돌아오면 기다리지 않고 바로 확인합니다
+    document.addEventListener('visibilitychange', () => { if(!document.hidden && Date.now() - lastCheck > 15000){ lastCheck = Date.now(); checkCount(false); } });
     checkCount(true);   // 페이지를 열 때 이미 로그인되어 있으면(자동 로그인 포함) 안 읽은 메세지를 팝업으로 보여 줍니다
   })();
   /* 정보보기를 홈페이지 밖의 새 창으로 열기: 새 창은 같은 주소에 #admin-info 를 붙여 열고, 그 창에서 바로 정보보기가 뜹니다 */
