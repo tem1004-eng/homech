@@ -4421,13 +4421,13 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     ];
     heroBuild();
   }
-  /* 행사 알림 뷰어: 알림보드에 올라온 행사 중 오늘부터 가장 가까운 것 순서로 5개 */
+  /* 행사 알림 뷰어: 알림보드에 올라온 행사 중 오늘부터 가장 가까운 행사 하나만 고정해서 보여 줍니다 */
   function heroEventItems(){
     if(typeof userEvents !== 'function') return [];
     const today = kstToday(), t0 = Date.parse(today + 'T00:00:00Z');
     return userEvents().filter(ev => ev && ev.date >= today && ev.title)
       .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
-      .slice(0, 5).map(ev => {
+      .slice(0, 1).map(ev => {
         const [y, m, d] = ev.date.split('-').map(Number);
         const left = Math.round((Date.parse(ev.date + 'T00:00:00Z') - t0) / 86400000);
         const cat = ev.category || '교회';
