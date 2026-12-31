@@ -8207,7 +8207,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
           if(!auto) cardEl.insertAdjacentHTML('beforeend', `<p><a href="https://drive.google.com/uc?export=download&id=${id}" target="_blank" rel="noopener">⬇ 그림 저장</a><button type="button">닫기</button></p>`);
           cardEl.hidden = false;
           cardEl.onclick = e => { if(e.target.closest('a')) return; cardHide(); done(true); };
-          if(auto) cardTimer = setTimeout(() => { cardHide(true); setTimeout(() => done(true), 1000); }, 6000);
+          if(auto) cardTimer = setTimeout(() => { cardHide(true); setTimeout(() => done(true), 1000); }, 5000);
         };
         im.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1080`;
       });
