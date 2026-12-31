@@ -908,6 +908,13 @@ body.logged-in .pw-row{display:none}
 .vevent .vev-title{font-size:1.35rem;font-weight:900;line-height:1.35;letter-spacing:-.02em;text-shadow:0 2px 10px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vevent .vev-memo{font-size:.88rem;line-height:1.5;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vcard:hover .vev-tag{visibility:hidden}
+.vevent.has-img{padding:0;background:#2b2418;overflow:hidden}
+.vevent.has-img::before{content:"";position:absolute;inset:-20px;background:var(--evbg) center/cover no-repeat;filter:blur(16px) brightness(.6);transform:scale(1.1)}
+.vevent.has-img .vev-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
+.vevent.has-img .vev-top{z-index:2}
+.vevent.has-img .vev-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 14px 8px;background:linear-gradient(180deg,transparent,rgba(20,14,6,.82));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92rem;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.vevent.has-img .vev-cap .vev-date{display:inline;font-size:.85rem}
+.vevent.has-img .vev-ctitle{font-weight:800}
 .vtext{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:26px 28px;background:linear-gradient(135deg,#fffdf8,#f3ead8);color:var(--ink)}
 .vtag{display:inline-block;align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:.78rem;font-weight:600;margin-bottom:12px}
 .vtitle{font-size:1.2rem;font-weight:700;line-height:1.4;margin-bottom:10px;letter-spacing:-.02em}
@@ -4354,7 +4361,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       }
       case 'events': {
         // 행사 알림: 배경 그림 위에 날짜 · 행사 이름 · 메모를 보여 줍니다
-        const bg = item.img ? `url('${esc(shotUrl(item.img))}')` : evThemeBg(item.title);
+        if(item.img){
+          // 알림보드에 올린 사진(포스터)이 있으면 잘리지 않게 사진 전체를 보여 주고, 날짜·행사 이름은 아래에 작게 붙입니다
+          const u = esc(shotUrl(item.img));
+          return `<div class="vevent has-img" style="--evbg:url('${u}')"><img class="vev-img" src="${u}" alt="${esc(item.title)}" onerror="this.onerror=null;this.src='${esc(item.img)}'"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-cap"><span class="vev-date">${esc(item.when)}</span> <span class="vev-ctitle">${esc(item.title)}</span></div></div>`;
+        }
+        const bg = evThemeBg(item.title);
         return `<div class="vevent" style="--evbg:${bg}"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-date">${esc(item.when)}</div><div class="vev-title">${esc(item.title)}</div>${item.memo ? `<div class="vev-memo">${esc(item.memo)}</div>` : ''}</div>`;
       }
       case 'articles':
