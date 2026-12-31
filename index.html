@@ -512,6 +512,9 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .msg-dot[hidden]{display:none}
 /* 회원: '관리' 글자 위에 새 메세지가 왔음을 알리는 표시 */
 .msg-new{display:block;margin:0 0 3px;padding:2px 9px;border-radius:999px;background:#d8232a;color:#fff;font-size:.78rem;line-height:1.45;font-weight:800;text-align:center;white-space:nowrap;box-shadow:0 0 0 2px #fff;animation:msgNew 1.2s ease-in-out infinite alternate}
+.msg-bar{display:flex;align-items:stretch;background:#c81f28;color:#fff}.msg-bar[hidden]{display:none}
+.msg-bar button{font:inherit;color:#fff;background:none;border:0;cursor:pointer;min-height:48px}.msg-bar .go{flex:1;padding:8px 6px 8px 48px;font-size:1.02rem;font-weight:800}.msg-bar .go u{margin-left:8px;text-underline-offset:3px}.msg-bar .x{width:48px;font-size:1.05rem}
+@media print{.msg-bar{display:none}}
 .msg-new[hidden]{display:none}@keyframes msgNew{from{background:#d8232a}to{background:#ff5a3c}}@media(prefers-reduced-motion:reduce){.msg-new{animation:none}}
 .msg-b{max-width:85%;padding:9px 12px;margin:6px 0;border-radius:12px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;background:#fff;border:1px solid var(--line)}
 .msg-b.me{margin-left:auto;background:#e8f1ff;border-color:#c9dcf7}
@@ -1345,6 +1348,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 </script>
 
 <header class="site">
+  <div class="msg-bar" id="msg-bar" role="status" hidden><button type="button" class="go"></button><button type="button" class="x" aria-label="새 메세지 알림 닫기">✕</button></div>
   <div class="wrap brand">
     <div class="brand-left">
       <a class="logo logo-box" href="#home">
@@ -8099,14 +8103,23 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const setDot = n => { const d = document.getElementById('msg-dot'); if(d){ d.hidden = !n; d.textContent = !n ? '' : d.className === 'msg-new' ? `💌 새 메세지 ${n}` : n; } };
     /* 회원의 새 메세지 수: 팝업이나 말씀카드로 잠깐 본 것도 '관리자 메세지'를 직접 열 때까지는 표시를 남깁니다 (어디까지 열어 봤는지는 이 기기에 기억) */
     const NEW_KEY = 'chMsgOpened';
-    let newN = 0;
+    let newN = 0, newTop = 0, barOff = 0;
+    // 화면 맨 위 알림 띠: 누르면 메세지가 바로 열리고, ✕ 로 닫으면 더 새로운 메세지가 올 때까지 나오지 않습니다
+    const bar = document.getElementById('msg-bar');
+    function barDraw(){
+      const on = newN > 0 && newTop > barOff; if(bar.hidden === !on && (!on || bar.dataset.n === String(newN))) return;
+      bar.hidden = !on; bar.dataset.n = newN;
+      bar.querySelector('.go').innerHTML = on ? `💌 새 메세지가 ${newN}개 왔습니다<u>열어 보기</u>` : '';
+    }
+    bar.querySelector('.go').addEventListener('click', () => openMember());
+    bar.querySelector('.x').addEventListener('click', () => { barOff = newTop; barDraw(); });
     function newCount(pw, messages, unread, opened){
       const at = messages.filter(m => m.sender === 'adm').map(m => m.at), k = hashStr(pw), top = Math.max(0, ...at);
       let o = {}; try{ o = JSON.parse(localStorage.getItem(NEW_KEY)) || {}; }catch(e){}
       if(opened) o[k] = top;
       else if(typeof o[k] !== 'number') o[k] = at.length > unread ? at[at.length - unread - 1] : 0;
       try{ localStorage.setItem(NEW_KEY, JSON.stringify(o)); }catch(e){}
-      newN = at.filter(t => t > o[k]).length; setDot(newN);
+      newN = at.filter(t => t > o[k]).length; newTop = top; setDot(newN); barDraw();
     }
     // 말풍선: 내 쪽은 오른쪽
     // 관리자가 보낸 메세지 속 [사진:파일번호] 는 그림으로 보여 줍니다 (서버와 시트에는 글자로 저장됩니다)
@@ -8184,7 +8197,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       return new Promise(done => {
         const im = new Image(); im.alt = '내가 뽑은 말씀카드';
         const late = setTimeout(() => { im.onload = im.onerror = null; done(false); }, 15000);
-        im.onerror = () => { clearTimeout(late); if(!auto) alert('말씀카드를 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.'); done(false); };
+        let again = true;
+        im.onerror = () => { if(again){ again = false; im.src = `https://lh3.googleusercontent.com/d/${id}=w1080`; return; } clearTimeout(late); if(!auto) alert('말씀카드를 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.'); done(false); };
         im.onload = () => {
           clearTimeout(late);
           const now = loginGet(); if(!now || now.pw !== myCard.pw){ done(false); return; }
@@ -8208,23 +8222,25 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         if(out.ok) setDot(out.threads.reduce((a, t) => a + (t.unread || 0), 0));
       }catch(e){}
     }
+    let popTurn = 0;
     async function checkCount(pop){
       const cur = loginGet(); if(!cur) return;
       if(cur.kind === 'adm'){ adminCount(); return; }
       if(cur.kind !== 'gen') return;
       if(pop && popBusy) return;
+      const turn = popTurn, gone = () => turn !== popTurn;   // 그사이 로그아웃했으면 이 확인은 버립니다
       if(pop) popBusy = true;
       try{
         const out = await postJSON({ action:'msgCount', password: cur.pw });
-        if(!out.ok) return;
+        if(!out.ok || gone()) return;
         newCount(cur.pw, out.messages || [], out.unread);
         setCard(cur.pw, out.messages || []);
         // 로그인할 때 한 번(자동 로그인은 창을 새로 열 때 한 번) 말씀카드가 나타났다가 사라집니다
         let seen = false;
-        if(pop && myCard.id && !cardSeen(cur.pw)){ seen = await cardShow(true); if(seen) cardSeen(cur.pw, true); }
+        if(pop && myCard.id && !cardSeen(cur.pw)){ seen = await cardShow(true); if(gone()) return; if(seen) cardSeen(cur.pw, true); }
         if(pop && out.unread > 0) await showPopup(out.unread, seen);
       }catch(e){}
-      finally{ popBusy = false; }
+      finally{ if(pop && !gone()) popBusy = false; }
     }
     // 안 읽은 관리자 메세지를 팝업에 보여 주고 읽음 처리합니다
     const cardSeen = (pw, put) => { try{ if(put) sessionStorage.setItem('chCardSeen', hashStr(pw)); return sessionStorage.getItem('chCardSeen') === hashStr(pw); }catch(e){ return false; } };
@@ -8447,7 +8463,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       check: checkCount,
       card(){ cardShow(false); },
       // 로그아웃하면 다음에 로그인할 때 다시 나타나게 합니다
-      reset(){ newN = 0; cardHide(); myCard = { pw:'', id:'' }; try{ sessionStorage.removeItem('chCardSeen'); }catch(e){} }
+      reset(){ popTurn++; popBusy = false; newN = 0; barOff = 0; barDraw(); cardHide(); myCard = { pw:'', id:'' }; try{ sessionStorage.removeItem('chCardSeen'); }catch(e){} }
     };
     let lastCheck = Date.now();
     setInterval(() => { lastCheck = Date.now(); checkCount(false); }, 180000);
