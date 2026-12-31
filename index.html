@@ -886,6 +886,14 @@ body.logged-in .pw-row{display:none}
 .vcontent>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .vcontent>iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:#f3ecdf;font-size:.95rem;background:#3a3126}
+.vevent{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:20px 24px 22px;color:#fff;background:linear-gradient(180deg,rgba(20,14,6,.05) 0%,rgba(20,14,6,.28) 45%,rgba(20,14,6,.8) 100%),var(--evbg) center/cover no-repeat,#4a3a22}
+.vevent .vev-top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vevent .vev-tag{padding:4px 12px;border-radius:999px;background:rgba(74,58,34,.88);font-size:.8rem;font-weight:800}
+.vevent .vev-dday{padding:4px 12px;border-radius:999px;background:#c0392b;font-size:.9rem;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.vevent .vev-date{font-size:.95rem;font-weight:700;color:#ffe7b0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.vevent .vev-title{font-size:1.35rem;font-weight:900;line-height:1.35;letter-spacing:-.02em;text-shadow:0 2px 10px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vevent .vev-memo{font-size:.88rem;line-height:1.5;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard:hover .vev-tag{visibility:hidden}
 .vtext{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:26px 28px;background:linear-gradient(135deg,#fffdf8,#f3ead8);color:var(--ink)}
 .vtag{display:inline-block;align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:.78rem;font-weight:600;margin-bottom:12px}
 .vtitle{font-size:1.2rem;font-weight:700;line-height:1.4;margin-bottom:10px;letter-spacing:-.02em}
@@ -3739,6 +3747,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       return `<div class="ev-row" data-cat="${cat}"><p class="ev-row-label">${label}${addBtn}</p><div class="grid3 ev-scroll">${cards}</div></div>`;
     };
     document.getElementById('schedule').innerHTML = row('교회') + row('연합회');
+    if(typeof heroEventsRefresh === 'function') heroEventsRefresh();
   }
   /* ---------- 홈 알림보드 연합회 줄: 연합회 행사 올리기 창 (목회달력의 일정 올리기와 같은 방식, 관리자만 올릴 수 있습니다) ---------- */
   let unionAddBox = null;
@@ -4271,7 +4280,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     video:'아직 등록된 예배 영상이 없습니다.',
     music:'아직 올라온 음악이 없습니다.',
     bulletin:'아직 올라온 주보가 없습니다.',
-    articles:'아직 올라온 좋은 글이 없습니다.'
+    articles:'아직 올라온 좋은 글이 없습니다.',
+    events:'다가오는 행사가 없습니다.'
   };
   // 메뉴 글상자와 같은 색 (사진, 오늘의 예배, 음악, 주보, 좋은 글)
   const HERO_COLORS = {
@@ -4279,7 +4289,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     video:['#9a4f5e','#c06f7d'],
     music:['#2f7f85','#4fb0b5'],
     bulletin:['#4f7a5a','#7fa887'],
-    articles:['#a0672b','#d18a4a']
+    articles:['#a0672b','#d18a4a'],
+    events:['#7a5c2e','#c9a45c']
   };
   // 마우스를 올렸을 때 왼쪽 위에 보이는 뷰어 이름
   const HERO_LABEL = {
@@ -4287,7 +4298,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     video:'오늘의 예배',
     music:'찬양',
     bulletin:'주보',
-    articles:'좋은 글'
+    articles:'좋은 글',
+    events:'행사 알림'
   };
   let heroCards = [];            // 다섯 개 뷰어 정보
   let heroExtra = [0,0,0,0,0];   // 뷰어마다 좌우 버튼으로 더 넘긴 칸 수
@@ -4321,6 +4333,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         const label = n === 2 ? (idx === 0 ? '앞면' : '뒷면') : '최근 주보';
         return `<img src="${esc(shotUrl(item.url))}" alt="${esc(item.title)}" onerror="this.onerror=null;this.src='${esc(item.url)}'"><span class="vbadge">${label}</span>`;
       }
+      case 'events': {
+        // 행사 알림: 배경 그림 위에 날짜 · 행사 이름 · 메모를 보여 줍니다
+        const bg = item.img ? `url('${esc(shotUrl(item.img))}')` : evThemeBg(item.title);
+        return `<div class="vevent" style="--evbg:${bg}"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-date">${esc(item.when)}</div><div class="vev-title">${esc(item.title)}</div>${item.memo ? `<div class="vev-memo">${esc(item.memo)}</div>` : ''}</div>`;
+      }
       case 'articles':
         // 이미지가 있는 글은 이미지를, 없는 글은 텍스트를 보여줍니다.
         if(item.url){
@@ -4348,6 +4365,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         return;
       }
       const idx = mod(heroC + heroExtra[k], n);
+      if(card.kind === 'events') el.dataset.route = card.items[idx].href;   // 누르면 그 행사 페이지로
       if(el.dataset.idx === String(idx)) return;
       el.dataset.idx = String(idx);
       cont.innerHTML = heroItemHTML(card, card.items[idx], idx, n);
@@ -4382,7 +4400,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         return Array.isArray(j) ? j.filter(r => !r.parentId) : [];
       }catch(err){ console.error(err); return []; }
     };
-    const [ph, sv, mu, bu, ar] = await Promise.all(['photo','service','music','bulletin','articles'].map(get));
+    const [ph, sv, mu, bu] = await Promise.all(['photo','service','music','bulletin'].map(get));
     const isImg = isImageRow;
 
     const photos = ph.filter(isImg).slice(0, 10).map(r => ({title: r.title, url: r.fileUrl}));
@@ -4391,13 +4409,6 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     // 주보: 가장 최근 이미지 2장 중 먼저 올린 것을 앞면, 나중에 올린 것을 뒷면으로 봅니다.
     // 주보는 그림 파일뿐 아니라 PDF로 올린 것도 보여 줍니다 (구글 드라이브가 PDF 첫 쪽을 그림으로 만들어 줍니다)
     const bulletin = bu.filter(r => !!r.fileUrl && (isImg(r) || /pdf/i.test(String(r.fileType || '')) || /\.pdf$/i.test(String(r.fileName || '')))).slice(0, 2).reverse().map(r => ({title: r.title, url: r.fileUrl}));
-    // 좋은 글: 이미지가 있는 글을 먼저 보여주고, 이미지가 없는 글은 텍스트로 뒤에 보여줍니다.
-    const articles = ar.slice(0, 10).map(r => {
-      const title = String(r.title || '');
-      const lines = String(r.body || '').split('\n').map(s => s.trim()).filter(Boolean);
-      const rest = lines[0] === title.trim() ? lines.slice(1) : lines;
-      return { title, excerpt: rest.join(' ').slice(0, 120), url: isImg(r) ? r.fileUrl : '' };
-    }).sort((a, b) => (b.url ? 1 : 0) - (a.url ? 1 : 0)).slice(0, 5);
 
     heroCards = [
       {kind:'photo', route:'#photo', items: photos, empty: HERO_EMPTY.photo},
@@ -4406,9 +4417,48 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         : `<div class="vcontent"><div class="vempty">${HERO_EMPTY.video}</div></div>`},
       {kind:'music', route:'#music', items: music, empty: HERO_EMPTY.music},
       {kind:'bulletin', route:'#bulletin', items: bulletin, empty: HERO_EMPTY.bulletin},
-      {kind:'articles', route:'#articles', items: articles, empty: HERO_EMPTY.articles}
+      {kind:'events', route:'#evboard/church', items: heroEventItems(), empty: HERO_EMPTY.events}
     ];
     heroBuild();
+  }
+  /* 행사 알림 뷰어: 알림보드에 올라온 행사 중 오늘부터 가장 가까운 것 순서로 5개 */
+  function heroEventItems(){
+    if(typeof userEvents !== 'function') return [];
+    const today = kstToday(), t0 = Date.parse(today + 'T00:00:00Z');
+    return userEvents().filter(ev => ev && ev.date >= today && ev.title)
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
+      .slice(0, 5).map(ev => {
+        const [y, m, d] = ev.date.split('-').map(Number);
+        const left = Math.round((Date.parse(ev.date + 'T00:00:00Z') - t0) / 86400000);
+        const cat = ev.category || '교회';
+        return {
+          title: String(ev.title), cat,
+          when: `${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${ev.time ? ' · ' + ev.time : ''}`,
+          dday: left === 0 ? '오늘' : (left === 1 ? '내일' : 'D-' + left),
+          memo: String(ev.memo || '').replace(/\s+/g, ' ').trim().slice(0, 90),
+          img: (Array.isArray(ev.images) ? ev.images : []).find(Boolean) || '',
+          href: ev.external ? '#home' : (ev.id && !ev.seed ? `#evboard/${evSlugOf(ev)}/${ev.id}` : `#evboard/${cat === '연합회' ? 'union' : 'church'}`)
+        };
+      });
+  }
+  // 행사에 사진이 없으면 행사 이름에 맞는 배경을 고릅니다 (그 밖에는 교회 조감도)
+  function evThemeBg(title){
+    const t = String(title || '');
+    const svg = (g, art) => `url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>${g}</linearGradient></defs><rect width='400' height='240' fill='url(#g)'/>${art}</svg>`).replace(/'/g, '%27')}&quot;)`;
+    if(/성탄|크리스마스|대림/.test(t)) return svg(`<stop offset='0' stop-color='#0b1f4a'/><stop offset='1' stop-color='#3a2a6a'/>`, `<g fill='#fff8d0'><circle cx='60' cy='40' r='2'/><circle cx='120' cy='70' r='1.5'/><circle cx='330' cy='50' r='2'/><circle cx='260' cy='30' r='1.5'/><circle cx='370' cy='110' r='1.5'/><polygon points='300,60 306,78 325,78 310,89 316,107 300,96 284,107 290,89 275,78 294,78'/></g><path d='M0 200 Q100 170 200 195 T400 185 V240 H0Z' fill='#1a2f5e'/>`);
+    if(/부활|고난|종려|사순/.test(t)) return svg(`<stop offset='0' stop-color='#ffcf8a'/><stop offset='1' stop-color='#e8826a'/>`, `<circle cx='200' cy='190' r='70' fill='#fff2c8'/><rect x='194' y='70' width='12' height='110' fill='#5a3a2a'/><rect x='170' y='95' width='60' height='12' fill='#5a3a2a'/><path d='M0 200 Q200 160 400 200 V240 H0Z' fill='#7a5a3a'/>`);
+    if(/감사|추수|맥추|명절|설날|추석/.test(t)) return svg(`<stop offset='0' stop-color='#f6d58a'/><stop offset='1' stop-color='#c98a3a'/>`, `<g stroke='#8a5a1a' stroke-width='3' fill='#e9b64a'>${[40,90,140,260,310,360].map(x => `<line x1='${x}' y1='240' x2='${x}' y2='150'/><ellipse cx='${x}' cy='145' rx='9' ry='20'/>`).join('')}</g>`);
+    if(/수련회|캠프|여름|성경학교|소풍|야유회|체육/.test(t)) return svg(`<stop offset='0' stop-color='#9fd8f5'/><stop offset='1' stop-color='#e8f6ff'/>`, `<circle cx='330' cy='50' r='26' fill='#ffe27a'/><path d='M0 170 Q90 120 190 165 T400 150 V240 H0Z' fill='#6fb56a'/><path d='M0 200 Q120 170 240 200 T400 195 V240 H0Z' fill='#4a9a4f'/>`);
+    if(/세례|입교|임직|위임|장립|헌신/.test(t)) return svg(`<stop offset='0' stop-color='#cfe6ff'/><stop offset='1' stop-color='#f8fbff'/>`, `<path d='M200 60 c-30 0 -50 25 -50 25 c25 -5 40 5 50 20 c10 -15 25 -25 50 -20 c0 0 -20 -25 -50 -25z' fill='#fff' stroke='#9ab8d8' stroke-width='2'/><g stroke='#bcd4ee' stroke-width='2'>${[0,1,2,3,4,5].map(i => `<line x1='200' y1='110' x2='${80 + i * 48}' y2='240'/>`).join('')}</g>`);
+    return `url('images/church.png')`;
+  }
+  // 목회달력·연합회 행사를 받아 오면 행사 알림 뷰어도 다시 채웁니다
+  function heroEventsRefresh(){
+    const k = heroCards.findIndex(c => c.kind === 'events'); if(k < 0) return;
+    heroCards[k].items = heroEventItems();
+    const track = heroTrackEl(); if(!track) return;
+    track.querySelectorAll(`.vcard[data-k="${k}"]`).forEach(el => { el.dataset.idx = ''; });
+    heroUpdateSlots();
   }
 
   function heroTick(){
