@@ -515,6 +515,8 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 .msg-b.adm{margin-right:auto}
 .msg-meta{font-size:.72rem;color:var(--muted);margin-top:4px}
 .msg-read{font-size:.72rem;color:#2f7d4f;font-weight:700;margin-top:2px}
+.msg-pic{display:block;margin:2px 0 8px}.msg-pic img{display:block;width:100%;max-width:320px;min-height:120px;border-radius:10px;background:#eee6d2}.msg-pic a{display:inline-block;margin-top:6px;font-size:.9rem}
+.msg-wc{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.msg-wc img{width:46px;height:82px;object-fit:cover;border-radius:6px;flex:none}.msg-wc>div{flex:1;min-width:0}.msg-wc select{width:100%;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;margin-top:4px}.msg-wc .ok{color:#1f6b45;font-weight:700}.msg-wc .bad{color:#a3132f}
 .msg-note{font-size:.85rem;color:var(--muted);margin:6px 0}
 .msg-row{padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .msg-row:hover{background:#fbf6ea}
@@ -8085,14 +8087,19 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const hide = () => { ov.hidden = true; };
     const setDot = n => { const d = document.getElementById('msg-dot'); if(d){ d.hidden = !n; d.textContent = n || ''; } };
     // 말풍선: 내 쪽은 오른쪽
+    // 관리자가 보낸 메세지 속 [사진:파일번호] 는 그림으로 보여 줍니다 (서버와 시트에는 글자로 저장됩니다)
+    const PIC = /\[사진:([\w-]{20,80})\]\n?/g;
+    const picHtml = (text, on) => !on ? esc(text) : String(text).split(PIC).map((v, i) => i % 2
+      ? `<span class="msg-pic"><img src="https://drive.google.com/thumbnail?id=${v}&sz=w1080" alt="받은 그림" loading="lazy" onload="this.style.minHeight=0"><a href="https://drive.google.com/uc?export=download&id=${v}" target="_blank" rel="noopener">⬇ 그림 저장</a></span>` : esc(v)).join('');
+    const picShort = t => String(t).replace(/\[사진:[\w-]*\]?\s*/g, '🖼 그림 ');
     const bubble = (m, viewerAdmin) => {
       const mine = viewerAdmin ? m.sender === 'adm' : m.sender === 'mem';
       const who = m.sender === 'adm' ? '관리자' : '회원';
       // 관리자가 보낸 메세지에는 회원이 읽었는지 표시합니다
       const rd = viewerAdmin && m.sender === 'adm' ? `<div class="msg-read">${m.readAt ? '✔ ' + esc(fmtAt(m.readAt)) + ' 읽음' : '아직 안 읽음'}</div>` : '';
-      return `<div class="msg-b ${mine ? 'me' : 'adm'}">${esc(m.text)}<div class="msg-meta">${who} · ${esc(fmtAt(m.at))}</div>${rd}</div>`;
+      return `<div class="msg-b ${mine ? 'me' : 'adm'}">${picHtml(m.text, m.sender === 'adm')}<div class="msg-meta">${who} · ${esc(fmtAt(m.at))}</div>${rd}</div>`;
     };
-    const composeBlock = (key, name, label) => `<div class="msg-compose"><textarea id="msg-send-txt" maxlength="1000" placeholder="${key === '*' ? '전체 회원에게 보낼 내용' : '보낼 내용'}을 적어 주세요"></textarea><p><button type="button" class="btn" data-msg="send" data-key="${esc(key)}" data-name="${esc(name || '')}">${label}</button></p></div>`;
+    const composeBlock = (key, name, label) => `<div class="msg-compose"><textarea id="msg-send-txt" maxlength="1000" placeholder="${key === '*' ? '전체 회원에게 보낼 내용' : '보낼 내용'}을 적어 주세요"></textarea><p><label class="msg-note">🖼 그림 넣기 (선택) <input type="file" id="msg-send-pic" accept="image/*"></label></p><p><button type="button" class="btn" data-msg="send" data-key="${esc(key)}" data-name="${esc(name || '')}">${label}</button></p></div>`;
     const errOf = (e, fallback) => esc(errText(e && e.message) || fallback);
 
     ov.addEventListener('click', e => { if(e.target === ov || e.target.closest('#msg-close')) hide(); });
@@ -8104,6 +8111,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       else if(a === 'open') adminThread(t.dataset.key, t.dataset.name);
       else if(a === 'back') adminInbox();
       else if(a === 'pick') adminPick();
+      else if(a === 'cards') cardsOpen();
+      else if(a === 'cardsend') cardsSend(t);
       else if(a === 'pickmember') adminThread(t.dataset.key, t.dataset.name);
       else if(a === 'send') adminSend(t.dataset.key, t.dataset.name);
     });
@@ -8186,8 +8195,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         const out = await postJSON({ action:'msgInbox', adminPassword: cur.pw });
         if(!out.ok) throw new Error(out.error || 'failed');
         setDot(out.threads.reduce((a, t) => a + (t.unread || 0), 0));
-        const rows = out.threads.map(t => `<div class="msg-row" data-msg="open" data-key="${esc(t.key)}" data-name="${esc(t.name)}"><b>${esc(t.name)}</b>${t.unread ? ` <span class="msg-dot">${t.unread}</span>` : ''}<div class="msg-note">${t.last.sender === 'adm' ? '나: ' : ''}${esc(t.last.text)} · ${esc(fmtAt(t.last.at))}${t.last.sender === 'adm' ? (t.last.readAt ? ' · ✔ 읽음' : ' · 아직 안 읽음') : ''}</div></div>`).join('');
-        show('✉️ 회원 메세지', `<p><button type="button" class="btn" data-msg="pick">👥 회원 보기 (회원 선택해서 보내기)</button></p>` + composeBlock('*', '', '전체 회원에게 보내기') + `<h4>대화 (${out.threads.length}명)</h4>` + (rows || '<p class="msg-note">아직 주고받은 메세지가 없습니다.</p>'));
+        const rows = out.threads.map(t => `<div class="msg-row" data-msg="open" data-key="${esc(t.key)}" data-name="${esc(t.name)}"><b>${esc(t.name)}</b>${t.unread ? ` <span class="msg-dot">${t.unread}</span>` : ''}<div class="msg-note">${t.last.sender === 'adm' ? '나: ' : ''}${esc(picShort(t.last.text))} · ${esc(fmtAt(t.last.at))}${t.last.sender === 'adm' ? (t.last.readAt ? ' · ✔ 읽음' : ' · 아직 안 읽음') : ''}</div></div>`).join('');
+        show('✉️ 회원 메세지', `<p><button type="button" class="btn" data-msg="pick">👥 회원 보기 (회원 선택해서 보내기)</button> <button type="button" class="btn" data-msg="cards">📖 말씀카드 한꺼번에 보내기</button></p>` + composeBlock('*', '', '전체 회원에게 보내기') + `<h4>대화 (${out.threads.length}명)</h4>` + (rows || '<p class="msg-note">아직 주고받은 메세지가 없습니다.</p>'));
       }catch(e){ show('✉️ 회원 메세지', `<p class="msg-note">${errOf(e, '불러오지 못했습니다.')}</p>`); }
     }
     // 회원 보기: 전체 회원 목록에서 한 명을 고르면 그 회원과의 메세지 창이 열립니다
@@ -8216,14 +8225,122 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     async function adminSend(key, name){
       const cur = loginGet(); const txt = document.getElementById('msg-send-txt');
       const t = txt ? txt.value.trim() : '';
-      if(!cur || !t){ alert('보낼 내용을 넣어 주세요.'); return; }
+      const pf = document.getElementById('msg-send-pic'), pic = pf && pf.files[0];
+      if(!cur || (!t && !pic)){ alert('보낼 내용이나 그림을 넣어 주세요.'); return; }
       if(key === '*' && !confirm('전체 회원에게 메세지를 보낼까요?')) return;
+      const sb = bodyEl.querySelector('[data-msg="send"]'); if(sb){ if(sb.disabled) return; sb.disabled = true; }
       try{
-        const out = await postJSON({ action:'msgSend', adminPassword: cur.pw, key, text: t });
+        const token = pic ? await picToken(pic) : '';
+        const out = await postJSON({ action:'msgSend', adminPassword: cur.pw, key, text: token + t });
         if(!out.ok){ alert(out.error || '보내지 못했습니다.'); return; }
         alert(`${out.sent}명에게 보냈습니다.`);
         if(key === '*') adminInbox(); else adminThread(key, name);
       }catch(e){ alert('보내지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+      finally{ if(sb) sb.disabled = false; }
+    }
+    // 그림을 알맞은 크기로 줄여 첨부파일 폴더에 올리고, 메세지에 넣을 표시를 돌려줍니다. 파일 이름에는 회원 이름을 남기지 않습니다
+    async function picToken(file){
+      let f = file;
+      if(file.size > 900 * 1024 || !/^image\/(jpeg|png)$/.test(file.type)){
+        const u = URL.createObjectURL(file);
+        try{
+          const im = new Image(); im.src = u; await im.decode();
+          const k = Math.min(1, 1920 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          f = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
+        } finally { URL.revokeObjectURL(u); }
+      }
+      const cur = loginGet();
+      const out = await postJSON({ action:'upload', board:'photo', password: cur.pw, adminPassword: cur.pw, fileName: f.type === 'image/png' ? 'message.png' : 'message.jpg', fileType: f.type, fileData: await readFileBase64(f) });
+      if(!out.ok || !out.id) throw new Error(out.error || 'failed');
+      return `[사진:${out.id}]\n`;
+    }
+
+    /* 말씀카드 한꺼번에 보내기: 말씀카드 프로그램에서 받은 묶음 파일(.zip)이나 그림 파일을 넣으면
+       파일 이름(강문수 성도_시편 27_1.jpg)의 이름과 같은 회원을 찾아 한 분씩 보냅니다 */
+    const TITLE = /(원로목사|목사|부목사|강도사|전도사|선교사|장로|안수집사|권사|집사|사모|성도|형제|자매|청년|학생|어린이|교사)?(님)?$/;
+    const nm = v => String(v || '').normalize('NFC').replace(/\s+/g, ''), core = v => { const n = nm(v), c = n.replace(TITLE, ''); return c.length >= 2 ? c : n; };
+    let wc = [], wcMembers = [];
+    async function unzip(file){
+      const u8 = new Uint8Array(await file.arrayBuffer()), dv = new DataView(u8.buffer), out = [];
+      let e = u8.length - 22; while(e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+      if(e < 0) throw new Error('zip');
+      let p = dv.getUint32(e + 16, true);
+      for(let i = dv.getUint16(e + 10, true); i > 0; i--){
+        const how = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), at = dv.getUint32(p + 42, true);
+        const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+        const from = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true);
+        p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+        if(!/\.(jpe?g|png)$/i.test(name) || name.includes('__MACOSX')) continue;
+        let b = new Blob([u8.subarray(from, from + size)]);
+        if(how === 8) b = await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+        out.push(new File([b], name.split('/').pop(), { type: /png$/i.test(name) ? 'image/png' : 'image/jpeg' }));
+      }
+      return out;
+    }
+    function cardsOpen(){
+      wc.forEach(c => URL.revokeObjectURL(c.url)); wc = [];
+      show('📖 말씀카드 보내기', `<p><button type="button" class="mini" data-msg="back">◀ 목록으로</button></p><p class="msg-note">말씀카드 프로그램에서 "모두 다운로드"로 받은 묶음 파일(.zip)을 고르세요. 그림 파일을 여러 장 골라도 됩니다. 보내기 전에 받을 분을 확인할 수 있습니다.</p><p><input type="file" id="wc-file" accept=".zip,application/zip,image/jpeg,image/png" multiple></p><div id="wc-list"></div>`);
+      document.getElementById('wc-file').onchange = e => cardsRead([...e.target.files]);
+    }
+    async function cardsRead(files){
+      const box = document.getElementById('wc-list'), cur = loginGet(); if(!cur || cur.kind !== 'adm' || !files.length) return;
+      box.innerHTML = '<p class="msg-note">읽는 중…</p>';
+      try{
+        const pics = [];
+        for(const f of files) pics.push(...(/\.zip$/i.test(f.name) ? await unzip(f) : [f]));
+        const out = await postJSON({ action:'adminMembers', adminPassword: cur.pw });
+        if(!out.ok) throw new Error(out.error || 'failed');
+        wcMembers = out.members.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        wc.forEach(c => URL.revokeObjectURL(c.url));
+        wc = pics.map(f => {
+          const base = f.name.normalize('NFC').replace(/\.[^.]+$/, ''), cut = base.lastIndexOf('_', base.search(/_\d+(-\d+)?( 하| 상)?$/) - 1);
+          const name = cut > 0 ? base.slice(0, cut) : base, ref = cut > 0 ? base.slice(cut + 1).replace('_', ':') : '';
+          const same = wcMembers.filter(m => nm(m.name) === nm(name)), near = wcMembers.filter(m => core(m.name) === core(name));
+          // 이름만 같고 직분이 다르게 적힌 회원은 받을 분이 아닐 수 있어 따로 표시합니다
+          const hit = same.length === 1 ? same[0] : !same.length && near.length === 1 ? near[0] : null;
+          return { f, name, ref, url: URL.createObjectURL(f), key: hit ? hit.key : '', exact: same.length === 1, many: near.length > 1 };
+        }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        // 서로 다른 카드 두 장이 같은 회원에게 가게 되면 직접 고르도록 비워 둡니다
+        wc.forEach(c => { c.dup = !!c.key && !c.exact && wc.some(x => x !== c && x.key === c.key); });
+        wc.forEach(c => { if(c.dup) c.key = ''; });
+        cardsDraw();
+      }catch(e){ box.innerHTML = `<p class="msg-note">${e.message === 'zip' ? '묶음 파일을 읽지 못했습니다. 말씀카드 프로그램에서 받은 파일인지 확인해 주세요.' : errOf(e, '불러오지 못했습니다.')}</p>`; }
+    }
+    function cardsDraw(){
+      const box = document.getElementById('wc-list'); if(!box) return;
+      box.innerHTML = (wc.length ? `<p><b id="wc-sum"></b></p>` : '<p class="msg-note">그림이 없습니다.</p>') + wc.map((c, i) => `<div class="msg-wc"><img src="${c.url}" alt=""><div><b>${esc(c.name)}</b> <span class="msg-note">${esc(c.ref)}</span>${c.sent ? '<div class="ok">✔ 보냈습니다</div>' : `<select data-wc="${i}" aria-label="${esc(c.name)} 카드를 받을 회원"><option value="">보내지 않음</option>${wcMembers.map(m => `<option value="${esc(m.key)}"${m.key === c.key ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${c.err ? '<div class="bad">보내지 못했습니다. 다시 눌러 주세요.</div>' : c.key ? '' : `<div class="msg-note">${c.many || c.dup ? '이름이 같은 분이 있어 직접 골라 주세요.' : '홈페이지 회원 가운데 같은 이름이 없습니다.'}</div>`}`}</div></div>`).join('') +
+        (wc.length ? `<div class="msg-compose"><textarea id="wc-txt" maxlength="800">${esc(cardsDraw.txt || '새해에 주신 말씀카드입니다. 한 해 동안 이 말씀을 붙들고 평안하시기를 기도합니다.')}</textarea><p><button type="button" class="btn" data-msg="cardsend"></button></p></div>` : '');
+      cardsSum();
+      box.querySelectorAll('[data-wc]').forEach(el => { el.onchange = () => { wc[el.dataset.wc].key = el.value; cardsSum(); }; });
+      const tx = document.getElementById('wc-txt'); if(tx) tx.oninput = () => { cardsDraw.txt = tx.value; };
+    }
+    function cardsSum(){
+      const n = wc.filter(c => c.key && !c.sent).length, d = wc.filter(c => c.sent).length, s = document.getElementById('wc-sum'), b = bodyEl.querySelector('[data-msg="cardsend"]');
+      if(s) s.textContent = `카드 ${wc.length}장 · 보낼 분 ${n}명` + (d ? ` · 보낸 분 ${d}명` : '');
+      if(b){ b.disabled = !n; b.textContent = n ? `${n}명에게 보내기` : '보낼 분이 없습니다'; }
+    }
+    async function cardsSend(btn){
+      const cur = loginGet(), l = wc.filter(c => c.key && !c.sent), txt = (document.getElementById('wc-txt') || {}).value || '';
+      if(!cur || cur.kind !== 'adm' || !l.length || btn.disabled) return;
+      const twice = l.find(c => l.some(x => x !== c && x.key === c.key));
+      if(twice && !confirm('한 회원에게 카드가 두 장 이상 갑니다. 그대로 보낼까요?')) return;
+      if(!confirm(`${l.length}명에게 말씀카드를 보낼까요?`)) return;
+      btn.disabled = true; bodyEl.querySelectorAll('[data-wc],#wc-file').forEach(x => { x.disabled = true; });
+      let ok = 0;
+      for(const c of l){
+        btn.textContent = `보내는 중 ${ok + 1}/${l.length} (창을 닫지 마세요)`; c.err = false;
+        try{
+          if(!c.token) c.token = await picToken(c.f);
+          const out = await postJSON({ action:'msgSend', adminPassword: cur.pw, key: c.key, text: c.token + (c.ref ? '📖 ' + c.ref + '\n' : '') + txt.trim() });
+          if(!out.ok) throw new Error(out.error || 'failed');
+          c.sent = true; ok++;
+        }catch(e){ c.err = true; }
+      }
+      const fi = document.getElementById('wc-file'); if(fi) fi.disabled = false;
+      cardsDraw();
+      alert(ok === l.length ? `${ok}명에게 말씀카드를 보냈습니다.` : `${ok}명에게 보냈고 ${l.length - ok}명에게는 보내지 못했습니다. 다시 누르면 못 보낸 분에게만 보냅니다.`);
     }
 
     /* 회원 관리 패널: 이름 수정 · 관리자 메세지 */
