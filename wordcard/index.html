@@ -58,7 +58,7 @@ button:hover:not(:disabled){filter:brightness(1.08)}button:disabled{opacity:.45;
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:26px 20px;margin-top:24px}
 #cards figure{margin:0}#cards img{display:block;width:100%;aspect-ratio:9/16;border-radius:12px;background:var(--line);box-shadow:0 3px 12px #33101f30}
 #come{position:sticky;top:0;z-index:30;padding:18px 16px;text-align:center;background:#fff3d1;color:#3a1230;border-bottom:3px solid #d9a441}#come[hidden]{display:none}#come b{font-size:1.15rem}#come p{margin:6px 0 12px}#come button{width:100%;max-width:420px;font-size:1.15rem;padding:16px}
-#post{margin:18px 0;padding:16px;border:1.5px solid #e3c9cf;border-radius:14px}#log small{display:block;margin-bottom:4px}#log .sent{color:#1f6b45;font-weight:700}#log .todo{color:#a3132f}#log td button+button{margin-left:6px}#log select{max-width:160px;padding:6px}
+#post{margin:18px 0;padding:16px;border:1.5px solid #e3c9cf;border-radius:14px}#log small{display:block;margin-bottom:4px}#log .sent{color:#1f6b45;font-weight:700}#log .todo{color:#a3132f}#log td button+button{margin-left:6px}#log select{max-width:100%;padding:10px}.pickm{display:grid;gap:8px;text-align:left}#log .pickm button{margin:0;padding:12px;text-align:left}#log .pickm button small{margin:4px 0 0;font-weight:400}
 #log table{width:100%;border-collapse:collapse;margin:18px 0 26px}#log th,#log td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3c9cf}#log th{font-size:14px}#log td:last-child{text-align:right}#log button{padding:6px 12px;font-size:14px;white-space:nowrap}
 #cards figcaption{display:flex;gap:6px;margin-top:8px}#cards button{flex:1;padding:6px 4px;font-size:14px}
 .empty{padding:26px 0;color:var(--sub)}
@@ -652,15 +652,20 @@ function atHome(api){
  const come=()=>{if(!S.come||!S.cards.length)return;const n=S.outbox.length,ok=S.cards.filter(c=>c.sent==='ok').length,l=rest(),bad=l.filter(c=>c.sent),no=l.filter(c=>!c.sent||c.sent==='fail');$('come').hidden=false;
   $('comet').textContent=n?`보내는 중… 남은 ${n}장`:no.length?`보낼 말씀카드 ${no.length}장`:`${ok}명에게 보냈습니다`;
   $('comes').textContent=n?'끝날 때까지 이 화면을 닫거나 다른 앱으로 넘어가지 마세요.':bad.length?'못 보낸 분: '+bad.map(c=>`${c.name}(${SAY[c.sent]})`).join(', '):no.length?'이름이 같은 홈페이지 회원에게 각자의 카드가 갑니다.':'';
-  $('comeb').disabled=!!n;$('comeb').textContent=n?'보내는 중…':no.length?`${no.length}명에게 보내기`:'닫기';
-  $('comeb').onclick=()=>{if(no.length){no.forEach(c=>add(c,'',0));gallery();come()}else{S.come=false;keepLocal();$('come').hidden=true;$('log').scrollIntoView({behavior:'smooth'})}}};
+  $('comeb').disabled=!!n;$('comeb').textContent=n?'보내는 중…':no.length?`${no.length}명에게 보내기`:bad.some(c=>c.sent==='many')?'받을 분 고르기':'닫기';
+  $('comeb').onclick=()=>{if(no.length){no.forEach(c=>add(c,'',0));gallery();come()}else if(bad.some(c=>c.sent==='many')){const m=bad.find(c=>c.sent==='many');$('find').value='';gallery();$('log').querySelector(`tr[data-id="${m.id}"] button[data-h]`)?.click()}else{S.come=false;keepLocal();$('come').hidden=true;$('log').scrollIntoView({behavior:'smooth'})}}};
  home={come,queue(c){if(S.auto!==false)add(c,'',6000)},
   cell(c){const w=S.outbox.some(o=>o.id===c.id);return`<small class="${c.sent==='ok'?'sent':'todo'}">${w?'보내는 중':SAY[c.sent]||'안 보냄'}</small>${w||c.sent==='ok'?'':'<button data-h="1">홈페이지로 보내기</button>'}`}};
  $('log').addEventListener('click',async e=>{if(!e.target.dataset?.h)return;const td=e.target.parentNode,c=S.cards.find(c=>c.id===e.target.closest('tr').dataset.id);if(!c)return;
   try{await load()}catch(x){toast('회원 명단을 불러오지 못했습니다.');return}
   const m=find(c.name);if(typeof m==='object'){add(c,m.key,0);gallery();return}
-  td.innerHTML='<select aria-label="받을 회원"><option value="">받을 회원 고르기</option>'+people.map(p=>`<option value="${esc(p.key)}">${esc(p.name)}</option>`).join('')+'</select>';
-  td.firstChild.onchange=x=>{if(x.target.value){add(c,x.target.value,0);gallery()}}});
+  // 이름이 같은 회원은 마지막 방문과 방문 횟수를 보고 고르게 하고, 자주 오는 분을 위에 둠
+  const day=t=>t?new Date(t).toLocaleDateString('ko-KR'):'없음',near=people.filter(p=>core(p.name)===core(c.name)).sort((a,b)=>(b.lastVisit||0)-(a.lastVisit||0));
+  td.innerHTML=`<div class="pickm"><b>${near.length?esc(c.name)+' 카드를 받을 분을 고르세요':'받을 회원을 고르세요'}</b>${near.map(p=>`<button data-h="1" data-to="${esc(p.key)}">${esc(p.name)}에게 보내기<small>마지막 방문 ${day(p.lastVisit)} · ${+p.visits||0}번 방문<br>가입 ${day(p.joinedAt)}</small></button>`).join('')}<select aria-label="다른 회원"><option value="">${near.length?'다른 회원 고르기':'회원 고르기'}</option>${people.filter(p=>!near.includes(p)).map(p=>`<option value="${esc(p.key)}">${esc(p.name)}</option>`).join('')}</select></div>`;
+  const to=k=>{add(c,k,0);gallery();home.come()};
+  td.querySelectorAll('[data-to]').forEach(b=>b.onclick=x=>{x.stopPropagation();to(b.dataset.to)});
+  td.querySelector('select').onchange=x=>{if(x.target.value)to(x.target.value)};td.scrollIntoView({block:'center'})});
+
  S.greet=S.greet||'새해에 주신 말씀카드입니다. 한 해 동안 이 말씀을 붙들고 평안하시기를 기도합니다.';
  $('sendall').onclick=e=>arm(e.target,'한 번 더 누르면 보냅니다',()=>{const l=byTurn(S.cards).filter(c=>c.sent!=='ok'&&!S.outbox.some(o=>o.id===c.id));l.forEach(c=>add(c,'',0));gallery();toast(l.length?`${l.length}장을 보내기 시작합니다. 창을 닫지 마세요.`:'안 보낸 카드가 없습니다.')});
  $('post').hidden=false;$('auto').checked=S.auto!==false;$('auto').onchange=e=>{S.auto=e.target.checked;keepLocal()};$('greet').value=S.greet;$('greet').oninput=e=>{S.greet=e.target.value.trim();keepLocal()};
