@@ -3941,6 +3941,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     }
     renderCalendar();
     renderWorshipSchedule();
+    // 특별예배(달력에 시간과 '예배'가 들어간 행사)가 있으면 바로 실시간 화면·안내를 맞춥니다
+    if(typeof updateLiveButton === 'function') updateLiveButton();
+    if(typeof updatePreNotice === 'function') updatePreNotice();
     // 행사 페이지를 직접 열었다면 행사 목록을 받은 뒤에 다시 그립니다
     if(route_current === 'event') renderEventBoard();
   }
@@ -5316,7 +5319,24 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 
   /* ---------- 실시간 예배 방송 표시 (한국시간 기준) ---------- */
   // 주일 10:30~12:30, 수요일 19:00~20:30, 매일 05:15~06:10 (일요일 새벽 제외)
+  // 특별예배: 목회달력·행사 알림보드에 '시간'을 넣고 행사 이름에 '예배'나 '실시간'이 들어간 교회 행사는
+  // 그날 시작 30분 전부터 2시간 동안 실시간 예배로 보여 줍니다 (메모에 '실시간'이라고 써도 됩니다)
+  function specialLive(){
+    if(typeof calRows === 'undefined' || !Array.isArray(calRows)) return null;
+    const today = kstToday();
+    const p = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
+    const now = Number(p.find(x => x.type === 'hour').value) * 60 + Number(p.find(x => x.type === 'minute').value);
+    for(const ev of calRows){
+      if(!ev || ev.date !== today || !/^\d{2}:\d{2}$/.test(ev.time || '')) continue;
+      if((ev.category || '교회') !== '교회') continue;
+      if(!/예배|실시간/.test(String(ev.title || '')) && !/실시간/.test(String(ev.memo || ''))) continue;
+      const st = Number(ev.time.slice(0, 2)) * 60 + Number(ev.time.slice(3, 5));
+      if(now >= st - 30 && now < st + 120) return { ev, st, now };
+    }
+    return null;
+  }
   function isLiveWorship(){
+    if(specialLive()) return true;
     const parts = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
     const get = t => parts.find(x => x.type === t).value;
     const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
@@ -5337,6 +5357,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     if(day === 0 && inRange(640, 660)) return '잠시후 오전 10시 55분에 찬양을 시작합니다';   // 주일 11시 예배
     if(day === 3 && inRange(1150, 1170)) return '잠시후 저녁 7시 25분 부터 찬양을 시작합니다';   // 수요일 저녁 7시 30분 예배
     if(day !== 0 && inRange(310, 330)) return '잠시후 5시 30분에 시작합니다';   // 새벽기도 5시 30분 (일요일 제외)
+    const sp = specialLive();   // 특별예배: 시작 30분 전부터 시작할 때까지 안내
+    if(sp && sp.now < sp.st){
+      const h = Math.floor(sp.st / 60), m = sp.st % 60;
+      const hh = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ' ' + m + '분' : ''}`;
+      return `잠시후 ${hh}에 「${sp.ev.title}」 실시간 방송이 시작됩니다`;
+    }
     return '';
   }
   function updatePreNotice(){
