@@ -513,7 +513,8 @@ nav a.nav-btn.nav-big::after{content:'';position:absolute;inset:0;border-radius:
 /* 회원: '관리' 글자 위에 새 메세지가 왔음을 알리는 표시 */
 .msg-new{display:block;margin:0 0 3px;padding:2px 9px;border-radius:999px;background:#d8232a;color:#fff;font-size:.78rem;line-height:1.45;font-weight:800;text-align:center;white-space:nowrap;box-shadow:0 0 0 2px #fff;animation:msgNew 1.2s ease-in-out infinite alternate}
 .msg-bar{display:flex;align-items:stretch;background:#c81f28;color:#fff}.msg-bar[hidden]{display:none}
-.msg-bar button{font:inherit;color:#fff;background:none;border:0;cursor:pointer;min-height:48px}.msg-bar .go{flex:1;padding:8px 6px 8px 48px;font-size:1.02rem;font-weight:800}.msg-bar .go u{margin-left:8px;text-underline-offset:3px}.msg-bar .x{width:48px;font-size:1.05rem}
+.msg-bar button{font:inherit;color:#fff;background:none;border:0;cursor:pointer;min-height:48px}.msg-bar .go{flex:1;padding:8px 6px 8px 48px;font-size:1.02rem;font-weight:800}.msg-bar .go u{display:inline-block;white-space:nowrap;margin-left:8px;text-underline-offset:3px}.msg-bar .x{width:48px;font-size:1.05rem}
+@media(max-width:480px){.msg-bar .go{padding-left:10px;font-size:.95rem}.msg-bar .x{width:42px}}
 @media print{.msg-bar{display:none}}
 .msg-new[hidden]{display:none}@keyframes msgNew{from{background:#d8232a}to{background:#ff5a3c}}@media(prefers-reduced-motion:reduce){.msg-new{animation:none}}
 .msg-b{max-width:85%;padding:9px 12px;margin:6px 0;border-radius:12px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;background:#fff;border:1px solid var(--line)}
