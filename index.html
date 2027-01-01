@@ -1427,6 +1427,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-pick4 button.g-staff[aria-pressed=true]{background:#f5ead6;border-color:#7a5c2e}
 .cap-pick4 button.g-next[aria-pressed=true]{background:#e6f0f8;border-color:#3d6b8c}
 .cap-base.on{filter:drop-shadow(0 0 4px #ffe28a)}
+.cap-done span{display:inline-block;padding:8px 14px;border-radius:999px;background:#e8f3e6;border:2px solid #7fae78;color:#2f5a2a;font-weight:700}
+.cap-notyet{margin:8px 0 0;color:#8a5a1a;font-size:.92rem}
 .cap-who{margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:8px}
 .cap-who p{flex-basis:100%;margin:0 0 2px}
 .cap-who button{font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:2px solid #d9a02f;background:#fff8e6;color:var(--ink);cursor:pointer}
@@ -6043,9 +6045,10 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="pray">🙏 기도카드</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg"><span class="msg-new" id="msg-dot" role="status" hidden></span>관리</button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="pray">🙏 기도카드</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="pray">🙏 기도카드</button><button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg"><span class="msg-new" id="msg-dot" role="status" hidden></span>관리</button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
       if(window.chMsg) window.chMsg.check(cur.kind === 'gen');
+      if(cur.kind === 'gen') setTimeout(() => { if(window.capEntry && window.capEntry.auto) window.capEntry.auto(); }, 1200);   // 아직 기도카드를 쓰지 않은 회원에게 한 번 보여 줍니다
       return;
     }
     noticeSeq++;
@@ -6474,7 +6477,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       else if(a === 'cancel'){ loginPending = null; renderLogin(); }
       else if(a === 'info'){ openAdminInfo(); }
       else if(a === 'msg'){ if(window.chMsg) window.chMsg.open(); }
-      else if(a === 'pray'){ if(window.capEntry) window.capEntry.open(b); }
+      else if(a === 'pray'){ if(window.capEntry){ const l = loginGet(); if(l && l.kind === 'adm') window.capEntry.open(b); else window.capEntry.mine(b); } }
       else if(a === 'card'){ if(window.chMsg) window.chMsg.card(); }
       else { loginSet(null); if(window.chMsg) window.chMsg.reset(); loginPending = null; renderLogin(); bbRefresh(); }
     });
@@ -8275,6 +8278,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       return p.group === '우림' ? 'thummim' : p.group === '둠밈' ? 'urim' : '';
     };
     const key = n => String(n || '').normalize('NFC').replace(/\s+/g, '');
+    const core = n => key(n).replace(/(원로목사|목사|사모|전도사|장로|권사|집사|성도|형제|자매|학생|어린이|청년|님)+$/, '');   // 직분을 뺀 이름
     /* 입력할 수 있는 사람: 관리자 로그인, 또는 백성현 로그인. 이름은 누구나 적을 수 있으므로 백성현 로그인은 관리자 비밀번호를 한 번 더 확인합니다. */
     const can = () => { const l = loginGet(); return !!l && (l.kind === 'adm' || String(l.name || '').trim() === '백성현'); };
     const adminKey = () => {
@@ -8375,7 +8379,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
 
     function close(){
       openSeq++;
-      ov.classList.remove('show', 'opening', 'entry');
+      ov.classList.remove('show', 'opening', 'entry', 'mine'); M = null;
       ov.setAttribute('aria-hidden', 'true');
       box.innerHTML = '';
       if(last) last.focus();
@@ -8424,7 +8428,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       const d = E.drawn.find(x => key(x.name) === k), r = d && refKey(d.ref);
       return (r && cards('deck').find(c => refKey(c.ref) === r && !userOf(c))) || null;
     };
-    const isIn = name => (st.names || []).find(n => key(n.name) === key(name));
+    const isIn = name => (st.names || []).find(n => core(n.name) === core(name));
     const nameOf = () => E.name === '*' ? E.typed.trim() : E.name;
 
     /* 명단은 말씀카드 추첨 프로그램의 것을 그대로 씁니다 (기본 명단 + 서버에 저장된 추가·삭제) */
@@ -8494,7 +8498,8 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       const c = (st.cards || []).find(x => x.id === E.card);
       return `${pickSide}<form class="cap-form cap-two" data-f="put"><div>
         <label>${g} 캡슐에 넣을 이름<select name="who" data-keep="who" required><option value="">이름을 고르세요</option><optgroup label="${E.side === 'urim' || E.side === 'thummim' ? g + '조' : g}">${nameOpts(same, E.name)}</optgroup><optgroup label="다른 모임">${nameOpts(others, E.name)}</optgroup><option value="*"${E.name === '*' ? ' selected' : ''}>✏️ 명단에 없는 분 (직접 쓰기)</option></select></label>
-        ${!E.name ? (same.length ? `<div class="cap-who" role="group" aria-label="${g}"><p><b>${E.side === 'urim' || E.side === 'thummim' ? g + '조 성도' : g}</b> · 이름을 누르세요</p>${same.map(p => `<button type="button" data-who="${esc(p.name)}" data-keep="w-${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>` : `<p class="cap-who-none">${g} 명단에 아직 넣지 않은 분이 없습니다. 위 목록에서 다른 모임이나 직접 입력을 고르세요.</p>`) : ''}
+        ${!E.name ? (same.length ? `<div class="cap-who" role="group" aria-label="${g}"><p><b>⏳ 아직 안 쓴 분 ${same.length}명</b> · 이름을 누르세요</p>${same.map(p => `<button type="button" data-who="${esc(p.name)}" data-keep="w-${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>` : `<p class="cap-who-none">${g} 명단에 아직 넣지 않은 분이 없습니다. 위 목록에서 다른 모임이나 직접 입력을 고르세요.</p>`) : ''}
+        ${!E.name ? (() => { const done = (st.names || []).filter(x => x.side === E.side); return `<div class="cap-who cap-done" role="group" aria-label="기도카드를 쓴 분"><p><b>✅ 기도카드를 쓴 분 ${done.length}명</b>${done.length ? '' : ' · 아직 없습니다'}</p>${done.map(x => `<span>✅ ${esc(x.name)}</span>`).join('')}</div>`; })() : ''}
         ${E.name === '*' ? `<label>이름과 직분<input name="typed" data-keep="typed" maxlength="40" required value="${esc(E.typed)}" placeholder="예: 홍길동 성도"></label>` : ''}
         ${E.name ? `<label>기도제목 (${CAP_TEXT_MAX}자까지)<textarea name="text" data-keep="text" maxlength="${CAP_TEXT_MAX}" required>${esc(E.text)}</textarea></label>${pickerHTML(name, E.card)}` : ''}
         </div>${E.name ? `<div class="cap-prev" aria-label="미리보기"><div id="cap-prev">${paper(name, E.text, c && c.file, 800)}</div><button type="submit" class="btn" data-keep="go"${E.busy ? ' disabled' : ''}>💾 저장 (${g} 캡슐에 넣기)</button></div>` : ''}</form>`;
@@ -8517,7 +8522,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     function listHTML(){
       const n = E.pickFor && st.names.find(x => x.id === E.pickFor);
       if(n) return `<p><button type="button" class="mini" data-pick-back>◀ 목록으로</button> <b>${esc(n.name)}</b> 님의 말씀카드를 고르세요.</p>${pickerHTML(n.name, n.card)}`;
-      return `<p>개봉 전에는 관리자도 기도제목 내용을 볼 수 없습니다. 잘못 넣었으면 “빼기”를 누르고 다시 넣어 주세요.</p><div class="cap-names">${Object.keys(GROUPS).map(s => `<section><b>${GROUPS[s]} ${count(s)} / ${maxOf(s)}</b>${st.names.filter(x => x.side === s).map((x, i) => `<div><span>${i + 1}. ${esc(x.name)}${x.card || ownCard(x.name) ? '' : ' <small class="cap-warn">카드 없음</small>'}</span><span><button type="button" class="mini" data-pick-for="${esc(x.id)}">카드</button> <button type="button" class="mini" data-cap-del="${esc(x.id)}" data-name="${esc(x.name)}">빼기</button></span></div>`).join('')}</section>`).join('')}</div>`;
+      return `<p>개봉 전에는 관리자도 기도제목 내용을 볼 수 없습니다. 잘못 넣었으면 “빼기”를 누르고 다시 넣어 주세요.</p><div class="cap-names">${Object.keys(GROUPS).map(s => `<section><b>${GROUPS[s]} ${count(s)} / ${maxOf(s)}</b>${st.names.filter(x => x.side === s).map((x, i) => `<div><span>${i + 1}. ${esc(x.name)}${x.card || ownCard(x.name) ? '' : ' <small class="cap-warn">카드 없음</small>'}</span><span><button type="button" class="mini" data-pick-for="${esc(x.id)}">카드</button> <button type="button" class="mini" data-cap-del="${esc(x.id)}" data-name="${esc(x.name)}">빼기</button></span></div>`).join('')}${(() => { const no = E.people.filter(p => groupOf(p) === s && !isIn(p.name)); return no.length ? `<p class="cap-notyet"><b>⏳ 아직 안 쓴 분 ${no.length}명</b><br>${no.map(p => esc(p.name)).join(', ')}</p>` : ''; })()}</section>`).join('')}</div>`;
     }
     const setName = n => { E.name = n; E.all = false; const c = ownCard(nameOf()); E.card = c ? c.id : ''; };
     const reprev = () => {
@@ -8568,7 +8573,100 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       E.busy = '';
       draw([`${n}장을 올렸습니다.`, skip.length ? `이미 있는 카드 ${skip.length}장은 건너뛰었습니다.` : '', bad.length ? `올리지 못한 파일: ${bad.join(', ')}` : ''].filter(Boolean).join(' '), !bad.length);
     }
-    window.capEntry = { can, open: from => entry(from || document.querySelector('[data-login="msg"]')) };
+    /* ---------- 회원: 나의 기도카드 (로그인한 회원이 자기 기도카드를 직접 씁니다) ---------- */
+    let M = null;
+    let seedCache = null;
+    const seedPeople = () => seedCache || (seedCache = fetch('/wordcard/index.html').then(r => r.text()).then(page => {
+      const seed = new DOMParser().parseFromString(page, 'text/html').getElementById('seed');
+      return (seed ? seed.textContent.trim().split('\n') : []).map(l => { const [group, name] = l.split('|'); return name ? { name: name.trim(), group: (group || '').trim() } : null; }).filter(Boolean);
+    }).catch(() => { seedCache = null; return []; }));
+    async function fetchMine(){
+      const l = loginGet(); if(!l || l.kind !== 'gen') throw new Error('다시 로그인해 주세요.');
+      const [out, ppl] = await Promise.all([postJSON({ action:'capMine', password: l.pw }), seedPeople()]);
+      take(out);
+      const hit = ppl.filter(p => core(p.name) === core(out.name));
+      const person = hit.length === 1 ? hit[0] : null;
+      const side = out.mine ? out.mine.side : person ? groupOf(person) : '';
+      return { out, name: out.mine ? out.mine.name : person ? person.name : out.name, side, text: out.mine ? out.mine.text : '',
+        card: out.mine && out.mine.card ? out.mine.card : out.own ? out.own.id : '', busy: '' };
+    }
+    const mineCards = () => { const o = M.out, l = []; if(o.own) l.push(o.own); if(o.cur) l.push(o.cur); if(!o.own) l.push(...o.free); return l; };
+    function mineDraw(msg, good){
+      const o = M.out, g = GROUPS[M.side] || '', jo = M.side === 'urim' || M.side === 'thummim' ? '조' : '';
+      let body;
+      if(o.opened) body = `<p>타임캡슐이 개봉되었습니다. 첫 화면의 타임캡슐을 눌러 함께 기도한 카드를 보세요.</p>`;
+      else if(!M.side) body = `<p><b>${esc(M.name)}</b> 님, 어느 조의 타임캡슐에 넣을까요?</p><div class="cap-pick" role="group" aria-label="조 고르기">${['urim', 'thummim'].map(s => `<button type="button" data-m-side="${s}" aria-pressed="false"><b>${SIDES[s]}</b>${count(s)} / ${maxOf(s)}</button>`).join('')}</div>`;
+      else if(!o.mine && sealed(M.side)) body = `<p><b>${esc(M.name)}</b> 님의 ${g}${jo} 타임캡슐은 ${maxOf(M.side)}명이 다 차서 더 넣을 수 없습니다. 관리자에게 말씀해 주세요.</p>`;
+      else {
+        const list = mineCards(), c = list.find(x => x.id === M.card);
+        const head = !list.length ? '아직 올린 말씀카드가 없습니다. 기도제목만 먼저 넣어 두세요.' : o.own ? '받으신 말씀카드입니다.' : `받은 말씀카드가 없습니다. 아직 뽑히지 않은 카드 ${o.free.length}장 가운데 한 장을 골라 주세요.`;
+        body = `<p>${o.mine ? `<b>${esc(M.name)}</b> 님의 기도카드가 <b>${g}</b> 캡슐에 들어 있습니다. 개봉 전까지 고칠 수 있습니다.` : `<b>${esc(M.name)}</b> 님은 <b>${g}${jo}</b>입니다. 기도제목을 쓰고 저장하면 ${g} 타임캡슐에 들어가 불이 하나 켜집니다.`}</p>
+          <form class="cap-form cap-two" data-f="mine"><div>
+          <label>기도제목 (${CAP_TEXT_MAX}자까지)<textarea name="mtext" data-keep="mtext" maxlength="${CAP_TEXT_MAX}" required placeholder="2027년 한 해 동안 드릴 기도제목을 적어 주세요">${esc(M.text)}</textarea></label>
+          <div class="cap-cardhead"><b>말씀카드</b> <span>${head}</span>${!o.own && o.free.length > 1 ? ' <button type="button" class="mini" data-m-rand>🎲 임의로 고르기</button>' : ''}</div>
+          <div class="cap-tiles">${list.map(x => tile(x, x.ref || '말씀카드', x.id === M.card)).join('')}</div>
+          </div><div class="cap-prev" aria-label="미리보기"><div id="cap-prev">${paper(M.name, M.text, c && c.file, 800)}</div><button type="submit" class="btn"${M.busy ? ' disabled' : ''}>💾 ${o.mine ? '고친 내용 저장' : `저장 (${g} 캡슐에 넣기)`}</button></div></form>`;
+      }
+      const top = box.scrollTop;
+      box.innerHTML = `${X}<h3>🙏 나의 기도카드</h3><p class="cap-say${good ? ' good' : ''}" role="status">${esc(msg || M.busy || '')}</p>${body}`;
+      box.scrollTop = top;
+    }
+    async function mine(from, ready){
+      if(from) last = from;
+      const seq = ++openSeq;
+      E = null;
+      ov.classList.add('show', 'entry', 'mine'); ov.setAttribute('aria-hidden', 'false');
+      if(!ready){
+        box.innerHTML = `${X}<h3>🙏 나의 기도카드</h3><p>불러오는 중…</p>`; box.focus();
+        try{ ready = await fetchMine(); }catch(e){ if(seq === openSeq) box.innerHTML = `${X}<h3>🙏 나의 기도카드</h3><p class="cap-say">${esc(say(e.message))}</p>`; return; }
+        if(seq !== openSeq) return;
+      }
+      M = ready; mineDraw(); box.focus();
+    }
+    // 로그인한 회원이 아직 기도카드를 쓰지 않았으면 (하루 한 번) 기도카드 창을 띄웁니다
+    async function autoMine(){
+      const l = loginGet(); if(!l || l.kind !== 'gen' || ov.classList.contains('show')) return;
+      const k = 'capAuto:' + new Date().toDateString() + ':' + l.pw;
+      try{ if(localStorage.getItem(k)) return; }catch(e){}
+      let r; try{ r = await fetchMine(); }catch(e){ return; }
+      const l2 = loginGet(); if(!l2 || l2.pw !== l.pw || ov.classList.contains('show')) return;
+      if(r.out.opened || r.out.mine || (r.side && sealed(r.side))) return;
+      try{ localStorage.setItem(k, '1'); }catch(e){}
+      mine(null, r);
+    }
+    async function saveMine(){
+      if(!M || M.busy) return;
+      const l = loginGet(); if(!l) return;
+      if(!M.text.trim()){ mineDraw('기도제목을 적어 주세요.'); return; }
+      if(!M.card && mineCards().length && !confirm('말씀카드를 고르지 않았습니다. 카드 없이 저장할까요?')) return;
+      const seq = openSeq, was = !!M.out.mine, side = M.side;
+      M.busy = '저장하는 중…'; mineDraw('', true);
+      let msg = '', ok = false;
+      try{
+        const out = await postJSON({ action:'capPutMine', password: l.pw, side, name: M.name, text: M.text, card: M.card });
+        take(out); ok = true;
+        if(seq === openSeq && M){ M.out = out; if(out.mine){ M.side = out.mine.side; M.name = out.mine.name; M.card = out.mine.card; } }
+      }catch(e){ msg = say(e.message); }
+      if(seq !== openSeq || !M) return;
+      M.busy = '';
+      if(ok) msg = was ? '고친 기도제목을 저장했습니다.' : `${M.name} 님의 기도카드가 ${GROUPS[M.side]} 캡슐에 들어갔습니다. 불이 하나 켜졌습니다!${sealed(M.side) && SIDES[M.side] ? ` ${GROUPS[M.side]} 캡슐이 ${maxOf(M.side)}명으로 가득 차 환하게 불이 들어왔습니다!` : ''}`;
+      mineDraw(msg, ok);
+    }
+    ov.addEventListener('click', e => {
+      if(!M || !ov.classList.contains('mine') || M.busy) return;
+      const t = e.target, at = q => t.closest(q);
+      const sd = at('[data-m-side]'); if(sd){ M.side = sd.dataset.mSide; mineDraw(); return; }
+      if(at('[data-m-rand]')){ const f = M.out.free.filter(x => x.id !== M.card); if(f.length){ M.card = f[Math.floor(Math.random() * f.length)].id; mineDraw(); } return; }
+      const cd = at('[data-card]'); if(cd){ M.card = M.card === cd.dataset.card ? '' : cd.dataset.card; mineDraw(); }
+    });
+    ov.addEventListener('input', e => {
+      if(!M || e.target.name !== 'mtext') return;
+      M.text = e.target.value;
+      const p = document.getElementById('cap-prev'), c = mineCards().find(x => x.id === M.card);
+      if(p) p.innerHTML = paper(M.name, M.text, c && c.file, 800);
+    });
+    ov.addEventListener('submit', e => { if(e.target.dataset.f === 'mine'){ e.preventDefault(); e.stopImmediatePropagation(); saveMine(); } }, true);
+    window.capEntry = { can, open: from => entry(from || document.querySelector('[data-login="msg"]')), mine: from => mine(from), auto: autoMine };
     async function unseal(){
       const btn = box.querySelector('[data-cap-open]'), seq = openSeq;
       btn.disabled = true;

@@ -175,6 +175,8 @@ function doPost(e) {
     if (b.action === 'capPut') return json_(capPut_(admin, b));
     if (b.action === 'capRemove') return json_(capRemove_(admin, b));
     if (b.action === 'capOpen') return json_(capOpen_(admin, b));
+    if (b.action === 'capMine') return json_(capMine_(b));
+    if (b.action === 'capPutMine') return json_(capPutMine_(b));
     throw new Error('unknown action');
   } catch (err) {
     return json_({ ok: false, error: err.message });
@@ -1155,7 +1157,7 @@ function capPut_(admin, b) {
   capLocked_(() => {
     capNotOpened_();
     const rows = capRows_();
-    const dup = rows.find(r => capKey_(capParse_(r).name) === capKey_(name));
+    const dup = rows.find(r => capCore_(capParse_(r).name) === capCore_(name));
     if (dup) throw new Error(name + ' 님의 기도제목은 이미 ' + CAP_SIDES[String(dup.side)] + ' 캡슐에 들어 있습니다.');
     if (capCount_(rows, side) >= CAP_MAXES[side]) throw new Error(CAP_SIDES[side] + '은(는) 이미 ' + CAP_MAXES[side] + '명이 다 찼습니다.');
     capCheckCard_(rows, card, '');
@@ -1230,6 +1232,86 @@ function capCardDel_(admin, b) {
   });
   try { DriveApp.getFileById(file).setTrashed(true); } catch (_) {}
   return capStatus_(admin);
+}
+
+/* ---------- 회원이 자기 기도카드를 직접 쓰기 ----------
+   로그인한 회원의 이름(직분 뺀 이름)으로 자기 기도카드를 찾고, 받은 말씀카드나 아직 뽑히지 않은 카드를 보여 줍니다.
+   다른 분의 이름과 기도제목은 보내지 않습니다. */
+function capCore_(name) { return capKey_(name).replace(/(원로목사|목사|사모|전도사|장로|권사|집사|성도|형제|자매|학생|어린이|청년|님)+$/, ''); }
+function capMember_(b) {
+  const ph = requireMember_(String(b.password || ''));
+  const m = readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).find(r => String(r.pwHash) === ph);
+  const name = String(m && m.name || '').trim();
+  if (!capCore_(name)) throw new Error('회원 이름이 없습니다. 관리자에게 이름을 등록해 달라고 해 주세요.');
+  return name;
+}
+function capRefKey_(t) { const m = String(t || '').normalize('NFC').match(/([가-힣]+)\s*(\d+)\s*[:_]\s*(\d+)/); return m ? m[1] + ' ' + m[2] + ':' + m[3] : ''; }
+function capDrawnRecs_() {
+  const out = [];
+  readRows_(ensureSheet_(WC_SHEET, WC_HEADERS)).forEach(r => {
+    if (String(r.key).indexOf('cards/') !== 0) return;
+    try { const v = JSON.parse(String(r.json)); if (v && v.name) out.push({ name: String(v.name), ref: String(v.ref || '') }); } catch (e) {}
+  });
+  return out;
+}
+/* 이 회원이 쓸 수 있는 말씀카드: 자기 카드(이름 있는 카드나 추첨 기록과 같은 구절) 또는 아직 아무도 뽑지 않은 카드 */
+function capMineCards_(name, rows, selfId) {
+  const core = capCore_(name), cards = capCardRows_().map(r => { const d = capParse_(r); return { id: String(r.id), kind: String(r.kind), file: String(r.file), name: String(d.name || ''), ref: String(d.ref || ''), drawn: !!d.drawn }; });
+  const used = {}; rows.forEach(r => { if (r.card && String(r.id) !== selfId) used[String(r.card)] = 1; });
+  const recs = capDrawnRecs_();
+  const takenRef = {};
+  recs.forEach(x => { const k = capRefKey_(x.ref); if (k) takenRef[k] = capCore_(x.name); });
+  cards.forEach(c => { if (c.kind === 'named') { const k = capRefKey_(c.ref); if (k) takenRef[k] = capCore_(c.name); } });
+  let own = cards.find(c => c.kind === 'named' && !used[c.id] && capCore_(c.name) === core);
+  if (!own) {
+    const rec = recs.find(x => capCore_(x.name) === core), k = rec && capRefKey_(rec.ref);
+    own = k ? cards.find(c => c.kind === 'deck' && !used[c.id] && capRefKey_(c.ref) === k) : null;
+  }
+  const free = cards.filter(c => c.kind === 'deck' && !used[c.id] && !c.drawn && !takenRef[capRefKey_(c.ref)]);
+  const pub = c => ({ id: c.id, file: c.file, ref: c.ref });
+  return { own: own ? pub(own) : null, free: free.map(pub) };
+}
+function capMine_(b) {
+  const name = capMember_(b), core = capCore_(name), rows = capRows_();
+  const row = rows.find(r => capCore_(capParse_(r).name) === core);
+  const st = capStatus_(false), c = capMineCards_(name, rows, row ? String(row.id) : '');
+  st.name = name;
+  st.mine = row ? { side: String(row.side), name: String(capParse_(row).name || ''), text: String(capParse_(row).text || ''), card: String(row.card || '') } : null;
+  if (row && row.card && !(c.own && c.own.id === String(row.card))) {
+    const cur = capCardRows_().find(r => String(r.id) === String(row.card));
+    if (cur) c.cur = { id: String(cur.id), file: String(cur.file), ref: String(capParse_(cur).ref || '') };
+  }
+  st.own = c.own; st.free = c.free; st.cur = c.cur || null;
+  return st;
+}
+function capPutMine_(b) {
+  const who = capMember_(b), core = capCore_(who);
+  const text = String(b.text == null ? '' : b.text).replace(/\s+/g, ' ').trim();
+  const card = String(b.card || '');
+  if (!text) throw new Error('기도제목을 적어 주세요.');
+  if (text.length > CAP_TEXT_MAX) throw new Error('기도제목은 ' + CAP_TEXT_MAX + '자까지 쓸 수 있습니다.');
+  // 명단의 이름(직분 포함)이 같은 사람이면 그 이름으로 적습니다
+  let name = clip_(String(b.name || '').replace(/\s+/g, ' ').trim(), LIMITS.author);
+  if (capCore_(name) !== core) name = who;
+  capLocked_(() => {
+    capNotOpened_();
+    const rows = capRows_(), sh = ensureSheet_(CAP_SHEET, CAP_HEADERS);
+    const row = rows.find(r => capCore_(capParse_(r).name) === core);
+    if (card) {
+      const c = capMineCards_(who, rows, row ? String(row.id) : '');
+      const ok = (c.own && c.own.id === card) || c.free.some(x => x.id === card) || (row && String(row.card) === card);
+      if (!ok) throw new Error('이미 다른 분이 고른 말씀카드입니다. 다른 카드를 골라 주세요.');
+    }
+    if (row) {
+      setRow_(sh, row._row, { json: JSON.stringify({ name: capParse_(row).name || name, text: text }), card: card || String(row.card || '') });
+      return;
+    }
+    const side = String(b.side || '');
+    if (!Object.prototype.hasOwnProperty.call(CAP_SIDES, side)) throw new Error('모임(조)을 골라 주세요.');
+    if (capCount_(rows, side) >= CAP_MAXES[side]) throw new Error(CAP_SIDES[side] + '은(는) 이미 ' + CAP_MAXES[side] + '명이 다 찼습니다.');
+    appendRow_(sh, { id: Utilities.getUuid(), side: side, json: JSON.stringify({ name: name, text: text }), at: Date.now(), card: card });
+  });
+  return capMine_(b);
 }
 
 /* 개봉: 송구영신예배 시각이 지나야, 로그인한 사람에게만 내용을 보냅니다. */
