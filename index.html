@@ -1222,7 +1222,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #piltong-link:hover,#piltong-link:focus-visible{background:#94519f;color:#fff}
 #piltong-link[hidden]{display:none}
 @media print{#pastor-link,#febc-link{display:none}}
-#pastor-link.in-head,#piltong-link.in-head,#febc-link.in-head{transform:scale(.69);transform-origin:0 0;z-index:12}
+#pastor-link.in-col,#piltong-link.in-col,#febc-link.in-col{transform:scale(.72);transform-origin:0 0}
 /* 대구 극동방송 동그란 버튼: 누구에게나 로그인 박스 아래에 보입니다 */
 #febc-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f4e8c;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.8rem;font-weight:800;line-height:1.2;text-align:center}
 #febc-link .ic{font-size:1.15rem;line-height:1}
@@ -1348,6 +1348,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .hero.live-on .cap-row{--pw:104px}
 /* 기둥 그림은 아래를 기준으로 조금 작게 그려지므로(0.88배~), 그만큼 기둥을 끌어올려 십자가가 Welcome 줄과 같은 높이에 서게 합니다 */
 .cap-mid .hero-kicker{margin:2px 0 14px}
+@media(min-width:641px){.cap-mid .hero-title{font-size:clamp(1.4rem,2.7vw,2.6rem)}}
 .cap-pillar{margin-top:calc(var(--pw) * -1.95 * (.12 - .12 * var(--p))))}
 .cap-mid{min-width:0}
 .cap-mid .hero-title-row{margin-bottom:20px}
@@ -5656,23 +5657,21 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     let top = Math.max(r.bottom, head.bottom) + 10 + 'px';
     const vw = document.documentElement.clientWidth;
     let right = r.right;   // 버튼을 로그인 박스 오른쪽 끝부터 왼쪽으로 차례로 놓습니다
-    // 넓은 화면의 홈: 동그란 버튼을 작게 줄여 맨 위 메뉴 줄 오른쪽 빈 곳에 놓습니다 (타임캡슐 줄이 메뉴 바로 밑까지 올라가도록)
+    // 백성현 로그인(버튼 세 개)인데 넓은 화면이면: 조금 작게 줄여 로그인 박스 아래에 세로로 세웁니다
+    //  (가로로 두면 타임캡슐 기둥·환영 문구와 겹치기 때문입니다. 일반 성도는 극동방송 하나만 원래 크기로 둡니다)
     const showA = !!(a && cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') && !up && !offHome;
-    const showF = !!f && !offHome && !(up && f.classList.contains && !f.classList.contains('on'));
-    const nBtn = (showA ? 2 : 0) + (showF ? 1 : 0), SZ = 58, GAP = 8;
-    const yt = document.getElementById('yt-last'), ytr = yt && yt.getBoundingClientRect();
-    let inHead = false;
-    if(nBtn && vw > 900 && !offHome && document.getElementById('cap-row') && ytr && ytr.width){
-      const need = nBtn * SZ + (nBtn - 1) * GAP;
-      if(vw - 20 - need >= ytr.right + 16){ inHead = true; right = vw - 20; top = Math.round(ytr.top + ytr.height / 2 - SZ / 2) + 'px'; }
-    }
-    [a, f, document.getElementById('piltong-link')].forEach(el => { if(el) el.classList.toggle('in-head', inHead); });
-    const bw = el => inHead ? SZ : el.offsetWidth, gap = inHead ? GAP : 10;
+    const vert = showA && vw > 640 && !!document.getElementById('cap-row');
+    const SC = .72, SZ = Math.round(84 * SC);
+    [a, f, document.getElementById('piltong-link')].forEach(el => { if(el){ el.classList.remove('in-head'); el.classList.toggle('in-col', vert); } });
+    let topY = parseFloat(top);
+    const colX = Math.min(r.right, vw - 10) - SZ;
+    const bw = el => vert ? SZ : el.offsetWidth, gap = 10;
     if(a){
       a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || up || offHome;
       if(!a.hidden){
-        const w = bw(a), left = Math.max(10, Math.min(right - w, vw - w - 10));
-        a.style.top = top; a.style.left = left + 'px'; right = left - gap;
+        if(vert){ a.style.top = topY + 'px'; a.style.left = colX + 'px'; topY += SZ + 8; }
+        else { const w = bw(a), left = Math.max(10, Math.min(right - w, vw - w - 10));
+          a.style.top = top; a.style.left = left + 'px'; right = left - gap; }
       }
     }
     // 필통미니스트리 버튼: 목회홈페이지 버튼 바로 왼쪽 (백성현으로 로그인했을 때만)
@@ -5680,17 +5679,30 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     if(pm){
       pm.hidden = !a || a.hidden;
       if(!pm.hidden){
-        const w = bw(pm), left = Math.max(10, Math.min(right - w, vw - w - 10));
-        pm.style.top = top; pm.style.left = left + 'px'; right = left - gap;
+        if(vert){ pm.style.top = topY + 'px'; pm.style.left = colX + 'px'; topY += SZ + 8; }
+        else { const w = bw(pm), left = Math.max(10, Math.min(right - w, vw - w - 10));
+          pm.style.top = top; pm.style.left = left + 'px'; right = left - gap; }
       }
     }
     // 대구 극동방송 버튼: 누구에게나 보입니다 (목회홈페이지 버튼이 있으면 그 왼쪽에)
     if(f){
       f.hidden = offHome || (up && !f.classList.contains('on'));   // 방송을 듣는 중에는 화면을 내려도 버튼이 보여서 다시 열 수 있습니다
       if(!f.hidden){
-        const w = bw(f);
-        f.style.top = top; f.style.left = Math.max(10, Math.min(right - w, vw - w - 10)) + 'px';
+        if(vert && showA){ f.style.top = topY + 'px'; f.style.left = colX + 'px'; }
+        else { const w = bw(f); f.style.top = top; f.style.left = Math.max(10, Math.min(right - w, vw - w - 10)) + 'px'; }
       }
+    }
+    // 동그란 버튼이 서 있는 오른쪽 폭만큼 타임캡슐 줄 양쪽을 비워 기둥과 겹치지 않게 합니다
+    const row = document.getElementById('cap-row');
+    if(row && !up && !offHome){   // 화면을 내렸을 때는 버튼이 숨으므로 비워 둔 폭을 그대로 둡니다
+      const vis = [a, document.getElementById('piltong-link'), f].filter(el => el && !el.hidden);
+      let gut = 0;
+      if(vw > 640 && vis.length){
+        const minL = Math.min(...vis.map(el => el.getBoundingClientRect().left));
+        const wrapR = row.parentElement.getBoundingClientRect().right;
+        gut = Math.max(0, Math.ceil(wrapR - minL + 8));
+      }
+      row.style.paddingLeft = row.style.paddingRight = gut ? gut + 'px' : '';
     }
   }
   // 홈페이지 사용안내 버튼이 동그란 버튼들 밑에 깔리면, 사용안내 버튼을 제목 아래 줄로 내립니다
@@ -8251,16 +8263,17 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     function art(side){
       const c = COLORS[side], n = count(side), full = sealed(side), id = 'cap' + side + (++uid);
       let lamps = '';
+      const LY0 = 112, LDY = 31;   // 숫자 줄의 맨 위 높이와 줄 간격 (이름표를 머리로 올려 생긴 자리까지 넓게 씁니다)
       for(let i = 0; i < st.max; i++){
         // 1번이 맨 아래 줄에서 시작해 위로 채워집니다
-        const x = 54 + (i % 3) * 26, y = 137 + (Math.ceil(st.max / 3) - 1 - Math.floor(i / 3)) * 25, on = i < n;
+        const x = 53 + (i % 3) * 27, y = LY0 + (Math.ceil(st.max / 3) - 1 - Math.floor(i / 3)) * LDY, on = i < n;
         lamps += `<g class="cap-lamp${on ? ' on' : ''}"><circle cx="${x}" cy="${y}" r="10.5" fill="${on ? c[3] : 'rgba(0,0,0,.42)'}" stroke="${c[2]}" stroke-width="1.2"/><text x="${x}" y="${y + 4}" font-size="11.5" fill="${on ? '#3a2604' : c[2]}">${i + 1}</text></g>`;
       }
       // 채워진 만큼의 경계: 맨 위에 켜진 줄 높이에서 좌우로 은은한 빛이 나갑니다
       let beam = '';
       if(!full){
         // 마지막으로 켜진 숫자의 줄(아직 없으면 맨 아래 1·2·3 줄) 가운데에서 빛이 나갑니다
-        const rows = Math.ceil(st.max / 3), by = 137 + (rows - Math.max(1, Math.ceil(n / 3))) * 25;
+        const rows = Math.ceil(st.max / 3), by = LY0 + (rows - Math.max(1, Math.ceil(n / 3))) * LDY;
         const g = id + 'b';
         beam = `<defs><linearGradient id="${g}l" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}" stop-opacity="1"/><stop offset=".5" stop-color="${c[3]}" stop-opacity=".45"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient><linearGradient id="${g}r"><stop offset="0" stop-color="${c[3]}" stop-opacity="1"/><stop offset=".5" stop-color="${c[3]}" stop-opacity=".45"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient></defs>
           <g class="cap-beam"><path d="M32 ${by - 3} L-44 ${by - 16} L-44 ${by + 16} L32 ${by + 3}Z" fill="url(#${g}l)"/><path d="M128 ${by - 3} L204 ${by - 16} L204 ${by + 16} L128 ${by + 3}Z" fill="url(#${g}r)"/>
@@ -8279,7 +8292,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
           <rect x="26" y="66" width="108" height="12" rx="4" fill="url(#${id})" stroke="${c[0]}"/>${rivets(72)}</g>
         <rect x="32" y="84" width="96" height="198" fill="url(#${id})" stroke="${c[0]}"/>
         <rect x="27" y="82" width="106" height="9" rx="3" fill="url(#${id})" stroke="${c[0]}"/>
-                <rect x="39" y="124" width="82" height="127" rx="6" fill="rgba(0,0,0,.38)"/>${lamps}${beam}
+                <rect x="39" y="96" width="82" height="156" rx="6" fill="rgba(0,0,0,.38)"/>${lamps}${beam}
         <rect x="38" y="255" width="84" height="18" rx="3" fill="rgba(0,0,0,.55)"/><text x="80" y="269" font-size="13" fill="${c[2]}">2027.12.31</text>
         <rect x="24" y="278" width="112" height="11" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${rivets(283.5)}<rect x="14" y="289" width="132" height="16" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${lock}</svg>`;
     }
