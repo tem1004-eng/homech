@@ -8341,7 +8341,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         b.classList.toggle('sealed', full && !isOpen());
         b.querySelector('.cap-art').innerHTML = art(s);
         b.querySelector('[data-cap-n]').textContent = st.counts ? `${count(s)} / ${maxOf(s)}` : '';
-        b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '✨ 15명 가득 찼습니다' : st.counts ? `앞으로 ${left(s)}명` : '기도의 타임캡슐';
+        b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '✨ 기도탑' : '기도탑';
       });
     }
     function take(out){
