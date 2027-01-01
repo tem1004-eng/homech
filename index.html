@@ -1396,6 +1396,27 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-form textarea{min-height:104px;resize:vertical}
 .cap-say{min-height:1.6em;font-weight:700;color:#8d1f1f}
 .cap-say.good{color:#2c6c60}
+.cap-need{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;text-align:center}
+.cap-need div{padding:12px 8px;border-radius:12px;border:2px solid #d9a02f;background:#fff4d9}.cap-need .thummim{border-color:#2c8672;background:#e6f5ef}
+.cap-need b,.cap-need span,.cap-need strong{display:block}.cap-need b{font-size:1.1rem}.cap-need strong{font-size:1.35rem}
+/* 기도제목 입력하기 (관리자) */
+#cap-overlay.entry #cap-box{max-width:1000px}
+.cap-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 4px}
+.cap-tabs button{font:inherit;font-weight:700;min-height:48px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.cap-tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cap-form select,.cap-tile select{display:block;width:100%;margin-top:4px;padding:10px 12px;font:inherit;border:1px solid #b9ab8d;border-radius:10px;background:#fff;color:var(--ink)}
+.cap-two{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.cap-prev{position:sticky;top:0}.cap-prev .btn{width:100%;justify-content:center;text-align:center;margin-top:10px;font:inherit;font-weight:700}
+.cap-cardhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:14px 0 8px}
+.cap-form .cap-all,.cap-tile label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.cap-all input,.cap-tile label input{width:20px;height:20px;margin:0}
+.cap-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.cap-tile{display:flex;flex-direction:column;gap:5px;min-width:0;padding:5px;border:2px solid transparent;border-radius:11px;background:none;font:inherit;color:inherit;text-align:center;font-size:.88rem}
+button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff0e0}.cap-tile.ask{border-color:#d9a02f}
+.cap-tile.gone .cap-pc{opacity:.4}.cap-tile em{font-style:normal;color:#8d1f1f}.cap-tile select{padding:8px 4px;font-size:.88rem}
+.cap-tile label{justify-content:center}
+.cap-warn{color:#a3132f}
+.cap-file{position:relative;display:inline-block;overflow:hidden;cursor:pointer}.cap-file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:60px}.cap-file:focus-within{outline:3px solid #a8741f;outline-offset:2px}
+@media(max-width:640px){#cap-overlay.entry{padding:0}#cap-overlay.entry #cap-box{max-height:100%;height:100%;border-radius:0;padding:16px 14px}.cap-tabs{grid-template-columns:1fr 1fr}.cap-tiles{grid-template-columns:repeat(3,1fr);gap:6px}.cap-names{grid-template-columns:1fr!important}}
 .cap-names{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;font-size:.92rem}
 .cap-names div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
 /* 개봉 화면: 두 캡슐의 기도제목을 한 화면에 모두 보여 줍니다 */
@@ -1409,24 +1430,33 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 @keyframes capShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 @keyframes capFly{to{transform:translateY(-190px) rotate(16deg);opacity:0}}
 @keyframes capBurst{to{transform:scale(1.5,26);opacity:.85}}
-.cap-sheet{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.cap-side{min-width:0;min-height:0;display:flex;flex-direction:column}
+.cap-sheet{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:18px;--cw:min(calc((50vw - 62px)/5),calc((100vh - 128px)/3*.5625))}
+.cap-side{min-width:0}
 .cap-side h4{margin:0 0 6px;text-align:center;font-size:1.15rem;color:#ffd868}
 .cap-side.thummim h4{color:#a5efd6}
-.cap-cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:7px}
-.cap-card{font:inherit;text-align:left;min-width:0;min-height:0;overflow:hidden;padding:6px 10px;border:0;border-left:5px solid #d9a02f;border-radius:8px;background:#fff8e4;color:#2b2410;cursor:pointer;line-height:1.35;animation:capIn .5s ease both;animation-delay:calc(var(--i)*70ms);display:flex;flex-direction:column}
-.cap-side.thummim .cap-card{border-left-color:#2c8672;background:#effaf5;color:#12302a}
-.cap-card b{font-size:.9em;color:#7a4f0c}.cap-side.thummim .cap-card b{color:#1d6252}
-.cap-card span{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.cap-cards{display:grid;grid-template-columns:repeat(5,var(--cw));gap:7px;justify-content:center}
+.cap-card{font:inherit;padding:0;border:0;border-radius:8px;background:none;cursor:pointer;animation:capIn .5s ease both;animation-delay:calc(var(--i)*70ms)}
+.cap-card:focus-visible{outline:3px solid #ffe08a}
+/* 말씀카드 한 장: 그림 위에 이름과 기도제목을 적습니다. 글자는 카드 너비에 맞춰 커지고 작아집니다 */
+.cap-pc{position:relative;container-type:inline-size;width:100%;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,#6b4a1c,#2c1d0a);text-align:left}
+.cap-side.thummim .cap-pc{background:linear-gradient(160deg,#2c6c60,#0f2b25)}
+.cap-pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+.cap-pp{position:absolute;left:5cqw;right:5cqw;bottom:13cqw;padding:3.5cqw 4.5cqw;border-radius:3cqw;background:rgba(255,250,232,.93);color:#2b2410;font-size:calc(6.4cqw*var(--k,1));line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.cap-pp.m{font-size:calc(5.6cqw*var(--k,1))}.cap-pp.s{font-size:calc(4.9cqw*var(--k,1))}
+.cap-pp b{display:block;color:#7a4f0c}
+.cap-card .cap-pp{--k:1.4;left:2cqw;right:2cqw;bottom:3cqw;padding:3cqw 3.5cqw;line-height:1.3}
 @keyframes capIn{from{opacity:0;transform:translateY(40px) scale(.7)}}
-.cap-zoom{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:6vw;border:0;font:inherit;width:100%;background:rgba(18,13,7,.94);color:#fff;cursor:pointer;text-align:center;font-size:clamp(1.3rem,3.4vw,3rem);line-height:1.6;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
-.cap-zoom b{color:#ffd868}
+.cap-zoom{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:min(3vw,40px);background:rgba(18,13,7,.94);color:#fff;text-align:center}
+.cap-zoom>div{width:min(calc(86vh*.5625),68vw)}
+.cap-zoom p{margin:8px 0 0}
+.cap-zoom>button{width:56px;height:56px;flex:none;border:0;border-radius:50%;background:#ffd98a;color:#3a2604;font:700 2rem/1 sans-serif;cursor:pointer}
 @media(max-width:760px){
   #cap-overlay.opening #cap-box{display:block;overflow:auto}
+  .cap-zoom{gap:6px}.cap-zoom>button{width:44px;height:44px}
+  .cap-two{display:block!important}.cap-prev{position:static!important;max-width:240px;margin:12px auto 0}
   .cap-stage{height:80vh}
   .cap-sheet{display:block}.cap-side{margin-bottom:18px}
-  .cap-cards{grid-template-columns:1fr 1fr;grid-template-rows:none}
-  .cap-card{font-size:.95rem!important}
+  .cap-cards{grid-template-columns:1fr 1fr}.cap-card .cap-pp{--k:1.25}
 }
 @media (prefers-reduced-motion:reduce){.cap-seam,.cap-big,.cap-big .cap-lid,.cap-big .cap-seam,.cap-card{animation:none}.cap-lid,.cap-art{transition:none}}
 @media print{.cap-pillar,.cap-time{display:none}}
@@ -8157,12 +8187,12 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     b.textContent = box.classList.contains('closed') ? (b.dataset.label || '✏️ 글쓰기') : '✕ 닫기';
   });
   /* ----- 기도의 타임캡슐: 우림 · 둠밈 -----
-     서버(Code.gs 의 capStatus·capPut·capOpen)가 개수와 개봉 시각을 정합니다. 개봉 전에는 내용이 이 페이지로 오지 않습니다. */
+     관리자가 성도의 기도제목을 말씀카드에 적어 넣습니다. 서버(Code.gs 의 cap… 함수)가 인원과 개봉 시각을 정합니다. 개봉 전에는 내용이 이 페이지로 오지 않습니다. */
   (function(){
     // ★ 캡슐에 새긴 특별새벽기도 숫자와 시작일 (빛이 다가가기 시작하는 날)
     const CAP_ENGRAVE = ['1.4 – 1.8', '오전 5:30'];
     const CAP_START = Date.parse('2027-01-04T05:30:00+09:00');
-    const CAP_TEXT_MAX = 100;
+    const CAP_TEXT_MAX = 100, CAP_KEY = 'capAdmin';
     const SIDES = { urim: '우림', thummim: '둠밈' };
     const COLORS = {   // 어두운 곳, 중간, 밝은 곳, 숫자 등불
       urim: ['#4d2f0c', '#b98228', '#ffe7a3', '#ffd868'],
@@ -8170,14 +8200,23 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     };
     const row = document.getElementById('cap-row'), ov = document.getElementById('cap-overlay'), box = document.getElementById('cap-box');
     if(!row || !ov) return;
-    let st = { openAt: Date.parse('2027-12-31T22:00:00+09:00'), opened: false, max: 15, counts: null, mine: '', names: null };
-    let skew = 0, pick = 'urim', last = null, openSeq = 0, uid = 0;
+    let st = { openAt: Date.parse('2027-12-31T22:00:00+09:00'), opened: false, max: 15, counts: null, names: null, cards: null };
+    let skew = 0, last = null, openSeq = 0, uid = 0, E = null, shown = [];
     const now = () => Date.now() + skew;
     const isOpen = () => now() >= st.openAt;
     const count = s => st.counts ? Number(st.counts[s]) || 0 : 0;
     const sealed = s => count(s) >= st.max;
-    const auth = () => { const l = loginGet(); return !l ? {} : l.kind === 'adm' ? { adminPassword: l.pw } : { password: l.pw }; };
-    const say = m => /[가-힣]/.test(String(m)) ? m : m === 'not registered' || m === 'password required' ? '다시 로그인해 주세요.' : '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    const left = s => st.max - count(s);
+    const key = n => String(n || '').normalize('NFC').replace(/\s+/g, '');
+    /* 입력할 수 있는 사람: 관리자 로그인, 또는 백성현 로그인. 이름은 누구나 적을 수 있으므로 백성현 로그인은 관리자 비밀번호를 한 번 더 확인합니다. */
+    const can = () => { const l = loginGet(); return !!l && (l.kind === 'adm' || String(l.name || '').trim() === '백성현'); };
+    const adminKey = () => {
+      const l = loginGet(); if(!can()) return '';
+      if(l.kind === 'adm') return l.pw;
+      const k = readLS(sessionStorage, CAP_KEY); return k && k.who === l.pw ? k.pw : '';
+    };
+    const auth = () => { const l = loginGet(), k = adminKey(); return k ? { adminPassword: k } : l ? { password: l.pw } : {}; };
+    const say = m => /[가-힣]/.test(String(m)) ? m : m === 'not registered' || m === 'password required' || m === 'wrong password' ? '다시 로그인해 주세요.' : '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
     // 개봉일까지 남은 날 (한국 날짜 기준)
     const kstDay = t => Math.floor((t + 9 * 36e5) / 864e5);
     const dday = () => { const d = kstDay(st.openAt) - kstDay(now()); return d > 0 ? `개봉까지 D-${d}` : '오늘 개봉합니다'; };
@@ -8217,13 +8256,13 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
         b.classList.toggle('sealed', full && !isOpen());
         b.querySelector('.cap-art').innerHTML = art(s);
         b.querySelector('[data-cap-n]').textContent = st.counts ? `${count(s)} / ${st.max}` : '';
-        b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '🔒 잠겼습니다' : '기도제목 넣기';
+        b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '🔒 잠겼습니다' : st.counts ? `앞으로 ${left(s)}명` : '기도의 타임캡슐';
       });
     }
     function take(out){
       if(!out || !out.ok) throw new Error(out && out.error || 'failed');
       skew = Number(out.now) - Date.now();
-      st = Object.assign({ names: null }, out);
+      st = Object.assign({ names: null, cards: null }, out);
       paint();
     }
     const load = async () => take(await postJSON(Object.assign({ action:'capStatus' }, auth())));
@@ -8243,50 +8282,197 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 
     function close(){
       openSeq++;
-      ov.classList.remove('show', 'opening');
+      ov.classList.remove('show', 'opening', 'entry');
       ov.setAttribute('aria-hidden', 'true');
       box.innerHTML = '';
       if(last) last.focus();
     }
     const X = '<button type="button" class="cap-x" data-cap-x aria-label="닫기">✕</button>';
-    function view(msg, good, keep){
-      const l = loginGet(), adm = !!l && l.kind === 'adm', all = sealed('urim') && sealed('thummim');
-      const old = keep && box.querySelector('textarea') ? { t: box.querySelector('textarea').value, n: (box.querySelector('input') || {}).value } : {};
-      const left = s => sealed(s) ? '🔒 잠겼습니다' : `${count(s)} / ${st.max} · ${st.max - count(s)}자리 남음`;
+    /* 누구나 보는 안내: 몇 명이 찼고 몇 명이 모자라는지 */
+    function view(msg){
+      const l = loginGet(), need = left('urim') + left('thummim');
       let main = '';
       if(!st.counts) main = '<p class="cap-say">타임캡슐을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.</p>';
       else if(isOpen()) main = `<p>우림과 둠밈에 담아 둔 기도제목을 함께 엽니다.</p>${l ? '<p><button type="button" class="btn" data-cap-open>✨ 개봉하기</button></p>' : '<p><b>로그인하시면</b> 기도제목을 볼 수 있습니다.</p>'}`;
-      else {
-        main = `<div class="cap-pick" role="group" aria-label="캡슐 고르기">${Object.keys(SIDES).map(s => `<button type="button" data-pick="${s}" aria-pressed="${s === pick}"><b>${SIDES[s]}</b>${left(s)}</button>`).join('')}</div>`;
-        if(all) main += '<p>두 캡슐이 모두 찼습니다. 개봉하는 날까지 함께 기도해 주세요.</p>';
-        else if(sealed(pick)) main += `<p>${SIDES[pick]} 캡슐은 다 차서 <b>잠겼습니다</b>. 송구영신예배 때 열립니다.</p>`;
-        else if(!l) main += '<p>기도제목을 넣으려면 먼저 화면 위쪽에서 <b>로그인</b>해 주세요.</p>';
-        else if(!adm && st.mine && sealed(st.mine)) main += `<p>내 기도제목은 ${SIDES[st.mine]} 캡슐에 안전하게 봉인되어 있습니다.</p>`;
-        else main += `<form class="cap-form">${adm ? '<label>이름<input name="name" maxlength="40" required placeholder="예: 홍길동 집사"></label>' : st.mine ? `<p>내 기도제목이 <b>${SIDES[st.mine]}</b> 캡슐에 들어 있습니다. 다시 써서 넣으면 먼저 쓴 것과 바뀝니다.</p>` : ''}
-          <label>기도제목 (${CAP_TEXT_MAX}자까지)<textarea name="text" maxlength="${CAP_TEXT_MAX}" required></textarea></label>
-          <p>넣은 기도제목은 개봉 전까지 홈페이지에서 아무도 볼 수 없고, 개봉하면 로그인한 분들이 이름과 함께 보게 됩니다.</p>
-          <button type="submit" class="btn">${SIDES[pick]} 캡슐에 넣기</button></form>`;
-        if(adm && st.names && st.names.length) main += `<h4>넣은 분 (관리자에게만 보입니다)</h4><div class="cap-names">${Object.keys(SIDES).map(s => `<section><b>${SIDES[s]}</b>${st.names.filter(n => n.side === s).map(n => `<div><span>${esc(n.name)}</span><button type="button" class="mini" data-cap-del="${esc(n.id)}" data-name="${esc(n.name)}">빼기</button></div>`).join('')}</section>`).join('')}</div>`;
-      }
-      box.innerHTML = `${X}<h3>기도의 타임캡슐</h3><p>${isOpen() ? '개봉박두! 드디어 여는 날입니다.' : `<b>${dday()}</b> · 2027년 12월 31일 송구영신예배에 개봉합니다.`}</p>${main}<p class="cap-say${good ? ' good' : ''}" role="status">${esc(msg || '')}</p>`;
-      if(old.t) { const t = box.querySelector('textarea'); if(t) t.value = old.t; }
-      if(old.n) { const n = box.querySelector('input'); if(n) n.value = old.n; }
+      else main = `<div class="cap-need">${Object.keys(SIDES).map(s => `<div class="${s}"><b>${SIDES[s]}</b><span>${count(s)} / ${st.max}명</span><strong>${sealed(s) ? '🔒 잠겼습니다' : `앞으로 ${left(s)}명`}</strong></div>`).join('')}</div>
+        <p>${need ? `아직 <b>${need}명</b>의 자리가 비어 있습니다. 한 사람씩 전도하여 그분의 기도제목으로 캡슐을 채워 갑시다.` : '두 캡슐이 모두 찼습니다. 개봉하는 날까지 함께 기도해 주세요.'}</p>
+        <p>기도제목은 말씀카드에 적어 봉인하며, 개봉 전까지 홈페이지에서 아무도 볼 수 없습니다.</p>`;
+      box.innerHTML = `${X}<h3>기도의 타임캡슐</h3><p>${isOpen() ? '개봉박두! 드디어 여는 날입니다.' : `<b>${dday()}</b> · 2027년 12월 31일 송구영신예배에 개봉합니다.`}</p>${main}${can() && !isOpen() ? '<p><button type="button" class="btn" data-cap-entry>🙏 기도제목 입력하기</button></p>' : ''}<p class="cap-say" role="status">${esc(msg || '')}</p>`;
     }
-    async function open(side, from){
-      last = from; pick = side || (sealed('urim') && !sealed('thummim') ? 'thummim' : 'urim');
+    async function open(from){
+      last = from;
       const seq = ++openSeq;
+      ov.classList.remove('entry');
       ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false');
       view(); box.focus();
       try{ await load(); }catch(e){}
-      if(seq === openSeq) view('', false, true);
+      if(seq === openSeq) view();
     }
-    /* 글자가 칸을 넘치면 조금씩 줄여서, 서른 개의 기도제목이 한 화면에 다 들어가게 합니다 */
-    function fit(){
-      box.querySelectorAll('.cap-card').forEach(c => {
-        let s = 22; c.style.fontSize = s + 'px';
-        while(s > 10 && c.scrollHeight > c.clientHeight + 1){ s--; c.style.fontSize = s + 'px'; }
+
+    /* ---------- 기도제목 입력하기 (관리자) ---------- */
+    const img = (file, w) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(file)}&sz=w${w}`;
+    // 말씀카드 그림 위에 이름과 기도제목을 적어 보여 줍니다 (그림 파일에는 적지 않으므로 개봉 전에 새어 나가지 않습니다)
+    const paper = (name, text, file, w) => `<div class="cap-pc">${file ? `<img src="${img(file, w)}" alt="" loading="lazy">` : ''}${name || text ? `<div class="cap-pp ${text.length > 60 ? 's' : text.length > 30 ? 'm' : 'l'}"><b>${esc(name)}</b><span>${esc(text)}</span></div>` : ''}</div>`;
+    const refKey = t => { const m = String(t || '').normalize('NFC').match(/([가-힣]+)\s*(\d+)\s*[:_]\s*(\d+)/); return m ? `${m[1]} ${m[2]}:${m[3]}` : ''; };
+    const cards = k => (st.cards || []).filter(c => c.kind === k);
+    const userOf = c => (st.names || []).find(n => n.card === c.id);
+    // 이미 뽑힌 카드: 추첨 기록이나 이름 있는 카드와 구절이 같거나, 관리자가 표시했거나, 기도제목이 적힌 카드
+    const drawnBy = c => {
+      const u = userOf(c); if(u) return u.name;
+      const r = refKey(c.ref);
+      const d = r && (E.drawn.find(x => refKey(x.ref) === r) || cards('named').find(x => refKey(x.ref) === r));
+      return d ? d.name || '뽑힌 카드' : c.drawn ? '뽑힌 카드' : '';
+    };
+    const free = () => cards('deck').filter(c => !drawnBy(c));
+    // 그 성도의 카드: 올려 둔 이름 있는 카드 → 추첨 기록과 같은 구절의 카드
+    const ownCard = name => {
+      const k = key(name); if(!k) return null;
+      const n = cards('named').find(c => key(c.name) === k && !userOf(c)); if(n) return n;
+      const d = E.drawn.find(x => key(x.name) === k), r = d && refKey(d.ref);
+      return (r && cards('deck').find(c => refKey(c.ref) === r && !userOf(c))) || null;
+    };
+    const isIn = name => (st.names || []).find(n => key(n.name) === key(name));
+    const nameOf = () => E.name === '*' ? E.typed.trim() : E.name;
+
+    /* 명단은 말씀카드 추첨 프로그램의 것을 그대로 씁니다 (기본 명단 + 서버에 저장된 추가·삭제) */
+    async function loadRoster(){
+      const [page, out] = await Promise.all([fetch('/wordcard/index.html').then(r => r.text()), postJSON(Object.assign({ action:'wcGet' }, auth()))]);
+      if(!out.ok) throw new Error('명단을 불러오지 못했습니다.');
+      const seed = new DOMParser().parseFromString(page, 'text/html').getElementById('seed');
+      const people = new Map(), drawn = [];
+      (seed ? seed.textContent.trim().split('\n') : []).forEach(l => { const [group, name] = l.split('|'); if(name) people.set(key(name), { name: name.trim(), group: group.trim() }); });
+      Object.keys(out.docs).forEach(k => {
+        let v; try{ v = JSON.parse(out.docs[k]); }catch(e){ return; }
+        if(k.startsWith('people/') && v.name){ if(v.gone) people.delete(key(v.name)); else people.set(key(v.name), { name: v.name, group: v.group || '' }); }
+        if(k.startsWith('cards/') && v.name) drawn.push({ name: v.name, ref: v.ref || '' });
       });
+      E.people = [...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko')); E.drawn = drawn;
     }
+    async function entry(from){
+      if(!can()) return;
+      if(from) last = from;
+      const seq = ++openSeq;
+      E = { tab:'put', side: sealed('urim') && !sealed('thummim') ? 'thummim' : 'urim', name:'', typed:'', text:'', card:'', all:false, pickFor:'', people:null, drawn:[], busy:'' };
+      ov.classList.add('show', 'entry'); ov.setAttribute('aria-hidden', 'false');
+      if(!adminKey()){
+        box.innerHTML = `${X}<h3>기도제목 입력하기</h3><form class="cap-form" data-f="key"><p>성도들의 기도제목을 지키기 위해 <b>관리자 비밀번호</b>를 한 번 확인합니다.</p><label>관리자 비밀번호<input type="password" name="pw" autocomplete="off" required></label><button type="submit" class="btn">확인</button></form><p class="cap-say" role="status"></p>`;
+        box.querySelector('input').focus();
+        return;
+      }
+      box.innerHTML = `${X}<h3>기도제목 입력하기</h3><p>명단과 말씀카드를 불러오는 중…</p>`; box.focus();
+      let err = '';
+      try{ await Promise.all([load(), loadRoster()]); }catch(e){ err = say(e.message); }
+      if(seq !== openSeq) return;
+      if(/관리자 비밀번호|다시 로그인/.test(err) || (!err && !st.cards)){ try{ sessionStorage.removeItem(CAP_KEY); }catch(e){} err = '관리자 비밀번호를 확인하지 못했습니다. 창을 닫고 다시 열어 주세요.'; }
+      if(err){ box.innerHTML = `${X}<h3>기도제목 입력하기</h3><p class="cap-say">${esc(err)}</p>`; return; }
+      draw();
+    }
+    const TABS = { put:'🙏 기도제목 입력', deck:'📖 전체 말씀카드 30장', named:'👤 뽑은 말씀카드', list:'📋 넣은 분' };
+    const tile = (c, tag, on) => `<button type="button" class="cap-tile${on ? ' on' : ''}" data-card="${esc(c.id)}" aria-pressed="${!!on}">${paper('', '', c.file, 400)}<small>${esc(tag)}</small></button>`;
+    // 이름을 고르는 목록 (빠진 것: 캡슐에 이미 넣은 분)
+    const nameOpts = (list, cur) => list.map(p => `<option value="${esc(p.name)}"${key(p.name) === key(cur) ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+
+    function draw(msg, good){
+      const top = box.scrollTop, a = document.activeElement, focus = a && box.contains(a) && a.dataset.keep;
+      box.innerHTML = `${X}<h3>기도제목 입력하기</h3><div class="cap-tabs" role="tablist">${Object.keys(TABS).map(t => `<button type="button" role="tab" data-keep="tab-${t}" data-tab="${t}" aria-selected="${E.tab === t}">${TABS[t]}</button>`).join('')}</div>
+        <p class="cap-say${good ? ' good' : ''}" role="status">${esc(msg || E.busy || '')}</p>${{ put: putHTML, deck: deckHTML, named: namedHTML, list: listHTML }[E.tab]()}`;
+      box.scrollTop = top;
+      if(focus){ const f = box.querySelector(`[data-keep="${CSS.escape(focus)}"]`); if(f) f.focus(); }
+    }
+    function choices(name){
+      const own = ownCard(name), all = (st.cards || []).filter(c => !userOf(c));
+      if(E.all) return all;
+      return own ? [own] : free();
+    }
+    const tagOf = c => c.kind === 'named' ? `${c.name || '이름 없음'}의 카드` : [c.ref, drawnBy(c) ? `(${drawnBy(c)})` : ''].filter(Boolean).join(' ') || '말씀카드';
+    function pickerHTML(name, cur){
+      const own = ownCard(name), list = choices(name);
+      return `<div class="cap-cardhead"><b>말씀카드</b> <span>${!st.cards.length ? '아직 올린 말씀카드가 없습니다. 카드 없이 먼저 넣고 나중에 고를 수 있습니다.' : own ? `${esc(name)} 님이 받은 말씀카드입니다.` : `받은 카드가 없습니다. 아직 뽑히지 않은 카드 ${free().length}장 가운데 한 장을 골라 주세요.`}</span>
+        ${st.cards.length ? `<label class="cap-all"><input type="checkbox" data-all data-keep="all"${E.all ? ' checked' : ''}> 모든 카드 보기</label>` : ''}${!own && free().length ? '<button type="button" class="mini" data-rand>🎲 임의로 고르기</button>' : ''}</div>
+        <div class="cap-tiles">${list.map(c => tile(c, tagOf(c), c.id === cur)).join('')}</div>`;
+    }
+    function putHTML(){
+      const g = SIDES[E.side], ppl = E.people.filter(p => !isIn(p.name)), name = nameOf();
+      const same = ppl.filter(p => p.group === g), others = ppl.filter(p => !Object.values(SIDES).includes(p.group));
+      const pickSide = `<div class="cap-pick" role="group" aria-label="캡슐 고르기">${Object.keys(SIDES).map(s => `<button type="button" data-keep="side-${s}" data-pick="${s}" aria-pressed="${s === E.side}"><b>${SIDES[s]}</b>${count(s)} / ${st.max} · ${sealed(s) ? '🔒 잠겼습니다' : `${left(s)}명 모자랍니다`}</button>`).join('')}</div>`;
+      if(sealed(E.side)) return pickSide + `<p>${g} 캡슐은 ${st.max}명이 다 차서 <b>잠겼습니다</b>.</p>`;
+      const c = (st.cards || []).find(x => x.id === E.card);
+      return `${pickSide}<form class="cap-form cap-two" data-f="put"><div>
+        <label>${g} 캡슐에 넣을 이름<select name="who" data-keep="who" required><option value="">이름을 고르세요</option><optgroup label="${g}조">${nameOpts(same, E.name)}</optgroup><optgroup label="다른 모임">${nameOpts(others, E.name)}</optgroup><option value="*"${E.name === '*' ? ' selected' : ''}>✏️ 명단에 없는 분 (직접 쓰기)</option></select></label>
+        ${E.name === '*' ? `<label>이름과 직분<input name="typed" data-keep="typed" maxlength="40" required value="${esc(E.typed)}" placeholder="예: 홍길동 성도"></label>` : ''}
+        ${E.name ? `<label>기도제목 (${CAP_TEXT_MAX}자까지)<textarea name="text" data-keep="text" maxlength="${CAP_TEXT_MAX}" required>${esc(E.text)}</textarea></label>${pickerHTML(name, E.card)}` : ''}
+        </div>${E.name ? `<div class="cap-prev" aria-label="미리보기"><div id="cap-prev">${paper(name, E.text, c && c.file, 800)}</div><button type="submit" class="btn" data-keep="go"${E.busy ? ' disabled' : ''}>${g} 캡슐에 넣기</button></div>` : ''}</form>`;
+    }
+    const upHTML = (kind, label) => `<p><label class="btn cap-file">${label}<input type="file" accept="image/*" multiple data-up="${kind}" data-keep="up"${E.busy ? ' disabled' : ''}></label></p>`;
+    function deckHTML(){
+      const l = cards('deck');
+      return `<p>이름이 없는 말씀카드 <b>30장</b>을 모두 올리는 곳입니다. 여러 장을 한꺼번에 고를 수 있습니다. <b>${l.length} / 30장</b> · 아직 뽑히지 않은 카드 <b>${free().length}장</b></p>
+        ${l.length < 30 ? upHTML('deck', '📤 말씀카드 고르기 (여러 장)') : ''}
+        <p>추첨 프로그램에서 받은 파일(예: 01_예레미야 29_11.jpg)은 이미 뽑힌 카드인지 자동으로 구별합니다. 구별되지 않은 카드는 “뽑힘”에 직접 체크해 주세요.</p>
+        <div class="cap-tiles">${l.map(c => { const u = userOf(c), d = drawnBy(c), auto = d && !c.drawn; return `<div class="cap-tile${d ? ' gone' : ''}">${paper('', '', c.file, 400)}<small>${esc(c.ref || '말씀카드')}</small>${auto ? `<em>${esc(d)}${u ? ' 기도제목' : ' 뽑음'}</em>` : `<label><input type="checkbox" data-drawn="${esc(c.id)}" data-keep="d-${esc(c.id)}"${c.drawn ? ' checked' : ''}> 뽑힘</label>`}${u ? '' : `<button type="button" class="mini" data-del-card="${esc(c.id)}">지우기</button>`}</div>`; }).join('')}</div>`;
+    }
+    function namedHTML(){
+      const l = cards('named'), no = l.filter(c => !c.name).length;
+      return `<p>성도님이 이미 뽑은, <b>이름이 있는 말씀카드</b>를 올리는 곳입니다. <b>${l.length}장</b>${no ? ` · <b class="cap-warn">이름을 골라야 할 카드 ${no}장</b>` : ''}</p>
+        ${upHTML('named', '📤 뽑은 말씀카드 고르기 (여러 장)')}
+        <p>파일 이름에 성도 이름이 있으면(예: 김정식 집사_시편 23_1.jpg) 자동으로 연결하고, 없으면 카드 아래에서 이름을 골라 주세요.</p>
+        <div class="cap-tiles">${l.map(c => { const u = userOf(c); return `<div class="cap-tile${c.name ? '' : ' ask'}">${paper('', '', c.file, 400)}${u ? `<em>${esc(u.name)} 기도제목</em>` : `<select data-name-card="${esc(c.id)}" data-keep="n-${esc(c.id)}" aria-label="카드의 주인"><option value="">이름 고르기</option>${c.name && !E.people.some(p => key(p.name) === key(c.name)) ? `<option selected>${esc(c.name)}</option>` : ''}${nameOpts(E.people, c.name)}</select><button type="button" class="mini" data-del-card="${esc(c.id)}">지우기</button>`}</div>`; }).join('')}</div>`;
+    }
+    function listHTML(){
+      const n = E.pickFor && st.names.find(x => x.id === E.pickFor);
+      if(n) return `<p><button type="button" class="mini" data-pick-back>◀ 목록으로</button> <b>${esc(n.name)}</b> 님의 말씀카드를 고르세요.</p>${pickerHTML(n.name, n.card)}`;
+      return `<p>개봉 전에는 관리자도 기도제목 내용을 볼 수 없습니다. 잘못 넣었으면 “빼기”를 누르고 다시 넣어 주세요.</p><div class="cap-names">${Object.keys(SIDES).map(s => `<section><b>${SIDES[s]} ${count(s)} / ${st.max}</b>${st.names.filter(x => x.side === s).map((x, i) => `<div><span>${i + 1}. ${esc(x.name)}${x.card || ownCard(x.name) ? '' : ' <small class="cap-warn">카드 없음</small>'}</span><span><button type="button" class="mini" data-pick-for="${esc(x.id)}">카드</button> <button type="button" class="mini" data-cap-del="${esc(x.id)}" data-name="${esc(x.name)}">빼기</button></span></div>`).join('')}</section>`).join('')}</div>`;
+    }
+    const setName = n => { E.name = n; E.all = false; const c = ownCard(nameOf()); E.card = c ? c.id : ''; };
+    const reprev = () => {
+      const p = document.getElementById('cap-prev'), c = (st.cards || []).find(x => x.id === E.card);
+      if(p) p.innerHTML = paper(nameOf(), E.text, c && c.file, 800);
+    };
+    // 서버에 보내고, 그 사이 창을 닫았거나 다시 열었으면 화면은 건드리지 않습니다
+    async function send(body, done){
+      const seq = openSeq;
+      if(E.busy) return false;
+      E.busy = '저장하는 중…';
+      const s = box.querySelector('.cap-say'); if(s){ s.textContent = E.busy; s.className = 'cap-say good'; }
+      let msg = '', ok = false;
+      try{ take(await postJSON(Object.assign(body, auth()))); ok = true; }catch(e){ msg = say(e.message); }
+      if(seq !== openSeq) return ok;
+      E.busy = '';
+      if(ok && done) msg = done() || '';
+      draw(msg, ok);
+      return ok;
+    }
+    /* 큰 사진도 빨리 올라가도록 가로 1080으로 줄입니다 */
+    async function shrink(f){
+      const u = URL.createObjectURL(f);
+      try{
+        const m = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+        const k = Math.min(1, 1080 / m.naturalWidth, 2400 / m.naturalHeight), c = document.createElement('canvas');
+        c.width = Math.round(m.naturalWidth * k); c.height = Math.round(m.naturalHeight * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', .9).split(',')[1];
+      }finally{ URL.revokeObjectURL(u); }
+    }
+    async function upload(kind, files){
+      const seq = openSeq, bad = [], skip = [];
+      let n = 0;
+      files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric:true }));
+      for(let i = 0; i < files.length; i++){
+        const f = files[i], fk = key(f.name), ref = refKey(f.name);
+        E.busy = `올리는 중… ${i + 1} / ${files.length} (창을 닫지 마세요)`; draw('', true);
+        const who = kind === 'named' ? [...E.people, ...E.drawn].filter(p => fk.includes(key(p.name))).sort((a, b) => key(b.name).length - key(a.name).length)[0] : null;
+        if(kind === 'deck' ? ref && cards('deck').some(c => refKey(c.ref) === ref) : who && cards('named').some(c => key(c.name) === key(who.name))){ skip.push(f.name); continue; }
+        try{
+          const fileData = await shrink(f);
+          take(await postJSON(Object.assign({ action:'capCardAdd', kind, name: who ? who.name : '', ref, fileType:'image/jpeg', fileData }, auth())));
+          n++;
+        }catch(e){ bad.push(`${f.name}${/[가-힣]/.test(e && e.message) ? ' (' + e.message + ')' : ''}`); }
+        if(seq !== openSeq) return;
+      }
+      E.busy = '';
+      draw([`${n}장을 올렸습니다.`, skip.length ? `이미 있는 카드 ${skip.length}장은 건너뛰었습니다.` : '', bad.length ? `올리지 못한 파일: ${bad.join(', ')}` : ''].filter(Boolean).join(' '), !bad.length);
+    }
+    window.capEntry = { can, open: () => entry(document.querySelector('[data-login="msg"]')) };
     async function unseal(){
       const btn = box.querySelector('[data-cap-open]'), seq = openSeq;
       btn.disabled = true;
@@ -8302,43 +8488,89 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       await new Promise(r => setTimeout(r, calm ? 300 : 2900));
       if(seq !== openSeq) return;
-      let i = 0;
-      box.innerHTML = `${X}<h3>2027년, 우리가 드린 기도</h3><div class="cap-sheet">${Object.keys(SIDES).map(s => `<section class="cap-side ${s}"><h4>${SIDES[s]}</h4><div class="cap-cards">${out.list.filter(p => p.side === s).map(p => `<button type="button" class="cap-card" style="--i:${i++}"><b>${esc(p.name)}</b><span>${esc(p.text)}</span></button>`).join('')}</div></section>`).join('')}</div>`;
-      fit(); box.focus();
+      shown = Object.keys(SIDES).flatMap(s => out.list.filter(p => p.side === s));
+      box.innerHTML = `${X}<h3>2027년, 우리가 드린 기도</h3><div class="cap-sheet">${Object.keys(SIDES).map(s => `<section class="cap-side ${s}"><h4>${SIDES[s]}</h4><div class="cap-cards">${shown.map((p, i) => p.side === s ? `<button type="button" class="cap-card" data-i="${i}" style="--i:${i}">${paper(p.name, p.text, p.file, 400)}</button>` : '').join('')}</div></section>`).join('')}</div>`;
+      box.focus();
     }
-    window.addEventListener('resize', () => { if(ov.classList.contains('opening')) fit(); });
+    /* 카드를 누르면 크게 보고, 좌우 버튼이나 방향키로 한 분씩 넘겨 봅니다 */
+    function zoom(i){
+      const n = shown.length; i = (i + n) % n;
+      const p = shown[i], old = box.querySelector('.cap-zoom'); if(old) old.remove();
+      box.insertAdjacentHTML('beforeend', `<div class="cap-zoom" data-i="${i}"><button type="button" data-go="-1" aria-label="이전 카드">‹</button><div>${paper(p.name, p.text, p.file, 1200)}<p>${SIDES[p.side]} · ${i + 1} / ${n}</p></div><button type="button" data-go="1" aria-label="다음 카드">›</button></div>`);
+      box.querySelector('[data-go="1"]').focus();
+    }
 
     row.addEventListener('click', e => {
       const b = e.target.closest('.cap-pillar, .cap-time');
-      if(b) open(b.dataset.cap, b);
+      if(b) open(b);
     });
     ov.addEventListener('click', async e => {
-      const t = e.target, z = t.closest('.cap-zoom'), card = t.closest('.cap-card'), pk = t.closest('[data-pick]'), del = t.closest('[data-cap-del]');
-      if(z){ z.remove(); return; }
-      if(t === ov || t.closest('[data-cap-x]')) return close();
-      if(t.closest('[data-cap-open]')) return unseal();
-      if(pk){ pick = pk.dataset.pick; view('', false, true); box.querySelector(`[data-pick="${pick}"]`).focus(); return; }
-      if(card){ box.insertAdjacentHTML('beforeend', `<button type="button" class="cap-zoom">${card.innerHTML}</button>`); box.querySelector('.cap-zoom').focus(); return; }
-      if(del){
-        if(!confirm(`${del.dataset.name} 님의 기도제목을 캡슐에서 뺄까요? 되돌릴 수 없습니다.`)) return;
-        const seq = openSeq; del.disabled = true;
-        try{ take(await postJSON(Object.assign({ action:'capRemove', id: del.dataset.capDel }, auth()))); if(seq === openSeq) view('캡슐에서 뺐습니다.', true, true); }
-        catch(err){ if(seq === openSeq) view(say(err.message), false, true); }
+      const t = e.target, at = q => t.closest(q);
+      const z = at('.cap-zoom');
+      if(z){ const g = at('[data-go]'); if(g) zoom(Number(z.dataset.i) + Number(g.dataset.go)); else z.remove(); return; }
+      if(at('[data-cap-x]') || (t === ov && !ov.classList.contains('entry'))){
+        if(E && E.busy && ov.classList.contains('entry') && !confirm('아직 저장하는 중입니다. 창을 닫을까요?')) return;
+        return close();
       }
+      if(at('[data-cap-open]')) return unseal();
+      if(at('[data-cap-entry]')) return entry();
+      if(at('.cap-card')) return zoom(Number(at('.cap-card').dataset.i));
+      if(!ov.classList.contains('entry') || !E || E.busy) return;
+      const d = (at('[data-tab],[data-pick],[data-card],[data-rand],[data-del-card],[data-cap-del],[data-pick-for],[data-pick-back]') || {}).dataset;
+      if(!d) return;
+      if(d.tab){ E.tab = d.tab; E.pickFor = ''; E.all = false; draw(); }
+      else if(d.pick){ if(E.side !== d.pick){ E.side = d.pick; if(E.name !== '*') setName(''); } draw(); }
+      else if('pickBack' in d){ E.pickFor = ''; E.all = false; draw(); }
+      else if(d.pickFor){ E.pickFor = d.pickFor; E.all = false; draw(); }
+      else if(d.card || 'rand' in d){
+        const f = free(), id = d.card || f[Math.floor(Math.random() * f.length)].id;
+        if(E.tab === 'list'){ const who = E.pickFor; await send({ action:'capPick', id: who, card: id }, () => { E.pickFor = ''; E.all = false; return '말씀카드를 정했습니다.'; }); }
+        else { E.card = id; draw(); }
+      }
+      else if(d.delCard){ if(confirm('이 말씀카드를 지울까요?')) send({ action:'capCardDel', id: d.delCard }, () => { if(E.card === d.delCard) E.card = ''; return '말씀카드를 지웠습니다.'; }); }
+      else if(d.capDel){ if(confirm(`${d.name} 님의 기도제목을 캡슐에서 뺄까요? 되돌릴 수 없습니다.`)) send({ action:'capRemove', id: d.capDel }, () => `${d.name} 님의 기도제목을 뺐습니다.`); }
+    });
+    ov.addEventListener('input', e => {
+      if(!E) return;
+      if(e.target.name === 'text'){ E.text = e.target.value; reprev(); }
+      if(e.target.name === 'typed'){ E.typed = e.target.value; reprev(); }
+    });
+    ov.addEventListener('change', e => {
+      const t = e.target; if(!E) return;
+      if(t.name === 'who'){ setName(t.value); draw(); }
+      else if(t.name === 'typed'){ const c = ownCard(nameOf()); if(c && !E.card){ E.card = c.id; draw(); } }
+      else if('all' in t.dataset){ E.all = t.checked; draw(); }
+      else if(t.dataset.drawn) send({ action:'capCardSet', id: t.dataset.drawn, drawn: t.checked });
+      else if(t.dataset.nameCard) send({ action:'capCardSet', id: t.dataset.nameCard, name: t.value }, () => t.value ? `${t.value} 님의 카드로 정했습니다.` : '');
+      else if(t.dataset.up && t.files.length) upload(t.dataset.up, [...t.files]);
     });
     ov.addEventListener('submit', async e => {
       e.preventDefault();
-      const f = e.target, btn = f.querySelector('[type=submit]'), side = pick, seq = openSeq;
-      btn.disabled = true; btn.textContent = '넣는 중…';
-      try{
-        take(await postJSON(Object.assign({ action:'capPut', side, text: f.elements.text.value, name: f.elements.name ? f.elements.name.value : '' }, auth())));
-        if(seq === openSeq) view(sealed(side) ? `마지막 자리를 채웠습니다! ${SIDES[side]} 캡슐이 잠겼습니다.` : `${SIDES[side]} 캡슐에 기도제목을 넣었습니다. ${st.max - count(side)}자리 남았습니다.`, true);
-      }catch(err){ if(seq === openSeq) view(say(err.message), false, true); }
+      const f = e.target;
+      if(f.dataset.f === 'key'){
+        const pw = f.elements.pw.value, seq = openSeq, l = loginGet(), s = box.querySelector('.cap-say');
+        s.textContent = '확인하는 중…';
+        let ok = false, err = '';
+        try{ const out = await postJSON({ action:'check', adminPassword: pw }); ok = !!out.admin; }catch(x){ err = '연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'; }
+        if(seq !== openSeq) return;
+        if(!ok){ s.textContent = err || '비밀번호가 맞지 않습니다.'; return; }
+        try{ sessionStorage.setItem(CAP_KEY, JSON.stringify({ who: l.pw, pw })); }catch(x){}
+        return entry();
+      }
+      const name = nameOf(), side = E.side;
+      if(st.cards.length && !E.card && !confirm('말씀카드를 고르지 않았습니다. 카드 없이 넣을까요? (나중에 “넣은 분”에서 고를 수 있습니다)')) return;
+      send({ action:'capPut', side, name, text: E.text, card: E.card }, () => {
+        const n = count(side);
+        E.name = E.typed = E.text = E.card = ''; E.all = false;
+        return `${SIDES[side]} ${n}번째로 ${name} 님의 기도제목을 넣었습니다. ${sealed(side) ? `${SIDES[side]} 캡슐이 잠겼습니다!` : `앞으로 ${left(side)}명 남았습니다.`}`;
+      });
     });
     ov.addEventListener('keydown', e => {
-      if(e.key === 'Escape'){ const z = box.querySelector('.cap-zoom'); if(z) z.remove(); else close(); return; }
+      if(e.key === 'Escape'){ const z = box.querySelector('.cap-zoom'); if(z) z.remove(); else if(!(E && E.busy)) close(); return; }
+      const zm = box.querySelector('.cap-zoom');
+      if(zm && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){ zoom(Number(zm.dataset.i) + (e.key === 'ArrowLeft' ? -1 : 1)); return; }
       if(e.key !== 'Tab') return;
-      const f = [...box.querySelectorAll('button:not(:disabled),input,textarea')], a = document.activeElement;
+      const f = [...(zm || box).querySelectorAll('button:not(:disabled),input:not(:disabled),textarea,select')], a = document.activeElement;
       if(!f.length) return;
       if(e.shiftKey && (a === f[0] || a === box)){ e.preventDefault(); f[f.length - 1].focus(); }
       else if(!e.shiftKey && a === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
@@ -8730,7 +8962,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
     const mgmtBody = document.getElementById('mgmt-body');
     function openMgmt(){
       const cur = loginGet(); if(!cur || cur.kind !== 'gen') return;
-      mgmtBody.innerHTML = `<div class="mgmt-btns" style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn" data-mg="name">✏️ 이름 수정</button><button type="button" class="btn" data-mg="msg">✉️ 관리자 메세지${newN ? `<span class="msg-dot">새 메세지 ${newN}</span>` : ''}</button></div>`;
+      mgmtBody.innerHTML = `<div class="mgmt-btns" style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn" data-mg="name">✏️ 이름 수정</button><button type="button" class="btn" data-mg="msg">✉️ 관리자 메세지${newN ? `<span class="msg-dot">새 메세지 ${newN}</span>` : ''}</button>${window.capEntry && window.capEntry.can() ? '<button type="button" class="btn" data-mg="cap">🙏 기도제목 입력하기</button>' : ''}</div>`;
       mgmtEl.hidden = false;
     }
     function nameEdit(){
@@ -8760,6 +8992,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
       if(a === 'close') mgmtEl.hidden = true;
       else if(a === 'name') nameEdit();
       else if(a === 'msg'){ mgmtEl.hidden = true; openMember(); }
+      else if(a === 'cap'){ mgmtEl.hidden = true; window.capEntry.open(); }
       else if(a === 'back') openMgmt();
       else if(a === 'save') saveName();
     });

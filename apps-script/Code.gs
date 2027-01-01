@@ -167,7 +167,11 @@ function doPost(e) {
     if (b.action === 'nameChange') return json_(nameChange_(b));
     if (b.action === 'memberActivity') return json_(memberActivity_(admin, b));
     if (b.action === 'notice') return json_(notice_(b, admin));
-    if (b.action === 'capStatus') return json_(capStatus_(admin, b));
+    if (b.action === 'capStatus') return json_(capStatus_(admin));
+    if (b.action === 'capPick') return json_(capPick_(admin, b));
+    if (b.action === 'capCardAdd') return json_(capCardAdd_(admin, b));
+    if (b.action === 'capCardSet') return json_(capCardSet_(admin, b));
+    if (b.action === 'capCardDel') return json_(capCardDel_(admin, b));
     if (b.action === 'capPut') return json_(capPut_(admin, b));
     if (b.action === 'capRemove') return json_(capRemove_(admin, b));
     if (b.action === 'capOpen') return json_(capOpen_(admin, b));
@@ -1076,99 +1080,166 @@ function wcSet_(admin, b) {
 }
 
 /* ---------- 기도의 타임캡슐: 우림 · 둠밈 ----------
-   캡슐마다 15개까지 담고, 다 차면 잠깁니다. 개봉 시각 전에는 관리자에게도 기도제목 내용을 보내지 않습니다.
+   관리자가 성도의 기도제목을 받아 말씀카드에 적어 넣습니다. 캡슐마다 15명까지 담고, 다 차면 잠깁니다.
+   개봉 시각 전에는 관리자에게도 기도제목 내용을 보내지 않습니다.
    개봉 시각을 바꾸려면 CAP_OPEN_AT 만 고치세요. (한국 시간) */
 const CAP_SHEET = 'capsule';
-const CAP_HEADERS = ['id', 'side', 'pwHash', 'json', 'at'];   // json: {name, text}
+const CAP_HEADERS = ['id', 'side', 'json', 'at', 'card'];   // json: {name, text}, card: capcard 시트의 id
 const CAP_SIDES = { urim: '우림', thummim: '둠밈' };
 const CAP_MAX = 15;
 const CAP_TEXT_MAX = 100;
 const CAP_OPEN_AT = Date.parse('2027-12-31T22:00:00+09:00');
-// 기도제목에는 가족의 종교·나라의 선거 같은 말이 나올 수 있어, 아래 분류만 막습니다
-const CAP_CENSOR = ['성적·음란 표현', '광고·홍보', '비방·비판적 내용'];
+/* 말씀카드 그림. deck: 이름 없는 전체 카드 30장, named: 성도가 이미 뽑은 (이름 있는) 카드 */
+const CAPCARD_SHEET = 'capcard';
+const CAPCARD_HEADERS = ['id', 'kind', 'json', 'file', 'at'];   // json: {name, ref, drawn}
+const CAPCARD_MAX = { deck: 30, named: 100 };
 
+function capParse_(r) { try { return JSON.parse(String(r.json)) || {}; } catch (e) { return {}; } }
+function capKey_(name) { return String(name || '').replace(/\s+/g, ''); }
 function capRows_() {
   return readRows_(ensureSheet_(CAP_SHEET, CAP_HEADERS)).filter(r => r.id && CAP_SIDES[String(r.side)]);
 }
 function capCount_(rows, side) { return rows.filter(r => String(r.side) === side).length; }
-function capData_(r) { try { return JSON.parse(String(r.json)) || {}; } catch (e) { return {}; } }
+function capCardRows_() {
+  return readRows_(ensureSheet_(CAPCARD_SHEET, CAPCARD_HEADERS)).filter(r => r.id);
+}
+function capLocked_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const out = fn();
+    SpreadsheetApp.flush();
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+function capAdminOnly_(admin) { if (!admin) throw new Error('관리자만 할 수 있습니다.'); }
+function capNotOpened_() { if (Date.now() >= CAP_OPEN_AT) throw new Error('이미 개봉한 타임캡슐입니다.'); }
 
-/* 몇 개가 찼는지 알려 줍니다. 내용은 보내지 않습니다. */
-function capStatus_(admin, b) {
+/* 몇 명이 찼는지 알려 줍니다. 기도제목 내용은 보내지 않고, 관리자에게만 넣은 분의 이름과 카드를 보냅니다. */
+function capStatus_(admin) {
   const rows = capRows_(), now = Date.now();
   const out = { ok: true, now: now, openAt: CAP_OPEN_AT, opened: now >= CAP_OPEN_AT, max: CAP_MAX,
-    counts: { urim: capCount_(rows, 'urim'), thummim: capCount_(rows, 'thummim') }, mine: '' };
-  const pw = String(b.password || '');
-  if (!admin && pw.length >= 4) {
-    const ph = hash_(pw), me = rows.find(r => String(r.pwHash) === ph);
-    if (me) out.mine = String(me.side);
+    counts: { urim: capCount_(rows, 'urim'), thummim: capCount_(rows, 'thummim') } };
+  if (admin) {
+    out.names = rows.map(r => ({ id: String(r.id), side: String(r.side), name: String(capParse_(r).name || ''), card: String(r.card || '') }));
+    out.cards = capCardRows_().map(r => {
+      const d = capParse_(r);
+      return { id: String(r.id), kind: String(r.kind), file: String(r.file), name: String(d.name || ''), ref: String(d.ref || ''), drawn: !!d.drawn };
+    });
   }
-  // 관리자에게는 넣은 분의 이름만 보냅니다 (잘못 들어온 것을 뺄 때 씁니다)
-  if (admin) out.names = rows.map(r => ({ id: String(r.id), side: String(r.side), name: String(capData_(r).name || '') }));
   return out;
 }
 
-/* 회원은 한 사람이 하나만 넣습니다 (잠기기 전에는 다시 쓸 수 있습니다). 관리자는 이름을 적어 대신 넣을 수 있습니다. */
-function capPut_(admin, b) {
-  const side = String(b.side || '');
-  if (!Object.prototype.hasOwnProperty.call(CAP_SIDES, side)) throw new Error('캡슐을 찾을 수 없습니다.');
-  const text = String(b.text == null ? '' : b.text).trim();
-  if (!text) throw new Error('기도제목을 적어 주세요.');
-  if (text.length > CAP_TEXT_MAX) throw new Error('기도제목은 ' + CAP_TEXT_MAX + '자까지 쓸 수 있습니다.');
-  let ph = '', name = clip_(b.name, LIMITS.author);
-  if (admin) {
-    if (!name) throw new Error('이름을 적어 주세요.');
-  } else {
-    ph = requireMember_(String(b.password || ''));
-    const m = readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).find(r => String(r.pwHash) === ph);
-    name = clip_(m && m.name, LIMITS.author);
-  }
-  const joined = [text, name].map(normText_).join('\n');
-  const bad = CENSOR.find(g => CAP_CENSOR.includes(g.cat) && g.words.some(w => joined.includes(normText_(w))));
-  if (bad) throw new Error('등록할 수 없는 내용이 포함되어 있습니다 (' + bad.cat + '). 내용을 고쳐 주세요.');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    if (Date.now() >= CAP_OPEN_AT) throw new Error('이미 개봉한 타임캡슐입니다.');
-    const sh = ensureSheet_(CAP_SHEET, CAP_HEADERS), rows = capRows_();
-    const mine = ph ? rows.find(r => String(r.pwHash) === ph) : null;
-    if (mine && capCount_(rows, String(mine.side)) >= CAP_MAX) throw new Error('내 기도제목이 든 캡슐이 이미 잠겨서 바꿀 수 없습니다.');
-    if (!(mine && String(mine.side) === side) && capCount_(rows, side) >= CAP_MAX) throw new Error(CAP_SIDES[side] + ' 캡슐은 이미 잠겼습니다.');
-    if (admin && rows.some(r => String(r.side) === side && capData_(r).name === name)) throw new Error(name + ' 님의 기도제목은 이미 들어 있습니다.');
-    const obj = { side: side, json: JSON.stringify({ name: name, text: text }), at: Date.now() };
-    if (mine) setRow_(sh, mine._row, obj);
-    else appendRow_(sh, Object.assign({ id: Utilities.getUuid(), pwHash: ph }, obj));
-    SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
-  return capStatus_(admin, b);
+/* 카드가 있고, 다른 분의 기도제목이 적혀 있지 않은지 확인합니다 */
+function capCheckCard_(rows, card, selfId) {
+  if (!card) return;
+  if (!capCardRows_().some(c => String(c.id) === card)) throw new Error('말씀카드를 찾지 못했습니다.');
+  if (rows.some(r => String(r.card) === card && String(r.id) !== selfId)) throw new Error('이미 다른 분의 기도제목이 적힌 말씀카드입니다.');
 }
 
-/* 관리자 전용: 잘못 들어온 기도제목을 뺍니다 (개봉 전까지). 잠긴 캡슐이면 다시 열려 한 자리가 생깁니다. */
+function capPut_(admin, b) {
+  capAdminOnly_(admin);
+  const side = String(b.side || '');
+  if (!Object.prototype.hasOwnProperty.call(CAP_SIDES, side)) throw new Error('캡슐을 찾을 수 없습니다.');
+  const name = clip_(String(b.name || '').replace(/\s+/g, ' '), LIMITS.author);
+  const text = String(b.text == null ? '' : b.text).replace(/\s+/g, ' ').trim();
+  const card = String(b.card || '');
+  if (!name) throw new Error('이름을 골라 주세요.');
+  if (!text) throw new Error('기도제목을 적어 주세요.');
+  if (text.length > CAP_TEXT_MAX) throw new Error('기도제목은 ' + CAP_TEXT_MAX + '자까지 쓸 수 있습니다.');
+  capLocked_(() => {
+    capNotOpened_();
+    const rows = capRows_();
+    const dup = rows.find(r => capKey_(capParse_(r).name) === capKey_(name));
+    if (dup) throw new Error(name + ' 님의 기도제목은 이미 ' + CAP_SIDES[String(dup.side)] + ' 캡슐에 들어 있습니다.');
+    if (capCount_(rows, side) >= CAP_MAX) throw new Error(CAP_SIDES[side] + ' 캡슐은 이미 잠겼습니다.');
+    capCheckCard_(rows, card, '');
+    appendRow_(ensureSheet_(CAP_SHEET, CAP_HEADERS), { id: Utilities.getUuid(), side: side, json: JSON.stringify({ name: name, text: text }), at: Date.now(), card: card });
+  });
+  return capStatus_(admin);
+}
+
+/* 넣은 기도제목의 말씀카드를 고르거나 바꿉니다 */
+function capPick_(admin, b) {
+  capAdminOnly_(admin);
+  capLocked_(() => {
+    capNotOpened_();
+    const rows = capRows_(), row = rows.find(r => String(r.id) === String(b.id || ''));
+    if (!row) throw new Error('기도제목을 찾지 못했습니다.');
+    capCheckCard_(rows, String(b.card || ''), String(row.id));
+    setRow_(ensureSheet_(CAP_SHEET, CAP_HEADERS), row._row, { card: String(b.card || '') });
+  });
+  return capStatus_(admin);
+}
+
+/* 잘못 넣은 기도제목을 뺍니다 (개봉 전까지). 잠긴 캡슐이면 다시 열려 한 자리가 생깁니다. */
 function capRemove_(admin, b) {
-  if (!admin) throw new Error('관리자만 할 수 있습니다.');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    if (Date.now() >= CAP_OPEN_AT) throw new Error('이미 개봉한 타임캡슐입니다.');
+  capAdminOnly_(admin);
+  capLocked_(() => {
+    capNotOpened_();
     const row = capRows_().find(r => String(r.id) === String(b.id || ''));
     if (!row) throw new Error('기도제목을 찾지 못했습니다.');
     ensureSheet_(CAP_SHEET, CAP_HEADERS).deleteRow(row._row);
-    SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
-  return capStatus_(admin, b);
+  });
+  return capStatus_(admin);
+}
+
+/* 말씀카드 그림 올리기 · 이름 고치기 · 지우기 */
+function capCardAdd_(admin, b) {
+  capAdminOnly_(admin);
+  const kind = String(b.kind || '');
+  if (!Object.prototype.hasOwnProperty.call(CAPCARD_MAX, kind)) throw new Error('카드 종류를 알 수 없습니다.');
+  if (!b.fileData || !/^image\//.test(String(b.fileType || ''))) throw new Error('그림 파일만 올릴 수 있습니다.');
+  const full = () => { if (capCardRows_().filter(r => String(r.kind) === kind).length >= CAPCARD_MAX[kind]) throw new Error('말씀카드는 ' + CAPCARD_MAX[kind] + '장까지 올릴 수 있습니다.'); };
+  full();
+  const f = saveFile_({ fileData: b.fileData, fileType: b.fileType, fileName: 'capcard.jpg' });
+  capLocked_(() => {
+    full();
+    appendRow_(ensureSheet_(CAPCARD_SHEET, CAPCARD_HEADERS), { id: Utilities.getUuid(), kind: kind, file: f.id, at: Date.now(),
+      json: JSON.stringify({ name: clip_(b.name, LIMITS.author), ref: clip_(b.ref, 40), drawn: false }) });
+  });
+  return capStatus_(admin);
+}
+
+function capCardSet_(admin, b) {
+  capAdminOnly_(admin);
+  capLocked_(() => {
+    const row = capCardRows_().find(r => String(r.id) === String(b.id || ''));
+    if (!row) throw new Error('말씀카드를 찾지 못했습니다.');
+    const d = capParse_(row);
+    if (b.name !== undefined) d.name = clip_(b.name, LIMITS.author);
+    if (b.drawn !== undefined) d.drawn = !!b.drawn;
+    setRow_(ensureSheet_(CAPCARD_SHEET, CAPCARD_HEADERS), row._row, { json: JSON.stringify(d) });
+  });
+  return capStatus_(admin);
+}
+
+function capCardDel_(admin, b) {
+  capAdminOnly_(admin);
+  const file = capLocked_(() => {
+    const row = capCardRows_().find(r => String(r.id) === String(b.id || ''));
+    if (!row) throw new Error('말씀카드를 찾지 못했습니다.');
+    if (capRows_().some(r => String(r.card) === String(row.id))) throw new Error('기도제목이 적힌 말씀카드는 지울 수 없습니다.');
+    ensureSheet_(CAPCARD_SHEET, CAPCARD_HEADERS).deleteRow(row._row);
+    return String(row.file);
+  });
+  try { DriveApp.getFileById(file).setTrashed(true); } catch (_) {}
+  return capStatus_(admin);
 }
 
 /* 개봉: 송구영신예배 시각이 지나야, 로그인한 사람에게만 내용을 보냅니다. */
 function capOpen_(admin, b) {
   if (Date.now() < CAP_OPEN_AT) throw new Error('아직 개봉할 수 없습니다.');
   if (!admin) requireMember_(String(b.password || ''));
+  const cards = capCardRows_();
   const list = capRows_().sort((x, y) => Number(x.at) - Number(y.at)).map(r => {
-    const d = capData_(r);
-    return { side: String(r.side), name: String(d.name || ''), text: String(d.text || '') };
+    const d = capParse_(r);
+    // 카드를 고르지 않았으면 같은 이름의 말씀카드를 찾아 씁니다
+    const c = cards.find(c => String(c.id) === String(r.card)) ||
+      (r.card ? null : cards.find(c => String(c.kind) === 'named' && capKey_(capParse_(c).name) === capKey_(d.name)));
+    return { side: String(r.side), name: String(d.name || ''), text: String(d.text || ''), file: c ? String(c.file) : '' };
   });
   return { ok: true, list: list };
 }
