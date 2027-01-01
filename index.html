@@ -8338,7 +8338,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         if(d > 0) kick.style.marginTop = Math.round(d + 2) + 'px';
       }
       if(hd && art && need <= 0 && document.documentElement.clientWidth > 640){
-        const lift = art.getBoundingClientRect().top - (hd.getBoundingClientRect().bottom + 6);
+        const lift = art.getBoundingClientRect().top - (hd.getBoundingClientRect().bottom + 24);   // 마우스를 올리면 기둥이 조금 커지므로 메뉴 줄과 여유를 둡니다
         if(lift > 0) row.style.marginTop = -Math.floor(lift) + 'px';
       }
     };
