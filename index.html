@@ -1350,7 +1350,7 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-pillar{margin-top:calc(var(--pw) * -1.95 * (.12 - .12 * var(--p))))}
 .cap-mid{min-width:0}
 .cap-mid .hero-title-row{margin-bottom:20px}
-.cap-pillar{font:inherit;color:#fff;background:none;border:0;padding:0;cursor:pointer;display:block;width:100%;text-align:center;border-radius:14px}
+.cap-pillar{font:inherit;color:#fff;background:none;border:0;padding:0;cursor:default;display:block;width:100%;text-align:center;border-radius:14px}
 .cap-pillar:focus-visible,.cap-time:focus-visible{outline:3px solid #ffe08a;outline-offset:4px}
 .cap-art{display:block;aspect-ratio:160/312;transform-origin:50% 100%;transform:scale(calc(.88 + .12*var(--p)));filter:drop-shadow(0 0 calc(5px + 22px*var(--p)) rgba(255,214,110,calc(.3 + .6*var(--p))));transition:transform .25s ease}
 .cap-pillar:hover .cap-art{transform:scale(calc(.91 + .12*var(--p)))}
@@ -1362,14 +1362,15 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 @keyframes capSeam{50%{opacity:.55}}
 .cap-lamp.on{filter:drop-shadow(0 0 3px #ffd868)}
 /* 등대 불빛처럼: 반짝 켜졌다가 잠시 꺼져 있습니다 (은은하게) */
-.cap-beam{animation:capBeam 4s ease-out infinite;filter:blur(1.2px)}
+.cap-art svg *{cursor:pointer}
+.cap-beam{pointer-events:none;animation:capBeam 4s ease-out infinite;filter:blur(1.2px)}
 @keyframes capBeam{0%{opacity:.12}6%{opacity:.95}14%{opacity:.7}26%{opacity:.12}100%{opacity:.12}}
 @media (prefers-reduced-motion:reduce){.cap-beam{animation:none;opacity:.75}}
 .cap-cap{display:block;margin-top:6px;font-size:.95rem;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cap-cap b{font-size:1.1rem}
 .cap-cap em{display:block;width:fit-content;max-width:100%;margin:3px auto 0;padding:3px 11px;border-radius:999px;background:rgba(20,16,8,.6);border:1px solid rgba(231,201,138,.8);font-style:normal;font-size:.82rem;font-weight:700;color:#fff3cf;word-break:keep-all}
 .cap-pillar.sealed .cap-cap em{background:#8d1f1f;border-color:#ffd98a;color:#fff}
-.cap-time{font:inherit;color:#fff;background:none;border:0;cursor:pointer;display:block;width:min(100%,460px);margin:0 auto;padding:6px 10px;border-radius:12px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.cap-time{font:inherit;color:#fff;background:none;border:0;cursor:default;display:block;width:min(100%,460px);margin:0 auto;padding:6px 10px;border-radius:12px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cap-time b{font-size:1.08rem;color:#ffe9b0}
 .cap-time small{display:block;font-size:.84rem;word-break:keep-all}
 /* 양쪽 끝의 두 빛이 날마다 가운데(개봉일)로 다가갑니다 */
@@ -8376,6 +8377,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       if(from) last = from;
       const seq = ++openSeq;
       E = { tab:'put', side: sealed('urim') && !sealed('thummim') ? 'thummim' : 'urim', name:'', typed:'', text:'', card:'', all:false, pickFor:'', people:null, drawn:[], busy:'' };
+      if(from && from.dataset && SIDES[from.dataset.cap] && !sealed(from.dataset.cap)) E.side = from.dataset.cap;   // 누른 캡슐(우림·둠밈) 쪽으로 바로 입력합니다
       ov.classList.add('show', 'entry'); ov.setAttribute('aria-hidden', 'false');
       if(!adminKey()){
         box.innerHTML = `${X}<h3>기도제목 입력하기</h3><form class="cap-form" data-f="key"><p>성도들의 기도제목을 지키기 위해 <b>관리자 비밀번호</b>를 한 번 확인합니다.</p><label>관리자 비밀번호<input type="password" name="pw" autocomplete="off" required></label><button type="submit" class="btn">확인</button></form><p class="cap-say" role="status"></p>`;
@@ -8523,9 +8525,15 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       box.querySelector('[data-go="1"]').focus();
     }
 
+    /* 근처를 눌러도 설명창은 뜨지 않습니다.
+       - 캡슐 그림 자체를 손으로 누르거나 마우스로 클릭했을 때만: 백성현(관리자) 로그인이면 기도제목 입력창이 열립니다
+       - 개봉한 뒤에는 누구나 캡슐이나 가운데 '타임캡슐 개봉하기'를 눌러 열어 볼 수 있습니다 */
     row.addEventListener('click', e => {
-      const b = e.target.closest('.cap-pillar, .cap-time');
-      if(b) open(b);
+      const t = e.target, b = t.closest('.cap-pillar, .cap-time');
+      if(!b) return;
+      const onArt = b.classList.contains('cap-pillar') && (e.detail === 0 || (t.closest('.cap-art svg') && t.tagName.toLowerCase() !== 'svg'));
+      if(isOpen()){ if(onArt || b.classList.contains('cap-time')) open(b); return; }
+      if(onArt && can()) entry(b);
     });
     ov.addEventListener('click', async e => {
       const t = e.target, at = q => t.closest(q);
