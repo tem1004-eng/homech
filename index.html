@@ -1339,7 +1339,15 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 /* ---------- 기도의 타임캡슐: 환영 문구 양쪽의 두 기둥 (왼쪽 우림, 오른쪽 둠밈) ----------
    --p 는 시작일(0)부터 개봉일(1)까지 지나온 정도입니다. 날이 가까울수록 기둥이 커지고 빛이 밝아집니다. */
 .hero .wrap:has(> .cap-row){max-width:1240px;width:100%}
-.cap-row{--p:0;display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:0 20px;align-items:center;margin:0 0 30px}
+.cap-row{--p:0;display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:0 20px;align-items:start;margin:0 0 30px}
+/* 기둥 맨 위 십자가가 Welcome 줄과 나란히 서도록 환영 문구·타임캡슐 설명을 위로 붙입니다 */
+.cap-row{--pw:150px}
+@media(max-width:1100px){.cap-row{--pw:124px}}
+@media(max-width:640px){.cap-row,.hero.live-on .cap-row{--pw:82px}}
+.hero.live-on .cap-row{--pw:104px}
+/* 기둥 그림은 아래를 기준으로 조금 작게 그려지므로(0.88배~), 그만큼 기둥을 끌어올려 십자가가 Welcome 줄과 같은 높이에 서게 합니다 */
+.cap-mid .hero-kicker{margin:2px 0 14px}
+.cap-pillar{margin-top:calc(var(--pw) * -1.95 * (.12 - .12 * var(--p))))}
 .cap-mid{min-width:0}
 .cap-mid .hero-title-row{margin-bottom:20px}
 .cap-pillar{font:inherit;color:#fff;background:none;border:0;padding:0;cursor:pointer;display:block;width:100%;text-align:center;border-radius:14px}
@@ -1514,10 +1522,10 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
 <section class="view" data-view="home">
   <div class="hero">
     <div class="wrap">
-      <p class="hero-kicker">Welcome</p>
       <div class="cap-row" id="cap-row">
         <button type="button" class="cap-pillar" data-cap="urim" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><b>우림</b> <span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
         <div class="cap-mid">
+      <p class="hero-kicker">Welcome</p>
       <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><div class="live-notice" aria-live="polite"><strong>📢 실시간 예배중입니다</strong><small>(소리켜기를 눌러주세요)</small></div></div>
           <button type="button" class="cap-time" id="cap-time" aria-haspopup="dialog"><b id="cap-dday">기도의 타임캡슐</b><span class="cap-track" aria-hidden="true"><i class="l"></i><i class="r"></i><u>✦</u></span><small>2027년 12월 31일 송구영신예배에 개봉합니다</small></button>
         </div>
@@ -8235,12 +8243,13 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       }
       // 채워진 만큼의 경계: 맨 위에 켜진 줄 높이에서 좌우로 은은한 빛이 나갑니다
       let beam = '';
-      if(n > 0 && !full){
-        const rows = Math.ceil(st.max / 3), by = 137 + (rows - Math.ceil(n / 3)) * 25 - 12.5;
+      if(!full){
+        // 마지막으로 켜진 숫자의 줄(아직 없으면 맨 아래 1·2·3 줄) 가운데에서 빛이 나갑니다
+        const rows = Math.ceil(st.max / 3), by = 137 + (rows - Math.max(1, Math.ceil(n / 3))) * 25;
         const g = id + 'b';
         beam = `<defs><linearGradient id="${g}l" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient><linearGradient id="${g}r"><stop offset="0" stop-color="${c[3]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient></defs>
           <g class="cap-beam"><path d="M32 ${by - 2.5} L-34 ${by - 13} L-34 ${by + 13} L32 ${by + 2.5}Z" fill="url(#${g}l)"/><path d="M128 ${by - 2.5} L194 ${by - 13} L194 ${by + 13} L128 ${by + 2.5}Z" fill="url(#${g}r)"/>
-          <rect x="36" y="${by - 1}" width="88" height="2" rx="1" fill="${c[3]}" opacity=".9"/></g>`;
+          </g>`;
       }
       const rivets = y => [40, 60, 80, 100, 120].map(x => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c[2]}" stroke="${c[0]}" stroke-width=".6"/>`).join('');
       const lock = full && !isOpen() ? `<path d="M34 92 126 276M126 92 34 276" stroke="${c[0]}" stroke-width="8"/><path d="M34 92 126 276M126 92 34 276" stroke="#e9dcc0" stroke-width="5" stroke-dasharray="9 4" stroke-linecap="round"/>
@@ -8281,7 +8290,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     }
     const load = async () => take(await postJSON(Object.assign({ action:'capStatus' }, auth())));
 
-    /* 기둥이 동그란 버튼(극동방송 등) 밑에 깔리면 그만큼 아래로 내립니다 */
+    /* 기둥이 동그란 버튼(극동방송 등) 밑에 깔리면 줄 전체(기둥과 환영 문구)를 함께 그만큼 아래로 내립니다 */
     window.capAvoid = () => {
       if(window.scrollY > 160) return;
       row.style.paddingTop = '';
