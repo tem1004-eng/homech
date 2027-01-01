@@ -167,6 +167,10 @@ function doPost(e) {
     if (b.action === 'nameChange') return json_(nameChange_(b));
     if (b.action === 'memberActivity') return json_(memberActivity_(admin, b));
     if (b.action === 'notice') return json_(notice_(b, admin));
+    if (b.action === 'capStatus') return json_(capStatus_(admin, b));
+    if (b.action === 'capPut') return json_(capPut_(admin, b));
+    if (b.action === 'capRemove') return json_(capRemove_(admin, b));
+    if (b.action === 'capOpen') return json_(capOpen_(admin, b));
     throw new Error('unknown action');
   } catch (err) {
     return json_({ ok: false, error: err.message });
@@ -1069,6 +1073,104 @@ function wcSet_(admin, b) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------- 기도의 타임캡슐: 우림 · 둠밈 ----------
+   캡슐마다 15개까지 담고, 다 차면 잠깁니다. 개봉 시각 전에는 관리자에게도 기도제목 내용을 보내지 않습니다.
+   개봉 시각을 바꾸려면 CAP_OPEN_AT 만 고치세요. (한국 시간) */
+const CAP_SHEET = 'capsule';
+const CAP_HEADERS = ['id', 'side', 'pwHash', 'json', 'at'];   // json: {name, text}
+const CAP_SIDES = { urim: '우림', thummim: '둠밈' };
+const CAP_MAX = 15;
+const CAP_TEXT_MAX = 100;
+const CAP_OPEN_AT = Date.parse('2027-12-31T22:00:00+09:00');
+// 기도제목에는 가족의 종교·나라의 선거 같은 말이 나올 수 있어, 아래 분류만 막습니다
+const CAP_CENSOR = ['성적·음란 표현', '광고·홍보', '비방·비판적 내용'];
+
+function capRows_() {
+  return readRows_(ensureSheet_(CAP_SHEET, CAP_HEADERS)).filter(r => r.id && CAP_SIDES[String(r.side)]);
+}
+function capCount_(rows, side) { return rows.filter(r => String(r.side) === side).length; }
+function capData_(r) { try { return JSON.parse(String(r.json)) || {}; } catch (e) { return {}; } }
+
+/* 몇 개가 찼는지 알려 줍니다. 내용은 보내지 않습니다. */
+function capStatus_(admin, b) {
+  const rows = capRows_(), now = Date.now();
+  const out = { ok: true, now: now, openAt: CAP_OPEN_AT, opened: now >= CAP_OPEN_AT, max: CAP_MAX,
+    counts: { urim: capCount_(rows, 'urim'), thummim: capCount_(rows, 'thummim') }, mine: '' };
+  const pw = String(b.password || '');
+  if (!admin && pw.length >= 4) {
+    const ph = hash_(pw), me = rows.find(r => String(r.pwHash) === ph);
+    if (me) out.mine = String(me.side);
+  }
+  // 관리자에게는 넣은 분의 이름만 보냅니다 (잘못 들어온 것을 뺄 때 씁니다)
+  if (admin) out.names = rows.map(r => ({ id: String(r.id), side: String(r.side), name: String(capData_(r).name || '') }));
+  return out;
+}
+
+/* 회원은 한 사람이 하나만 넣습니다 (잠기기 전에는 다시 쓸 수 있습니다). 관리자는 이름을 적어 대신 넣을 수 있습니다. */
+function capPut_(admin, b) {
+  const side = String(b.side || '');
+  if (!Object.prototype.hasOwnProperty.call(CAP_SIDES, side)) throw new Error('캡슐을 찾을 수 없습니다.');
+  const text = String(b.text == null ? '' : b.text).trim();
+  if (!text) throw new Error('기도제목을 적어 주세요.');
+  if (text.length > CAP_TEXT_MAX) throw new Error('기도제목은 ' + CAP_TEXT_MAX + '자까지 쓸 수 있습니다.');
+  let ph = '', name = clip_(b.name, LIMITS.author);
+  if (admin) {
+    if (!name) throw new Error('이름을 적어 주세요.');
+  } else {
+    ph = requireMember_(String(b.password || ''));
+    const m = readRows_(ensureSheet_(MEMBER_SHEET, MEMBER_HEADERS)).find(r => String(r.pwHash) === ph);
+    name = clip_(m && m.name, LIMITS.author);
+  }
+  const joined = [text, name].map(normText_).join('\n');
+  const bad = CENSOR.find(g => CAP_CENSOR.includes(g.cat) && g.words.some(w => joined.includes(normText_(w))));
+  if (bad) throw new Error('등록할 수 없는 내용이 포함되어 있습니다 (' + bad.cat + '). 내용을 고쳐 주세요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (Date.now() >= CAP_OPEN_AT) throw new Error('이미 개봉한 타임캡슐입니다.');
+    const sh = ensureSheet_(CAP_SHEET, CAP_HEADERS), rows = capRows_();
+    const mine = ph ? rows.find(r => String(r.pwHash) === ph) : null;
+    if (mine && capCount_(rows, String(mine.side)) >= CAP_MAX) throw new Error('내 기도제목이 든 캡슐이 이미 잠겨서 바꿀 수 없습니다.');
+    if (!(mine && String(mine.side) === side) && capCount_(rows, side) >= CAP_MAX) throw new Error(CAP_SIDES[side] + ' 캡슐은 이미 잠겼습니다.');
+    if (admin && rows.some(r => String(r.side) === side && capData_(r).name === name)) throw new Error(name + ' 님의 기도제목은 이미 들어 있습니다.');
+    const obj = { side: side, json: JSON.stringify({ name: name, text: text }), at: Date.now() };
+    if (mine) setRow_(sh, mine._row, obj);
+    else appendRow_(sh, Object.assign({ id: Utilities.getUuid(), pwHash: ph }, obj));
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return capStatus_(admin, b);
+}
+
+/* 관리자 전용: 잘못 들어온 기도제목을 뺍니다 (개봉 전까지). 잠긴 캡슐이면 다시 열려 한 자리가 생깁니다. */
+function capRemove_(admin, b) {
+  if (!admin) throw new Error('관리자만 할 수 있습니다.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (Date.now() >= CAP_OPEN_AT) throw new Error('이미 개봉한 타임캡슐입니다.');
+    const row = capRows_().find(r => String(r.id) === String(b.id || ''));
+    if (!row) throw new Error('기도제목을 찾지 못했습니다.');
+    ensureSheet_(CAP_SHEET, CAP_HEADERS).deleteRow(row._row);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return capStatus_(admin, b);
+}
+
+/* 개봉: 송구영신예배 시각이 지나야, 로그인한 사람에게만 내용을 보냅니다. */
+function capOpen_(admin, b) {
+  if (Date.now() < CAP_OPEN_AT) throw new Error('아직 개봉할 수 없습니다.');
+  if (!admin) requireMember_(String(b.password || ''));
+  const list = capRows_().sort((x, y) => Number(x.at) - Number(y.at)).map(r => {
+    const d = capData_(r);
+    return { side: String(r.side), name: String(d.name || ''), text: String(d.text || '') };
+  });
+  return { ok: true, list: list };
 }
 
 /* 관리자 전용: 회원 한 명이 홈페이지에서 한 활동 (방문, 글, 답글, 성경읽기, 메세지) */
