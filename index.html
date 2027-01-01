@@ -1353,6 +1353,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-seam{animation:capSeam 3s ease-in-out infinite}
 @keyframes capSeam{50%{opacity:.55}}
 .cap-lamp.on{filter:drop-shadow(0 0 3px #ffd868)}
+.cap-beam{animation:capBeam 3.2s ease-in-out infinite;filter:blur(1.2px)}
+@keyframes capBeam{0%,100%{opacity:.55}50%{opacity:.95}}
+@media (prefers-reduced-motion:reduce){.cap-beam{animation:none;opacity:.75}}
 .cap-cap{display:block;margin-top:6px;font-size:.95rem;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cap-cap b{font-size:1.1rem}
 .cap-cap em{display:block;width:fit-content;max-width:100%;margin:3px auto 0;padding:3px 11px;border-radius:999px;background:rgba(20,16,8,.6);border:1px solid rgba(231,201,138,.8);font-style:normal;font-size:.82rem;font-weight:700;color:#fff3cf;word-break:keep-all}
@@ -1514,7 +1517,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       <div class="cap-row" id="cap-row">
         <button type="button" class="cap-pillar" data-cap="urim" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><b>우림</b> <span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
         <div class="cap-mid">
-      <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><button type="button" class="guide-btn guide-hero" id="guide-open" aria-haspopup="dialog">📘 홈페이지 사용안내</button><div class="live-notice" aria-live="polite"><strong>📢 실시간 예배중입니다</strong><small>(소리켜기를 눌러주세요)</small></div></div>
+      <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><div class="live-notice" aria-live="polite"><strong>📢 실시간 예배중입니다</strong><small>(소리켜기를 눌러주세요)</small></div></div>
           <button type="button" class="cap-time" id="cap-time" aria-haspopup="dialog"><b id="cap-dday">기도의 타임캡슐</b><span class="cap-track" aria-hidden="true"><i class="l"></i><i class="r"></i><u>✦</u></span><small>2027년 12월 31일 송구영신예배에 개봉합니다</small></button>
         </div>
         <button type="button" class="cap-pillar" data-cap="thummim" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><b>둠밈</b> <span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
@@ -8225,8 +8228,18 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       const c = COLORS[side], n = count(side), full = sealed(side), id = 'cap' + side + (++uid);
       let lamps = '';
       for(let i = 0; i < st.max; i++){
-        const x = 54 + (i % 3) * 26, y = 137 + Math.floor(i / 3) * 25, on = i < n;
+        // 1번이 맨 아래 줄에서 시작해 위로 채워집니다
+        const x = 54 + (i % 3) * 26, y = 137 + (Math.ceil(st.max / 3) - 1 - Math.floor(i / 3)) * 25, on = i < n;
         lamps += `<g class="cap-lamp${on ? ' on' : ''}"><circle cx="${x}" cy="${y}" r="10.5" fill="${on ? c[3] : 'rgba(0,0,0,.42)'}" stroke="${c[2]}" stroke-width="1.2"/><text x="${x}" y="${y + 4}" font-size="11.5" fill="${on ? '#3a2604' : c[2]}">${i + 1}</text></g>`;
+      }
+      // 채워진 만큼의 경계: 맨 위에 켜진 줄 높이에서 좌우로 은은한 빛이 나갑니다
+      let beam = '';
+      if(n > 0 && !full){
+        const rows = Math.ceil(st.max / 3), by = 137 + (rows - Math.ceil(n / 3)) * 25 - 12.5;
+        const g = id + 'b';
+        beam = `<defs><linearGradient id="${g}l" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient><linearGradient id="${g}r"><stop offset="0" stop-color="${c[3]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient></defs>
+          <g class="cap-beam"><path d="M32 ${by - 2.5} L-34 ${by - 13} L-34 ${by + 13} L32 ${by + 2.5}Z" fill="url(#${g}l)"/><path d="M128 ${by - 2.5} L194 ${by - 13} L194 ${by + 13} L128 ${by + 2.5}Z" fill="url(#${g}r)"/>
+          <rect x="36" y="${by - 1}" width="88" height="2" rx="1" fill="${c[3]}" opacity=".9"/></g>`;
       }
       const rivets = y => [40, 60, 80, 100, 120].map(x => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c[2]}" stroke="${c[0]}" stroke-width=".6"/>`).join('');
       const lock = full && !isOpen() ? `<path d="M34 92 126 276M126 92 34 276" stroke="${c[0]}" stroke-width="8"/><path d="M34 92 126 276M126 92 34 276" stroke="#e9dcc0" stroke-width="5" stroke-dasharray="9 4" stroke-linecap="round"/>
@@ -8242,7 +8255,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         <rect x="32" y="84" width="96" height="198" fill="url(#${id})" stroke="${c[0]}"/>
         <rect x="27" y="82" width="106" height="9" rx="3" fill="url(#${id})" stroke="${c[0]}"/>
         <rect x="50" y="95" width="60" height="25" rx="4" fill="rgba(0,0,0,.55)" stroke="${c[2]}"/><text x="80" y="114" font-size="18" fill="${c[2]}">${SIDES[side]}</text>
-        <rect x="39" y="124" width="82" height="127" rx="6" fill="rgba(0,0,0,.38)"/>${lamps}
+        <rect x="39" y="124" width="82" height="127" rx="6" fill="rgba(0,0,0,.38)"/>${lamps}${beam}
         <rect x="38" y="255" width="84" height="18" rx="3" fill="rgba(0,0,0,.55)"/><text x="80" y="269" font-size="13" fill="${c[2]}">2027.12.31</text>
         <rect x="24" y="278" width="112" height="11" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${rivets(283.5)}<rect x="14" y="289" width="132" height="16" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${lock}</svg>`;
     }
@@ -8589,9 +8602,9 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
   function guideClose(){
     guideOverlay.classList.remove('show');
     guideOverlay.setAttribute('aria-hidden', 'true');
-    document.getElementById('guide-open').focus();
+    document.getElementById('guide-open')?.focus();
   }
-  document.getElementById('guide-open').addEventListener('click', guideOpen);
+  document.getElementById('guide-open')?.addEventListener('click', guideOpen);
   document.getElementById('guide-big').addEventListener('click', e => {
     const box = document.getElementById('guide-box');
     const on = box.classList.toggle('big');
