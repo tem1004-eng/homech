@@ -1370,7 +1370,13 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-cap{display:block;margin-top:6px;font-size:.95rem;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cap-cap b{font-size:1.1rem}
 .cap-cap em{display:block;width:fit-content;max-width:100%;margin:3px auto 0;padding:3px 11px;border-radius:999px;background:rgba(20,16,8,.6);border:1px solid rgba(231,201,138,.8);font-style:normal;font-size:.82rem;font-weight:700;color:#fff3cf;word-break:keep-all}
-.cap-pillar.sealed .cap-cap em{background:#8d1f1f;border-color:#ffd98a;color:#fff}
+.cap-pillar.sealed .cap-cap em{background:#b8860b;border-color:#fff3c4;color:#fff}
+/* 15명이 다 찬 캡슐: 전체가 환하게 빛납니다 */
+.cap-pillar.sealed .cap-art{filter:drop-shadow(0 0 14px rgba(255,236,160,.95)) drop-shadow(0 0 34px rgba(255,214,110,.8));animation:capFull 3s ease-in-out infinite}
+.cap-pillar.sealed[data-cap=thummim] .cap-art{filter:drop-shadow(0 0 14px rgba(210,255,235,.95)) drop-shadow(0 0 34px rgba(140,230,200,.8))}
+@keyframes capFull{50%{opacity:.93}}
+.cap-fullglow{animation:capFullIn 3s ease-in-out infinite}
+@keyframes capFullIn{50%{opacity:.75}}
 .cap-time{font:inherit;color:#fff;background:none;border:0;cursor:default;display:block;width:min(100%,460px);margin:0 auto;padding:6px 10px;border-radius:12px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cap-time b{font-size:1.08rem;color:#ffe9b0}
 .cap-time small{display:block;font-size:.84rem;word-break:keep-all}
@@ -1416,6 +1422,11 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 /* 기도제목 입력하기 (관리자) */
 #cap-overlay.entry #cap-box{max-width:1000px}
 .cap-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 4px}
+.cap-who{margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:8px}
+.cap-who p{flex-basis:100%;margin:0 0 2px}
+.cap-who button{font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;border:2px solid #d9a02f;background:#fff8e6;color:var(--ink);cursor:pointer}
+.cap-who button:hover{background:#ffe9b0}
+#cap-box .cap-who-none{color:#7a6a50}
 .cap-tabs button{font:inherit;font-weight:700;min-height:48px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
 .cap-tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .cap-form select,.cap-tile select{display:block;width:100%;margin-top:4px;padding:10px 12px;font:inherit;border:1px solid #b9ab8d;border-radius:10px;background:#fff;color:var(--ink)}
@@ -6027,7 +6038,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     loadVisitCount();
     if(cur && cur.kind === 'gen') syncRec();
     if(cur){
-      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="draw">📖 말씀카드 추첨</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg"><span class="msg-new" id="msg-dot" role="status" hidden></span>관리</button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
+      box.innerHTML = `<span class="login-state">${cur.kind === 'adm' ? '관리자' : esc(cur.name || '일반')} 로그인 중</span>${cur.kind === 'adm' ? '<button type="button" class="login-btn" data-login="info">📊 정보보기</button><button type="button" class="login-btn" data-login="pray">🙏 기도카드</button><button type="button" class="login-btn" data-login="msg">✉️ 회원 메세지<span class="msg-dot" id="msg-dot" hidden></span></button>' : '<button type="button" class="login-btn" data-login="card" id="wc-view" hidden>📖 말씀카드 보기</button><button type="button" class="login-btn" data-login="msg"><span class="msg-new" id="msg-dot" role="status" hidden></span>관리</button>'}<button type="button" class="login-btn" data-login="out">로그아웃</button>`;
       loadMyNotice(box);
       if(window.chMsg) window.chMsg.check(cur.kind === 'gen');
       return;
@@ -6458,7 +6469,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       else if(a === 'cancel'){ loginPending = null; renderLogin(); }
       else if(a === 'info'){ openAdminInfo(); }
       else if(a === 'msg'){ if(window.chMsg) window.chMsg.open(); }
-      else if(a === 'draw'){ location.href = '/wordcard/'; }
+      else if(a === 'pray'){ if(window.capEntry) window.capEntry.open(b); }
       else if(a === 'card'){ if(window.chMsg) window.chMsg.card(); }
       else { loginSet(null); if(window.chMsg) window.chMsg.reset(); loginPending = null; renderLogin(); bbRefresh(); }
     });
@@ -8281,10 +8292,10 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
           </g>`;
       }
       const rivets = y => [40, 60, 80, 100, 120].map(x => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c[2]}" stroke="${c[0]}" stroke-width=".6"/>`).join('');
-      const lock = full && !isOpen() ? `<path d="M34 92 126 276M126 92 34 276" stroke="${c[0]}" stroke-width="8"/><path d="M34 92 126 276M126 92 34 276" stroke="#e9dcc0" stroke-width="5" stroke-dasharray="9 4" stroke-linecap="round"/>
-        <path d="M70 158v-9a10 10 0 0 1 20 0v9" fill="none" stroke="#f3e3bd" stroke-width="5"/><rect x="62" y="156" width="36" height="26" rx="4" fill="#e6bd5c" stroke="#5b3a12" stroke-width="1.5"/><path d="M80 163v9" stroke="#5b3a12" stroke-width="4" stroke-linecap="round"/>
-        <path d="M18 186h124l-7 13 7 13H18l7-13z" fill="#9a1f1f" stroke="#ffd98a" stroke-width="1.5"/><text x="80" y="205" font-size="17" fill="#fff">잠겼습니다</text>` : '';
+      // 15명이 다 차면: 캡슐 몸통 전체에 환하게 불이 들어옵니다 (더 넣을 수는 없습니다)
+      const lock = full && !isOpen() ? `<rect class="cap-fullglow" x="39" y="96" width="82" height="156" rx="6" fill="url(#${id}g)"/>` : '';
       return `<svg class="cap-svg${full ? ' full' : ' filling'}" viewBox="0 0 160 312" aria-hidden="true"><defs>
+        <radialGradient id="${id}g" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset=".55" stop-color="${c[3]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[3]}" stop-opacity=".1"/></radialGradient>
         <linearGradient id="${id}"><stop offset="0" stop-color="${c[0]}"/><stop offset=".3" stop-color="${c[1]}"/><stop offset=".42" stop-color="${c[2]}"/><stop offset=".56" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs>
         <ellipse cx="80" cy="306" rx="76" ry="6" fill="rgba(0,0,0,.45)"/>
         <rect class="cap-seam" x="36" y="74" width="88" height="12" fill="#fff3b8"/>
@@ -8293,9 +8304,9 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
           <rect x="26" y="66" width="108" height="12" rx="4" fill="url(#${id})" stroke="${c[0]}"/>${rivets(72)}</g>
         <rect x="32" y="84" width="96" height="198" fill="url(#${id})" stroke="${c[0]}"/>
         <rect x="27" y="82" width="106" height="9" rx="3" fill="url(#${id})" stroke="${c[0]}"/>
-                <rect x="39" y="96" width="82" height="156" rx="6" fill="rgba(0,0,0,.38)"/>${lamps}${beam}
+                <rect x="39" y="96" width="82" height="156" rx="6" fill="rgba(0,0,0,.38)"/>${lock}${lamps}${beam}
         <rect x="38" y="255" width="84" height="18" rx="3" fill="rgba(0,0,0,.55)"/><text x="80" y="269" font-size="13" fill="${c[2]}">2027.12.31</text>
-        <rect x="24" y="278" width="112" height="11" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${rivets(283.5)}<rect x="14" y="289" width="132" height="16" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${lock}</svg>`;
+        <rect x="24" y="278" width="112" height="11" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${rivets(283.5)}<rect x="14" y="289" width="132" height="16" rx="3" fill="url(#${id})" stroke="${c[0]}"/></svg>`;
     }
 
     function paint(){
@@ -8307,7 +8318,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         b.classList.toggle('sealed', full && !isOpen());
         b.querySelector('.cap-art').innerHTML = art(s);
         b.querySelector('[data-cap-n]').textContent = st.counts ? `${count(s)} / ${st.max}` : '';
-        b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '🔒 잠겼습니다' : st.counts ? `앞으로 ${left(s)}명` : '기도의 타임캡슐';
+        b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '✨ 15명 가득 찼습니다' : st.counts ? `앞으로 ${left(s)}명` : '기도의 타임캡슐';
       });
     }
     function take(out){
@@ -8419,26 +8430,27 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       if(from && from.dataset && SIDES[from.dataset.cap] && !sealed(from.dataset.cap)) E.side = from.dataset.cap;   // 누른 캡슐(우림·둠밈) 쪽으로 바로 입력합니다
       ov.classList.add('show', 'entry'); ov.setAttribute('aria-hidden', 'false');
       if(!adminKey()){
-        box.innerHTML = `${X}<h3>기도제목 입력하기</h3><form class="cap-form" data-f="key"><p>성도들의 기도제목을 지키기 위해 <b>관리자 비밀번호</b>를 한 번 확인합니다.</p><label>관리자 비밀번호<input type="password" name="pw" autocomplete="off" required></label><button type="submit" class="btn">확인</button></form><p class="cap-say" role="status"></p>`;
+        box.innerHTML = `${X}<h3>🙏 기도카드</h3><form class="cap-form" data-f="key"><p>성도들의 기도제목을 지키기 위해 <b>관리자 비밀번호</b>를 한 번 확인합니다.</p><label>관리자 비밀번호<input type="password" name="pw" autocomplete="off" required></label><button type="submit" class="btn">확인</button></form><p class="cap-say" role="status"></p>`;
         box.querySelector('input').focus();
         return;
       }
-      box.innerHTML = `${X}<h3>기도제목 입력하기</h3><p>명단과 말씀카드를 불러오는 중…</p>`; box.focus();
+      box.innerHTML = `${X}<h3>🙏 기도카드</h3><p>명단과 말씀카드를 불러오는 중…</p>`; box.focus();
       let err = '';
       try{ await Promise.all([load(), loadRoster()]); }catch(e){ err = say(e.message); }
       if(seq !== openSeq) return;
       if(/관리자 비밀번호|다시 로그인/.test(err) || (!err && !st.cards)){ try{ sessionStorage.removeItem(CAP_KEY); }catch(e){} err = '관리자 비밀번호를 확인하지 못했습니다. 창을 닫고 다시 열어 주세요.'; }
-      if(err){ box.innerHTML = `${X}<h3>기도제목 입력하기</h3><p class="cap-say">${esc(err)}</p>`; return; }
+      if(err){ box.innerHTML = `${X}<h3>🙏 기도카드</h3><p class="cap-say">${esc(err)}</p>`; return; }
       draw();
     }
-    const TABS = { put:'🙏 기도제목 입력', deck:'📖 전체 말씀카드 30장', named:'👤 뽑은 말씀카드', list:'📋 넣은 분' };
+    // 기도카드 메뉴: ① 전체 말씀카드 업로드 ② 추첨한 말씀카드 업로드 ③ 기도문 작성 (+ 넣은 분 목록)
+    const TABS = { deck:'① 전체 말씀카드 업로드', named:'② 추첨한 말씀카드 업로드', put:'③ 기도문 작성', list:'📋 넣은 분' };
     const tile = (c, tag, on) => `<button type="button" class="cap-tile${on ? ' on' : ''}" data-card="${esc(c.id)}" aria-pressed="${!!on}">${paper('', '', c.file, 400)}<small>${esc(tag)}</small></button>`;
     // 이름을 고르는 목록 (빠진 것: 캡슐에 이미 넣은 분)
     const nameOpts = (list, cur) => list.map(p => `<option value="${esc(p.name)}"${key(p.name) === key(cur) ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
 
     function draw(msg, good){
       const top = box.scrollTop, a = document.activeElement, focus = a && box.contains(a) && a.dataset.keep;
-      box.innerHTML = `${X}<h3>기도제목 입력하기</h3><div class="cap-tabs" role="tablist">${Object.keys(TABS).map(t => `<button type="button" role="tab" data-keep="tab-${t}" data-tab="${t}" aria-selected="${E.tab === t}">${TABS[t]}</button>`).join('')}</div>
+      box.innerHTML = `${X}<h3>🙏 기도카드</h3><div class="cap-tabs" role="tablist">${Object.keys(TABS).map(t => `<button type="button" role="tab" data-keep="tab-${t}" data-tab="${t}" aria-selected="${E.tab === t}">${TABS[t]}</button>`).join('')}</div>
         <p class="cap-say${good ? ' good' : ''}" role="status">${esc(msg || E.busy || '')}</p>${{ put: putHTML, deck: deckHTML, named: namedHTML, list: listHTML }[E.tab]()}`;
       box.scrollTop = top;
       if(focus){ const f = box.querySelector(`[data-keep="${CSS.escape(focus)}"]`); if(f) f.focus(); }
@@ -8458,14 +8470,15 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     function putHTML(){
       const g = SIDES[E.side], ppl = E.people.filter(p => !isIn(p.name)), name = nameOf();
       const same = ppl.filter(p => p.group === g), others = ppl.filter(p => !Object.values(SIDES).includes(p.group));
-      const pickSide = `<div class="cap-pick" role="group" aria-label="캡슐 고르기">${Object.keys(SIDES).map(s => `<button type="button" data-keep="side-${s}" data-pick="${s}" aria-pressed="${s === E.side}"><b>${SIDES[s]}</b>${count(s)} / ${st.max} · ${sealed(s) ? '🔒 잠겼습니다' : `${left(s)}명 모자랍니다`}</button>`).join('')}</div>`;
-      if(sealed(E.side)) return pickSide + `<p>${g} 캡슐은 ${st.max}명이 다 차서 <b>잠겼습니다</b>.</p>`;
+      const pickSide = `<div class="cap-pick" role="group" aria-label="캡슐 고르기">${Object.keys(SIDES).map(s => `<button type="button" data-keep="side-${s}" data-pick="${s}" aria-pressed="${s === E.side}"><b>${SIDES[s]}</b>${count(s)} / ${st.max} · ${sealed(s) ? '✨ 15명 가득 찼습니다' : `${left(s)}명 모자랍니다`}</button>`).join('')}</div>`;
+      if(sealed(E.side)) return pickSide + `<p>${g} 캡슐은 ${st.max}명이 다 차서 <b>환하게 불이 들어왔습니다</b>. 더 넣을 수 없습니다.</p>`;
       const c = (st.cards || []).find(x => x.id === E.card);
       return `${pickSide}<form class="cap-form cap-two" data-f="put"><div>
         <label>${g} 캡슐에 넣을 이름<select name="who" data-keep="who" required><option value="">이름을 고르세요</option><optgroup label="${g}조">${nameOpts(same, E.name)}</optgroup><optgroup label="다른 모임">${nameOpts(others, E.name)}</optgroup><option value="*"${E.name === '*' ? ' selected' : ''}>✏️ 명단에 없는 분 (직접 쓰기)</option></select></label>
+        ${!E.name ? (same.length ? `<div class="cap-who" role="group" aria-label="${g}조 성도"><p><b>${g}조 성도</b> · 이름을 누르세요</p>${same.map(p => `<button type="button" data-who="${esc(p.name)}" data-keep="w-${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>` : `<p class="cap-who-none">${g}조 명단에 아직 넣지 않은 분이 없습니다. 위 목록에서 다른 모임이나 직접 입력을 고르세요.</p>`) : ''}
         ${E.name === '*' ? `<label>이름과 직분<input name="typed" data-keep="typed" maxlength="40" required value="${esc(E.typed)}" placeholder="예: 홍길동 성도"></label>` : ''}
         ${E.name ? `<label>기도제목 (${CAP_TEXT_MAX}자까지)<textarea name="text" data-keep="text" maxlength="${CAP_TEXT_MAX}" required>${esc(E.text)}</textarea></label>${pickerHTML(name, E.card)}` : ''}
-        </div>${E.name ? `<div class="cap-prev" aria-label="미리보기"><div id="cap-prev">${paper(name, E.text, c && c.file, 800)}</div><button type="submit" class="btn" data-keep="go"${E.busy ? ' disabled' : ''}>${g} 캡슐에 넣기</button></div>` : ''}</form>`;
+        </div>${E.name ? `<div class="cap-prev" aria-label="미리보기"><div id="cap-prev">${paper(name, E.text, c && c.file, 800)}</div><button type="submit" class="btn" data-keep="go"${E.busy ? ' disabled' : ''}>💾 저장 (${g} 캡슐에 넣기)</button></div>` : ''}</form>`;
     }
     const upHTML = (kind, label) => `<p><label class="btn cap-file">${label}<input type="file" accept="image/*" multiple data-up="${kind}" data-keep="up"${E.busy ? ' disabled' : ''}></label></p>`;
     function deckHTML(){
@@ -8536,7 +8549,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       E.busy = '';
       draw([`${n}장을 올렸습니다.`, skip.length ? `이미 있는 카드 ${skip.length}장은 건너뛰었습니다.` : '', bad.length ? `올리지 못한 파일: ${bad.join(', ')}` : ''].filter(Boolean).join(' '), !bad.length);
     }
-    window.capEntry = { can, open: () => entry(document.querySelector('[data-login="msg"]')) };
+    window.capEntry = { can, open: from => entry(from || document.querySelector('[data-login="msg"]')) };
     async function unseal(){
       const btn = box.querySelector('[data-cap-open]'), seq = openSeq;
       btn.disabled = true;
@@ -8586,6 +8599,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       if(at('[data-cap-entry]')) return entry();
       if(at('.cap-card')) return zoom(Number(at('.cap-card').dataset.i));
       if(!ov.classList.contains('entry') || !E || E.busy) return;
+      const w = at('[data-who]'); if(w){ setName(w.dataset.who); E.text = ''; draw(); const ta = box.querySelector('textarea[name="text"]'); if(ta) ta.focus(); return; }
       const d = (at('[data-tab],[data-pick],[data-card],[data-rand],[data-del-card],[data-cap-del],[data-pick-for],[data-pick-back]') || {}).dataset;
       if(!d) return;
       if(d.tab){ E.tab = d.tab; E.pickFor = ''; E.all = false; draw(); }
@@ -8632,7 +8646,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       send({ action:'capPut', side, name, text: E.text, card: E.card }, () => {
         const n = count(side);
         E.name = E.typed = E.text = E.card = ''; E.all = false;
-        return `${SIDES[side]} ${n}번째로 ${name} 님의 기도제목을 넣었습니다. ${sealed(side) ? `${SIDES[side]} 캡슐이 잠겼습니다!` : `앞으로 ${left(side)}명 남았습니다.`}`;
+        return `${SIDES[side]} ${n}번째로 ${name} 님의 기도제목을 넣었습니다. ${sealed(side) ? `${SIDES[side]} 캡슐이 15명으로 가득 차 환하게 불이 들어왔습니다!` : `앞으로 ${left(side)}명 남았습니다.`}`;
       });
     });
     ov.addEventListener('keydown', e => {
