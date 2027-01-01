@@ -1363,6 +1363,9 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-lamp.on{filter:drop-shadow(0 0 3px #ffd868)}
 /* 등대 불빛처럼: 반짝 켜졌다가 잠시 꺼져 있습니다 (은은하게) */
 .cap-art svg *{cursor:pointer}
+.cap-pillar{position:relative}
+.cap-pole{position:absolute;width:var(--w,3px);transform:translateX(-50%);border-radius:2px;pointer-events:none;background:linear-gradient(180deg,rgba(255,231,163,.15),#ffe7a3 70%);box-shadow:0 0 calc(4px + 10px*var(--p)) rgba(255,214,110,.55)}
+.cap-pillar[data-cap=thummim] .cap-pole{background:linear-gradient(180deg,rgba(210,245,230,.15),#d2f5e6 70%);box-shadow:0 0 calc(4px + 10px*var(--p)) rgba(140,230,200,.55)}
 .cap-beam{pointer-events:none;animation:capBeam 4s ease-out infinite;filter:blur(1px) drop-shadow(0 0 4px rgba(255,236,170,.7))}
 @keyframes capBeam{0%{opacity:.22}6%{opacity:1}16%{opacity:.85}28%{opacity:.22}100%{opacity:.22}}
 @media (prefers-reduced-motion:reduce){.cap-beam{animation:none;opacity:.75}}
@@ -8260,7 +8263,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         <linearGradient id="${id}"><stop offset="0" stop-color="${c[0]}"/><stop offset=".3" stop-color="${c[1]}"/><stop offset=".42" stop-color="${c[2]}"/><stop offset=".56" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs>
         <ellipse cx="80" cy="306" rx="76" ry="6" fill="rgba(0,0,0,.45)"/>
         <rect class="cap-seam" x="36" y="74" width="88" height="12" fill="#fff3b8"/>
-        <g class="cap-lid"><path d="M80 2v18M73 8h14" stroke="${c[2]}" stroke-width="4" stroke-linecap="round"/><path d="M34 68Q34 22 80 20 126 22 126 68Z" fill="url(#${id})" stroke="${c[0]}"/>
+        <g class="cap-lid"><path class="cap-cross" d="M80 2v18M73 8h14" stroke="${c[2]}" stroke-width="4" stroke-linecap="round"/><path d="M34 68Q34 22 80 20 126 22 126 68Z" fill="url(#${id})" stroke="${c[0]}"/>
           <rect x="42" y="29" width="76" height="34" rx="8" fill="rgba(0,0,0,.55)" stroke="${c[2]}" stroke-width=".8"/><text x="80" y="44" font-size="15" fill="${c[2]}">${CAP_ENGRAVE[0]}</text><text x="80" y="58" font-size="12" fill="${c[2]}">${CAP_ENGRAVE[1]}</text>
           <rect x="26" y="66" width="108" height="12" rx="4" fill="url(#${id})" stroke="${c[0]}"/>${rivets(72)}</g>
         <rect x="32" y="84" width="96" height="198" fill="url(#${id})" stroke="${c[0]}"/>
@@ -8271,6 +8274,25 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         <rect x="24" y="278" width="112" height="11" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${rivets(283.5)}<rect x="14" y="289" width="132" height="16" rx="3" fill="url(#${id})" stroke="${c[0]}"/>${lock}</svg>`;
     }
 
+    /* 십자가 기둥을 위 메인 메뉴 줄(머리 부분 아래끝)까지 길게 잇습니다 */
+    function poles(){
+      const hd = document.querySelector('header.site'); if(!hd) return;
+      const top = hd.getBoundingClientRect().bottom;
+      row.querySelectorAll('.cap-pillar').forEach(b => {
+        const cr = b.querySelector('.cap-cross'); let pole = b.querySelector('.cap-pole');
+        if(!cr){ if(pole) pole.hidden = true; return; }
+        if(!pole){ pole = document.createElement('span'); pole.className = 'cap-pole'; pole.setAttribute('aria-hidden', 'true'); b.prepend(pole); }
+        const r = cr.getBoundingClientRect(), br = b.getBoundingClientRect();
+        const h = r.top - top + 1;
+        pole.hidden = !(r.width && h > 4 && window.scrollY < 160);
+        pole.style.left = (r.left + r.width / 2 - br.left) + 'px';
+        pole.style.top = (r.top - br.top - h + 1) + 'px';
+        pole.style.height = h + 'px';
+        pole.style.setProperty('--w', Math.max(2, r.width * 4 / 14) + 'px');
+      });
+    }
+    window.capPoles = () => requestAnimationFrame(poles);
+    window.addEventListener('scroll', () => { if(window.scrollY < 200) window.capPoles(); }, { passive:true });
     function paint(){
       const p = Math.max(0, Math.min(1, (now() - CAP_START) / (st.openAt - CAP_START)));
       row.style.setProperty('--p', p.toFixed(4));
@@ -8282,6 +8304,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         b.querySelector('[data-cap-n]').textContent = st.counts ? `${count(s)} / ${st.max}` : '';
         b.querySelector('[data-cap-msg]').textContent = isOpen() ? '✨ 개봉' : full ? '🔒 잠겼습니다' : st.counts ? `앞으로 ${left(s)}명` : '기도의 타임캡슐';
       });
+      window.capPoles(); setTimeout(window.capPoles, 1300);   // 뚜껑이 살짝 올라가는 움직임이 끝난 뒤에도 맞춥니다
     }
     function take(out){
       if(!out || !out.ok) throw new Error(out && out.error || 'failed');
@@ -8302,6 +8325,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         if(r.width) btns.forEach(q => { if(q.right > r.left - 4 && q.left < r.right + 4) need = Math.max(need, q.bottom + 8 - r.top); });
       });
       if(need > 0) row.style.paddingTop = Math.ceil(need) + 'px';
+      if(window.capPoles) window.capPoles();
     };
 
     function close(){
