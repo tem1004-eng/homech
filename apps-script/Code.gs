@@ -1085,7 +1085,9 @@ function wcSet_(admin, b) {
    개봉 시각을 바꾸려면 CAP_OPEN_AT 만 고치세요. (한국 시간) */
 const CAP_SHEET = 'capsule';
 const CAP_HEADERS = ['id', 'side', 'json', 'at', 'card'];   // json: {name, text}, card: capcard 시트의 id
-const CAP_SIDES = { urim: '우림', thummim: '둠밈' };
+// 캡슐(모임): 우림·둠밈 15명씩, 교역자 4명, 다음세대 3명
+const CAP_SIDES = { staff: '교역자', urim: '우림', thummim: '둠밈', next: '다음세대' };
+const CAP_MAXES = { staff: 4, urim: 15, thummim: 15, next: 3 };
 const CAP_MAX = 15;
 const CAP_TEXT_MAX = 100;
 const CAP_OPEN_AT = Date.parse('2027-12-31T22:00:00+09:00');
@@ -1120,8 +1122,9 @@ function capNotOpened_() { if (Date.now() >= CAP_OPEN_AT) throw new Error('이�
 /* 몇 명이 찼는지 알려 줍니다. 기도제목 내용은 보내지 않고, 관리자에게만 넣은 분의 이름과 카드를 보냅니다. */
 function capStatus_(admin) {
   const rows = capRows_(), now = Date.now();
-  const out = { ok: true, now: now, openAt: CAP_OPEN_AT, opened: now >= CAP_OPEN_AT, max: CAP_MAX,
-    counts: { urim: capCount_(rows, 'urim'), thummim: capCount_(rows, 'thummim') } };
+  const counts = {};
+  Object.keys(CAP_SIDES).forEach(s => { counts[s] = capCount_(rows, s); });
+  const out = { ok: true, now: now, openAt: CAP_OPEN_AT, opened: now >= CAP_OPEN_AT, max: CAP_MAX, maxes: CAP_MAXES, counts: counts };
   if (admin) {
     out.names = rows.map(r => ({ id: String(r.id), side: String(r.side), name: String(capParse_(r).name || ''), card: String(r.card || '') }));
     out.cards = capCardRows_().map(r => {
@@ -1154,7 +1157,7 @@ function capPut_(admin, b) {
     const rows = capRows_();
     const dup = rows.find(r => capKey_(capParse_(r).name) === capKey_(name));
     if (dup) throw new Error(name + ' 님의 기도제목은 이미 ' + CAP_SIDES[String(dup.side)] + ' 캡슐에 들어 있습니다.');
-    if (capCount_(rows, side) >= CAP_MAX) throw new Error(CAP_SIDES[side] + ' 캡슐은 이미 잠겼습니다.');
+    if (capCount_(rows, side) >= CAP_MAXES[side]) throw new Error(CAP_SIDES[side] + '은(는) 이미 ' + CAP_MAXES[side] + '명이 다 찼습니다.');
     capCheckCard_(rows, card, '');
     appendRow_(ensureSheet_(CAP_SHEET, CAP_HEADERS), { id: Utilities.getUuid(), side: side, json: JSON.stringify({ name: name, text: text }), at: Date.now(), card: card });
   });
