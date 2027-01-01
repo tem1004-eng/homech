@@ -1363,8 +1363,8 @@ body.fr-pip-body{margin:0;padding:0;background:#f5ecd9;overflow:hidden;font-fami
 .cap-lamp.on{filter:drop-shadow(0 0 3px #ffd868)}
 /* 등대 불빛처럼: 반짝 켜졌다가 잠시 꺼져 있습니다 (은은하게) */
 .cap-art svg *{cursor:pointer}
-.cap-beam{pointer-events:none;animation:capBeam 4s ease-out infinite;filter:blur(1.2px)}
-@keyframes capBeam{0%{opacity:.12}6%{opacity:.95}14%{opacity:.7}26%{opacity:.12}100%{opacity:.12}}
+.cap-beam{pointer-events:none;animation:capBeam 4s ease-out infinite;filter:blur(1px) drop-shadow(0 0 4px rgba(255,236,170,.7))}
+@keyframes capBeam{0%{opacity:.22}6%{opacity:1}16%{opacity:.85}28%{opacity:.22}100%{opacity:.22}}
 @media (prefers-reduced-motion:reduce){.cap-beam{animation:none;opacity:.75}}
 .cap-cap{display:block;margin-top:6px;font-size:.95rem;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .cap-cap b{font-size:1.1rem}
@@ -8248,8 +8248,8 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         // 마지막으로 켜진 숫자의 줄(아직 없으면 맨 아래 1·2·3 줄) 가운데에서 빛이 나갑니다
         const rows = Math.ceil(st.max / 3), by = 137 + (rows - Math.max(1, Math.ceil(n / 3))) * 25;
         const g = id + 'b';
-        beam = `<defs><linearGradient id="${g}l" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient><linearGradient id="${g}r"><stop offset="0" stop-color="${c[3]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient></defs>
-          <g class="cap-beam"><path d="M32 ${by - 2.5} L-34 ${by - 13} L-34 ${by + 13} L32 ${by + 2.5}Z" fill="url(#${g}l)"/><path d="M128 ${by - 2.5} L194 ${by - 13} L194 ${by + 13} L128 ${by + 2.5}Z" fill="url(#${g}r)"/>
+        beam = `<defs><linearGradient id="${g}l" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${c[3]}" stop-opacity="1"/><stop offset=".5" stop-color="${c[3]}" stop-opacity=".45"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient><linearGradient id="${g}r"><stop offset="0" stop-color="${c[3]}" stop-opacity="1"/><stop offset=".5" stop-color="${c[3]}" stop-opacity=".45"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient></defs>
+          <g class="cap-beam"><path d="M32 ${by - 3} L-44 ${by - 16} L-44 ${by + 16} L32 ${by + 3}Z" fill="url(#${g}l)"/><path d="M128 ${by - 3} L204 ${by - 16} L204 ${by + 16} L128 ${by + 3}Z" fill="url(#${g}r)"/>
           </g>`;
       }
       const rivets = y => [40, 60, 80, 100, 120].map(x => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c[2]}" stroke="${c[0]}" stroke-width=".6"/>`).join('');
