@@ -1222,7 +1222,6 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #piltong-link:hover,#piltong-link:focus-visible{background:#94519f;color:#fff}
 #piltong-link[hidden]{display:none}
 @media print{#pastor-link,#febc-link{display:none}}
-#pastor-link.in-col,#piltong-link.in-col,#febc-link.in-col{transform:scale(.72);transform-origin:0 0}
 /* 대구 극동방송 동그란 버튼: 누구에게나 로그인 박스 아래에 보입니다 */
 #febc-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f4e8c;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.8rem;font-weight:800;line-height:1.2;text-align:center}
 #febc-link .ic{font-size:1.15rem;line-height:1}
@@ -5661,11 +5660,13 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     //  (가로로 두면 타임캡슐 기둥·환영 문구와 겹치기 때문입니다. 일반 성도는 극동방송 하나만 원래 크기로 둡니다)
     const showA = !!(a && cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') && !up && !offHome;
     const vert = showA && vw > 640 && !!document.getElementById('cap-row');
-    const SC = .72, SZ = Math.round(84 * SC);
-    [a, f, document.getElementById('piltong-link')].forEach(el => { if(el){ el.classList.remove('in-head'); el.classList.toggle('in-col', vert); } });
+    // 컴퓨터에서는 버튼을 크게: 세로 세 개는 1.1배, 극동방송 하나만 있을 때는 1.2배 (휴대폰은 원래 크기)
+    const bigOne = !vert && vw > 900 && !offHome;
+    const SC = vert ? 1.1 : (bigOne ? 1.2 : 1), SZ = Math.round(84 * SC);
+    [a, f, document.getElementById('piltong-link')].forEach(el => { if(el){ el.classList.remove('in-head'); el.style.transform = SC !== 1 ? `scale(${SC})` : ''; el.style.transformOrigin = SC !== 1 ? '0 0' : ''; } });
     let topY = parseFloat(top);
     const colX = Math.min(r.right, vw - 10) - SZ;
-    const bw = el => vert ? SZ : el.offsetWidth, gap = 10;
+    const bw = el => SZ, gap = 10;
     if(a){
       a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || up || offHome;
       if(!a.hidden){
