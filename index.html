@@ -1222,6 +1222,7 @@ footer{padding:36px 0;color:var(--muted);font-size:.9rem;border-top:1px solid va
 #piltong-link:hover,#piltong-link:focus-visible{background:#94519f;color:#fff}
 #piltong-link[hidden]{display:none}
 @media print{#pastor-link,#febc-link{display:none}}
+#pastor-link.in-head,#piltong-link.in-head,#febc-link.in-head{transform:scale(.69);transform-origin:0 0;z-index:12}
 /* 대구 극동방송 동그란 버튼: 누구에게나 로그인 박스 아래에 보입니다 */
 #febc-link{position:fixed;z-index:9;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f4e8c;color:#fff;border:3px solid #e7c98a;box-shadow:0 8px 20px rgba(40,30,10,.3);text-decoration:none;font-size:.8rem;font-weight:800;line-height:1.2;text-align:center}
 #febc-link .ic{font-size:1.15rem;line-height:1}
@@ -5652,13 +5653,26 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     const offHome = typeof route_current !== 'undefined' && route_current != null && route_current !== 'home';
     const r = box.getBoundingClientRect();
     const head = document.querySelector('header.site').getBoundingClientRect();
-    const top = Math.max(r.bottom, head.bottom) + 10 + 'px', vw = document.documentElement.clientWidth;
+    let top = Math.max(r.bottom, head.bottom) + 10 + 'px';
+    const vw = document.documentElement.clientWidth;
     let right = r.right;   // 버튼을 로그인 박스 오른쪽 끝부터 왼쪽으로 차례로 놓습니다
+    // 넓은 화면의 홈: 동그란 버튼을 작게 줄여 맨 위 메뉴 줄 오른쪽 빈 곳에 놓습니다 (타임캡슐 줄이 메뉴 바로 밑까지 올라가도록)
+    const showA = !!(a && cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') && !up && !offHome;
+    const showF = !!f && !offHome && !(up && f.classList.contains && !f.classList.contains('on'));
+    const nBtn = (showA ? 2 : 0) + (showF ? 1 : 0), SZ = 58, GAP = 8;
+    const yt = document.getElementById('yt-last'), ytr = yt && yt.getBoundingClientRect();
+    let inHead = false;
+    if(nBtn && vw > 900 && !offHome && document.getElementById('cap-row') && ytr && ytr.width){
+      const need = nBtn * SZ + (nBtn - 1) * GAP;
+      if(vw - 20 - need >= ytr.right + 16){ inHead = true; right = vw - 20; top = Math.round(ytr.top + ytr.height / 2 - SZ / 2) + 'px'; }
+    }
+    [a, f, document.getElementById('piltong-link')].forEach(el => { if(el) el.classList.toggle('in-head', inHead); });
+    const bw = el => inHead ? SZ : el.offsetWidth, gap = inHead ? GAP : 10;
     if(a){
       a.hidden = !(cur && cur.kind === 'gen' && String(cur.name || '').trim() === '백성현') || up || offHome;
       if(!a.hidden){
-        const w = a.offsetWidth, left = Math.max(10, Math.min(right - w, vw - w - 10));
-        a.style.top = top; a.style.left = left + 'px'; right = left - 10;
+        const w = bw(a), left = Math.max(10, Math.min(right - w, vw - w - 10));
+        a.style.top = top; a.style.left = left + 'px'; right = left - gap;
       }
     }
     // 필통미니스트리 버튼: 목회홈페이지 버튼 바로 왼쪽 (백성현으로 로그인했을 때만)
@@ -5666,15 +5680,15 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     if(pm){
       pm.hidden = !a || a.hidden;
       if(!pm.hidden){
-        const w = pm.offsetWidth, left = Math.max(10, Math.min(right - w, vw - w - 10));
-        pm.style.top = top; pm.style.left = left + 'px'; right = left - 10;
+        const w = bw(pm), left = Math.max(10, Math.min(right - w, vw - w - 10));
+        pm.style.top = top; pm.style.left = left + 'px'; right = left - gap;
       }
     }
     // 대구 극동방송 버튼: 누구에게나 보입니다 (목회홈페이지 버튼이 있으면 그 왼쪽에)
     if(f){
       f.hidden = offHome || (up && !f.classList.contains('on'));   // 방송을 듣는 중에는 화면을 내려도 버튼이 보여서 다시 열 수 있습니다
       if(!f.hidden){
-        const w = f.offsetWidth;
+        const w = bw(f);
         f.style.top = top; f.style.left = Math.max(10, Math.min(right - w, vw - w - 10)) + 'px';
       }
     }
@@ -8302,6 +8316,18 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         if(r.width) btns.forEach(q => { if(q.right > r.left - 4 && q.left < r.right + 4) need = Math.max(need, q.bottom + 8 - r.top); });
       });
       if(need > 0) row.style.paddingTop = Math.ceil(need) + 'px';
+      // 넓은 화면: 타임캡슐 줄 전체(기둥·환영 문구·설명)를 끌어올려 십자가 끝이 메뉴 줄 바로 밑에 닿게 합니다
+      row.style.marginTop = '';
+      const hd = document.querySelector('header.site'), art = row.querySelector('.cap-art svg'), kick = row.querySelector('.cap-mid .hero-kicker');
+      if(art && kick){   // Welcome 글자를 십자가 높이에 맞춥니다
+        kick.style.marginTop = '';
+        const d = art.getBoundingClientRect().top - kick.getBoundingClientRect().top;
+        if(d > 0) kick.style.marginTop = Math.round(d + 2) + 'px';
+      }
+      if(hd && art && need <= 0 && document.documentElement.clientWidth > 640){
+        const lift = art.getBoundingClientRect().top - (hd.getBoundingClientRect().bottom + 6);
+        if(lift > 0) row.style.marginTop = -Math.floor(lift) + 'px';
+      }
     };
 
     function close(){
