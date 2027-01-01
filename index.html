@@ -8267,7 +8267,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       const k = readLS(sessionStorage, CAP_KEY); return k && k.who === l.pw ? k.pw : '';
     };
     const auth = () => { const l = loginGet(), k = adminKey(); return k ? { adminPassword: k } : l ? { password: l.pw } : {}; };
-    const say = m => /[가-힣]/.test(String(m)) ? m : m === 'not registered' || m === 'password required' || m === 'wrong password' ? '다시 로그인해 주세요.' : '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    const say = m => /[가-힣]/.test(String(m)) ? m : m === 'unknown action' ? '서버 코드가 아직 새 버전이 아닙니다. (구글 Apps Script 업데이트가 필요합니다)' : m === 'not registered' || m === 'password required' || m === 'wrong password' ? '다시 로그인해 주세요.' : '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
     // 개봉일까지 남은 날 (한국 날짜 기준)
     const kstDay = t => Math.floor((t + 9 * 36e5) / 864e5);
     const dday = () => { const d = kstDay(st.openAt) - kstDay(now()); return d > 0 ? `개봉까지 D-${d}` : '오늘 개봉합니다'; };
@@ -8411,7 +8411,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     /* 명단은 말씀카드 추첨 프로그램의 것을 그대로 씁니다 (기본 명단 + 서버에 저장된 추가·삭제) */
     async function loadRoster(){
       const [page, out] = await Promise.all([fetch('/wordcard/index.html').then(r => r.text()), postJSON(Object.assign({ action:'wcGet' }, auth()))]);
-      if(!out.ok) throw new Error('명단을 불러오지 못했습니다.');
+      if(!out.ok) throw new Error(out.error === 'unknown action' ? '서버 코드가 아직 새 버전이 아닙니다. (구글 Apps Script 업데이트가 필요합니다)' : out.error === 'admin only' ? '관리자 비밀번호를 확인하지 못했습니다. 다시 로그인해 주세요.' : '명단을 불러오지 못했습니다. (' + (out.error || '응답 없음') + ')');
       const seed = new DOMParser().parseFromString(page, 'text/html').getElementById('seed');
       const people = new Map(), drawn = [];
       (seed ? seed.textContent.trim().split('\n') : []).forEach(l => { const [group, name] = l.split('|'); if(name) people.set(key(name), { name: name.trim(), group: group.trim() }); });
