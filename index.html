@@ -903,7 +903,7 @@ body.logged-in .pw-row{display:none}
 .vevent{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:20px 24px 22px;color:#fff;background:linear-gradient(180deg,rgba(20,14,6,.05) 0%,rgba(20,14,6,.28) 45%,rgba(20,14,6,.8) 100%),var(--evbg) center/cover no-repeat,#4a3a22}
 .vevent .vev-top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vevent .vev-tag{padding:4px 12px;border-radius:999px;background:rgba(74,58,34,.88);font-size:.8rem;font-weight:800}
-/* 행사 1주일 전부터: 뷰어창 테두리와 빛이 번쩍번쩍 */
+/* 행사 10일 전부터: 뷰어창 테두리와 빛이 번쩍번쩍 */
 .vbox:has(.vevent.flash){animation:evFlash 1.2s ease-in-out infinite}
 .vevent.flash{animation:evBright 1.2s ease-in-out infinite}
 .vevent.flash::after{content:"";position:absolute;inset:0;border:6px solid #ffe14d;border-radius:14px;pointer-events:none;animation:evFlashIn 1.2s ease-in-out infinite;z-index:3;box-shadow:inset 0 0 36px rgba(255,225,90,.9)}
@@ -4640,7 +4640,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
           title: String(ev.title), cat,
           when: `${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${ev.time ? ' · ' + ev.time : ''}`,
           dday: left === 0 ? '오늘' : (left === 1 ? '내일' : 'D-' + left),
-          near: left <= 7,   // 행사 1주일 전부터 뷰어창이 번쩍입니다
+          near: left <= 10,   // 행사 10일 전부터 뷰어창이 번쩍입니다
           memo: String(ev.memo || '').replace(/\s+/g, ' ').trim().slice(0, 90),
           img: (Array.isArray(ev.images) ? ev.images : []).find(Boolean) || '',
           href: ev.external ? '#home' : (ev.id && !ev.seed ? `#evboard/${evSlugOf(ev)}/${ev.id}` : `#evboard/${cat === '연합회' ? 'union' : 'church'}`)
