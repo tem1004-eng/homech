@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://gmgc.kr/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -37,6 +37,16 @@
   <url>
     <loc>https://gmgc.kr/bulletin/</loc>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/p/e1077a32-d95b-4e76-be11-780600b5b787.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://gmgc.kr/p/a841cd49-a40d-433a-975f-15d73e7fe4b4.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://gmgc.kr/p/9c061690-9ba8-47aa-8638-9352755f41c9.html</loc>
