@@ -903,6 +903,16 @@ body.logged-in .pw-row{display:none}
 .vevent{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:20px 24px 22px;color:#fff;background:linear-gradient(180deg,rgba(20,14,6,.05) 0%,rgba(20,14,6,.28) 45%,rgba(20,14,6,.8) 100%),var(--evbg) center/cover no-repeat,#4a3a22}
 .vevent .vev-top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vevent .vev-tag{padding:4px 12px;border-radius:999px;background:rgba(74,58,34,.88);font-size:.8rem;font-weight:800}
+/* 행사 1주일 전부터: 뷰어창 테두리와 빛이 번쩍번쩍 */
+.vbox:has(.vevent.flash){animation:evFlash 1.2s ease-in-out infinite}
+.vevent.flash{animation:evBright 1.2s ease-in-out infinite}
+.vevent.flash::after{content:"";position:absolute;inset:0;border:6px solid #ffe14d;border-radius:14px;pointer-events:none;animation:evFlashIn 1.2s ease-in-out infinite;z-index:3;box-shadow:inset 0 0 36px rgba(255,225,90,.9)}
+.vevent.flash .vev-dday{animation:evDday 1.2s ease-in-out infinite}
+@keyframes evFlash{0%,100%{box-shadow:0 0 0 rgba(255,213,74,0)}50%{box-shadow:0 0 22px 6px rgba(255,200,40,.95)}}
+@keyframes evBright{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3) saturate(1.15)}}
+@keyframes evFlashIn{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes evDday{0%,100%{transform:scale(1);background:#c0392b}50%{transform:scale(1.18);background:#ff3b2f}}
+@media (prefers-reduced-motion:reduce){.vbox:has(.vevent.flash),.vevent.flash,.vevent.flash::after,.vevent.flash .vev-dday{animation-duration:3s}}
 .vevent .vev-dday{padding:4px 12px;border-radius:999px;background:#c0392b;font-size:.9rem;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .vevent .vev-date{font-size:.95rem;font-weight:700;color:#ffe7b0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .vevent .vev-title{font-size:1.35rem;font-weight:900;line-height:1.35;letter-spacing:-.02em;text-shadow:0 2px 10px rgba(0,0,0,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -4528,10 +4538,10 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
         if(item.img){
           // 알림보드에 올린 사진(포스터)이 있으면 잘리지 않게 사진 전체를 보여 주고, 날짜·행사 이름은 아래에 작게 붙입니다
           const u = esc(shotUrl(item.img));
-          return `<div class="vevent has-img" style="--evbg:url('${u}')"><img class="vev-img" src="${u}" alt="${esc(item.title)}" onerror="this.onerror=null;this.src='${esc(item.img)}'"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-cap"><span class="vev-date">${esc(item.when)}</span> <span class="vev-ctitle">${esc(item.title)}</span></div></div>`;
+          return `<div class="vevent has-img${item.near ? ' flash' : ''}" style="--evbg:url('${u}')"><img class="vev-img" src="${u}" alt="${esc(item.title)}" onerror="this.onerror=null;this.src='${esc(item.img)}'"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-cap"><span class="vev-date">${esc(item.when)}</span> <span class="vev-ctitle">${esc(item.title)}</span></div></div>`;
         }
         const bg = evThemeBg(item.title);
-        return `<div class="vevent" style="--evbg:${bg}"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-date">${esc(item.when)}</div><div class="vev-title">${esc(item.title)}</div>${item.memo ? `<div class="vev-memo">${esc(item.memo)}</div>` : ''}</div>`;
+        return `<div class="vevent${item.near ? ' flash' : ''}" style="--evbg:${bg}"><div class="vev-top"><span class="vev-tag">${item.cat === '연합회' ? '🤝 연합회 행사' : '📢 교회 행사'}</span><span class="vev-dday">${item.dday}</span></div><div class="vev-date">${esc(item.when)}</div><div class="vev-title">${esc(item.title)}</div>${item.memo ? `<div class="vev-memo">${esc(item.memo)}</div>` : ''}</div>`;
       }
       case 'articles':
         // 이미지가 있는 글은 이미지를, 없는 글은 텍스트를 보여줍니다.
@@ -4630,6 +4640,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
           title: String(ev.title), cat,
           when: `${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})${ev.time ? ' · ' + ev.time : ''}`,
           dday: left === 0 ? '오늘' : (left === 1 ? '내일' : 'D-' + left),
+          near: left <= 7,   // 행사 1주일 전부터 뷰어창이 번쩍입니다
           memo: String(ev.memo || '').replace(/\s+/g, ' ').trim().slice(0, 90),
           img: (Array.isArray(ev.images) ? ev.images : []).find(Boolean) || '',
           href: ev.external ? '#home' : (ev.id && !ev.seed ? `#evboard/${evSlugOf(ev)}/${ev.id}` : `#evboard/${cat === '연합회' ? 'union' : 'church'}`)
