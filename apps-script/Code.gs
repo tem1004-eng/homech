@@ -1088,7 +1088,7 @@ function wcSet_(admin, b) {
 const CAP_SHEET = 'capsule';
 const CAP_HEADERS = ['id', 'side', 'json', 'at', 'card'];   // json: {name, text}, card: capcard 시트의 id
 // 캡슐(모임): 우림·둠밈 15명씩, 교역자 4명, 다음세대 3명
-const CAP_SIDES = { staff: '교역자', urim: '우림', thummim: '둠밈', next: '다음세대' };
+const CAP_SIDES = { staff: '교역자', urim: '야긴', thummim: '보아스', next: '다음세대' };
 const CAP_MAXES = { staff: 4, urim: 15, thummim: 15, next: 3 };
 const CAP_MAX = 15;
 const CAP_TEXT_MAX = 100;

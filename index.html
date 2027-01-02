@@ -1543,13 +1543,13 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
   <div class="hero">
     <div class="wrap">
       <div class="cap-row" id="cap-row">
-        <button type="button" class="cap-pillar" data-cap="urim" aria-label="우림 타임캡슐" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
+        <button type="button" class="cap-pillar" data-cap="urim" aria-label="야긴 타임캡슐" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
         <div class="cap-mid">
       <p class="hero-kicker">Welcome</p>
       <div class="hero-title-row"><h1 class="hero-title">구미은혜로교회에 오신 것을 환영합니다</h1><div class="live-notice" aria-live="polite"><strong>📢 실시간 예배중입니다</strong><small>(소리켜기를 눌러주세요)</small></div></div>
           <button type="button" class="cap-time" id="cap-time" aria-haspopup="dialog"><b id="cap-dday">기도의 타임캡슐</b><span class="cap-track" aria-hidden="true"><i class="l"></i><i class="r"></i><u>✦</u></span><small>2027년 12월 31일 송구영신예배에 개봉합니다</small></button>
         </div>
-        <button type="button" class="cap-pillar" data-cap="thummim" aria-label="둠밈 타임캡슐" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
+        <button type="button" class="cap-pillar" data-cap="thummim" aria-label="보아스 타임캡슐" aria-haspopup="dialog"><span class="cap-art"></span><span class="cap-cap"><span data-cap-n></span><em data-cap-msg>기도의 타임캡슐</em></span></button>
       </div>
     </div>
     <div class="hero-window" id="hero-window">
@@ -8252,9 +8252,9 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
     const CAP_ENGRAVE = ['1.4 – 1.8', '오전 5:30'];
     const CAP_START = Date.parse('2027-01-04T05:30:00+09:00');
     const CAP_TEXT_MAX = 100, CAP_KEY = 'capAdmin';
-    const SIDES = { urim: '우림', thummim: '둠밈' };   // 기둥 두 개
+    const SIDES = { urim: '야긴', thummim: '보아스' };   // 기둥 두 개
     // 기도카드 모임: 교역자(4) · 우림(15) · 둠밈(15) · 다음세대(3). 교역자 기도카드는 두 기둥 아래 받침의 네모난 불 4개로 보여 줍니다
-    const GROUPS = { staff: '교역자', urim: '우림', thummim: '둠밈', next: '다음세대' };
+    const GROUPS = { staff: '교역자', urim: '야긴', thummim: '보아스', next: '다음세대' };
     const MAXES = { staff: 4, urim: 15, thummim: 15, next: 3 };
     const FIXED = { staff: ['백성현', '이희복', '변용세', '김명길'], next: ['백현민', '백하경', '곽인우'] };
     const COLORS = {   // 어두운 곳, 중간, 밝은 곳, 숫자 등불
@@ -8390,7 +8390,7 @@ button.cap-tile{cursor:pointer}.cap-tile.on{border-color:#b3162b;background:#fff
       const l = loginGet(), need = left('urim') + left('thummim');
       let main = '';
       if(!st.counts) main = '<p class="cap-say">타임캡슐을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.</p>';
-      else if(isOpen()) main = `<p>우림과 둠밈에 담아 둔 기도제목을 함께 엽니다.</p>${l ? '<p><button type="button" class="btn" data-cap-open>✨ 개봉하기</button></p>' : '<p><b>로그인하시면</b> 기도제목을 볼 수 있습니다.</p>'}`;
+      else if(isOpen()) main = `<p>야긴과 보아스에 담아 둔 기도제목을 함께 엽니다.</p>${l ? '<p><button type="button" class="btn" data-cap-open>✨ 개봉하기</button></p>' : '<p><b>로그인하시면</b> 기도제목을 볼 수 있습니다.</p>'}`;
       else main = `<div class="cap-need">${Object.keys(SIDES).map(s => `<div class="${s}"><b>${SIDES[s]}</b><span>${count(s)} / ${maxOf(s)}명</span><strong>${sealed(s) ? '🔒 잠겼습니다' : `앞으로 ${left(s)}명`}</strong></div>`).join('')}</div>
         <p>${need ? `아직 <b>${need}명</b>의 자리가 비어 있습니다. 한 사람씩 전도하여 그분의 기도제목으로 캡슐을 채워 갑시다.` : '두 캡슐이 모두 찼습니다. 개봉하는 날까지 함께 기도해 주세요.'}</p>
         <p>기도제목은 말씀카드에 적어 봉인하며, 개봉 전까지 홈페이지에서 아무도 볼 수 없습니다.</p>`;
