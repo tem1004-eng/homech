@@ -6,7 +6,39 @@
   <atom:link href="https://gmgc.kr/rss.xml" rel="self" type="application/rss+xml"/>
   <description>대한예수교장로회(합동) 구미은혜로교회 홈페이지의 새 글 (좋은 글 · 찬양 · 사진 · 주보 · 말씀카드)</description>
   <language>ko</language>
-  <lastBuildDate>Sat, 02 Jan 2027 00:30:23 GMT</lastBuildDate>
+  <lastBuildDate>Sat, 02 Jan 2027 11:15:10 GMT</lastBuildDate>
+  <item>
+    <title>[오늘의 예배] 2026년 12월 31일 송구영신예배</title>
+    <link>https://gmgc.kr/p/fbcf5fb3-465b-4425-8593-e072fdf7736e.html</link>
+    <guid isPermaLink="true">https://gmgc.kr/p/fbcf5fb3-465b-4425-8593-e072fdf7736e.html</guid>
+    <category>오늘의 예배</category>
+    <description>2026년 12월 31일 송구영신예배</description>
+    <pubDate>Sat, 02 Jan 2027 11:15:10 GMT</pubDate>
+  </item>
+  <item>
+    <title>[주보] 2027년 1월 3일 첫주 주보</title>
+    <link>https://gmgc.kr/p/827beb68-4375-40b5-8931-570b7020ee87.html</link>
+    <guid isPermaLink="true">https://gmgc.kr/p/827beb68-4375-40b5-8931-570b7020ee87.html</guid>
+    <category>주보</category>
+    <description>구미은혜로교회 주보</description>
+    <pubDate>Sat, 02 Jan 2027 11:09:39 GMT</pubDate>
+  </item>
+  <item>
+    <title>[주보] 2027년 1월 3일 첫주 주보</title>
+    <link>https://gmgc.kr/p/b82ed7be-1a9b-4d9b-a15d-f0e8565fa357.html</link>
+    <guid isPermaLink="true">https://gmgc.kr/p/b82ed7be-1a9b-4d9b-a15d-f0e8565fa357.html</guid>
+    <category>주보</category>
+    <description>구미은혜로교회 주보</description>
+    <pubDate>Sat, 02 Jan 2027 11:09:29 GMT</pubDate>
+  </item>
+  <item>
+    <title>[주보] 2027년 1월 3일 첫주</title>
+    <link>https://gmgc.kr/p/7d11340d-b80d-454a-bd2a-79a9cc644e58.html</link>
+    <guid isPermaLink="true">https://gmgc.kr/p/7d11340d-b80d-454a-bd2a-79a9cc644e58.html</guid>
+    <category>주보</category>
+    <description>구미은혜로교회 주보</description>
+    <pubDate>Sat, 02 Jan 2027 10:46:18 GMT</pubDate>
+  </item>
   <item>
     <title>[사진] 다시 부흥을 꿈꾸며😁</title>
     <link>https://gmgc.kr/p/e1077a32-d95b-4e76-be11-780600b5b787.html</link>
@@ -374,38 +406,6 @@
     <category>찬양</category>
     <description>구미은혜로교회 찬양</description>
     <pubDate>Wed, 16 Dec 2026 13:39:54 GMT</pubDate>
-  </item>
-  <item>
-    <title>[찬양] ❤️</title>
-    <link>https://gmgc.kr/p/1eaab09a-ac34-4b6b-b28f-830c79b10214.html</link>
-    <guid isPermaLink="true">https://gmgc.kr/p/1eaab09a-ac34-4b6b-b28f-830c79b10214.html</guid>
-    <category>찬양</category>
-    <description>❤️</description>
-    <pubDate>Wed, 16 Dec 2026 07:57:56 GMT</pubDate>
-  </item>
-  <item>
-    <title>[찬양] 👍</title>
-    <link>https://gmgc.kr/p/7703dbd9-d3f4-4c63-8ef9-6f1cc51f4d01.html</link>
-    <guid isPermaLink="true">https://gmgc.kr/p/7703dbd9-d3f4-4c63-8ef9-6f1cc51f4d01.html</guid>
-    <category>찬양</category>
-    <description>👍</description>
-    <pubDate>Wed, 16 Dec 2026 07:57:33 GMT</pubDate>
-  </item>
-  <item>
-    <title>[찬양] [악보찬양] 내 주는 구원의 주</title>
-    <link>https://gmgc.kr/p/4ff46f7d-622a-406b-b8ae-8b8cabf05ffc.html</link>
-    <guid isPermaLink="true">https://gmgc.kr/p/4ff46f7d-622a-406b-b8ae-8b8cabf05ffc.html</guid>
-    <category>찬양</category>
-    <description>구미은혜로교회 찬양</description>
-    <pubDate>Wed, 16 Dec 2026 01:54:36 GMT</pubDate>
-  </item>
-  <item>
-    <title>[말씀카드] Wed Dec 16 2026 00:00:00 GMT+0900 (Korean Standard Time)</title>
-    <link>https://gmgc.kr/p/ce72f2d3-3469-4b07-987a-02b44ab69461.html</link>
-    <guid isPermaLink="true">https://gmgc.kr/p/ce72f2d3-3469-4b07-987a-02b44ab69461.html</guid>
-    <category>말씀카드</category>
-    <description>구미은혜로교회 말씀카드</description>
-    <pubDate>Tue, 15 Dec 2026 20:28:54 GMT</pubDate>
   </item>
 </channel>
 </rss>
